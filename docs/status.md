@@ -6,7 +6,7 @@ Works: film, five roads (two country roads, the Nürburgring, Laguna Seca, Sebri
 - Speed and smoothness on a real graphics card. All testing used software rendering.
 - The Mac app on an actual Mac. The same packed game was driven in the Linux version of Electron. It is signed ad hoc, so macOS blocks the first launch until it is allowed in Privacy & Security.
 - How the engines sound to a person.
-- The film from start to finish in one sitting. Its shots and the podium were checked separately.
+- The film watched from start to finish by a person. A test run stepped through all 48 shots to the podium without an error, but nobody has sat through it.
 
 ## Known limits
 - Reflections use their own smoothed surface directions (`tools/body/gloss.py`). Close to the edges of the windows you can still see small steps.

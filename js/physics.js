@@ -18,6 +18,8 @@ export class Car {
     while (this.gear < 6 && this.rpmFor(this.gear, v) > this.c.redline * 0.72) this.gear++;
     this.shiftTo = this.gear; this.rpm = Math.max(this.c.idle, this.rpmFor(this.gear, v)); this.roll = this.pitch = this.vroll = this.vpitch = 0; this.thr = this.brk = this.steer = 0; this._gy = undefined; this._vg = 0; this.boost = 0;
   }
+  // back on the road at s without losing the lap: place() starts a new one
+  reset(s, d) { const L = this.tr.length; let { lap, dist } = this, ds = s - this.s; if (this.tr.closed) { if (ds > L / 2) { ds -= L; lap--; } if (ds < -L / 2) { ds += L; lap++; } } this.place(s, d); this.lap = lap; this.dist = dist + ds; }
   stage() { this.rpm = this.c.launch; this.boost = this.c.turbo ? 0.85 : 1; this.thr = 1; }
   rpmFor(g, v) { return v / this.c.Rr * this.c.ratios[g - 1] * this.c.final * 9.549; }
   get speed() { return Math.hypot(this.u, this.v); }

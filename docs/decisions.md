@@ -14,3 +14,4 @@
 12. **Wheels are generated from polar measurements** of Porsche's wheel close-ups, with fillets and bevels, in place of separate bars. 19,000 to 27,000 triangles each.
 13. **A key does one job.** Giving a key to a new action takes it from the old one and says so. Escape always opens the menu and cannot be reassigned.
 14. **Satin film is a layer, not a paint.** `film` in `js/specs.js` and the Satin film switch put a scattering clear coat over any paint (`FILM` in `js/carbody.js`). It covers body paint only; lamps, glass, trim and wheels keep their finish, as real film would. The GT3 stays gloss because the owner asked for film on the T and S.
+15. **The latest choice of road wins.** Loading takes seconds, and the player can press Escape or pick another road meanwhile. `setWorld` in `js/main.js` drops a road that has been overtaken, instead of locking the menus while it loads. `node dev/flow.mjs` checks it.

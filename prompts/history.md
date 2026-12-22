@@ -55,3 +55,11 @@ In order, in their own words, with what each one led to. Add new requests at the
    Sent with three mock-ups, kept in `reference/ppf/`. Version 1.4.0: both cars repainted under satin film, new pictures, a Satin film switch.
 
 15. > then push to repo
+
+16. > Take over and do a review of this
+
+   Then, while the review was running:
+
+17. > Fix bugs
+
+   Fixed: reset could finish a run at 0:00.00 or lose the lap, roads mixed up when you changed your mind during loading, the Paused box stayed over the menu, graphics memory grew with every road, the film hung when a road failed to load, and three tests passed on a broken game. New test: `dev/flow.mjs`.

@@ -12,7 +12,7 @@ node dev/serve.mjs        # http://localhost:8080
 ## Work on it
 ```bash
 npm install && npx playwright install chromium
-npm test                  # parse and asset check, then browser runs: home, phone, drive, podium, sound
+npm test                  # parse and asset check, then browser runs: home, phone, drive, podium, sound, keys, changing roads, full laps
 npm run laps              # lap times and value ranking, no browser
 npm run mac               # builds "Three Pedals.app" in build/mac/out
 ```
