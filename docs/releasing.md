@@ -19,7 +19,7 @@ Make archives with the command above, not Xcode's Product > Archive. The menu sk
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -exportArchive -archivePath build/ios/ThreePedals-1.4.1-1.xcarchive -exportPath build/ios/ThreePedals-1.4.1-1-export -exportOptionsPlist build/ios/ExportOptions.plist
 ```
-This makes a signed `ThreePedals.ipa` on the Mac and uploads nothing. `ExportOptions.plist` is on the owner's Mac only: method `app-store-connect`, destination `export`, manual signing, with the team, certificate and profile named. The profile has to be in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. 1.4.1 (1) went to TestFlight on 22 December 2026, so that build number is used up. 1.4.1 (3), with the new icon, playback sound and the Nürburgring film, was uploaded the same day, so 3 is used up too. 1.4.1 (2), with only the new icon, is signed on the owner's Mac and was never uploaded.
+This makes a signed `ThreePedals.ipa` on the Mac and uploads nothing. `ExportOptions.plist` is on the owner's Mac only: method `app-store-connect`, destination `export`, manual signing, with the team, certificate and profile named. The profile has to be in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. 1.4.1 (1) went to TestFlight on 22 December 2026, so that build number is used up. 1.4.1 (3), with the new icon, playback sound and the Nürburgring film, was uploaded the same day, so 3 is used up too. 1.4.1 (4), with the detailed cars, new exhaust sound, reverse and slide-to-steer, followed that afternoon; the next upload of 1.4.1 is 5. 1.4.1 (2), with only the new icon, is signed on the owner's Mac and was never uploaded.
 
 ## App icons
 ```bash

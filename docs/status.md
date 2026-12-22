@@ -7,7 +7,7 @@ Works: the film (one full Nürburgring lap, 8 minutes), five roads (two country 
 - The Mac app after notarising. A Developer ID signed 1.4.1 started and drove on a Mac, but it has not been notarised, so a downloaded copy is still blocked on first launch until it is allowed in Privacy & Security. That build took its Electron 45.8.2 from the 1.4.0 app, not from a fresh download.
 - The iOS app on a real iPhone or iPad, beyond the owner's first look at 1.4.1 (1) from TestFlight: it runs, but the owner heard no sound. They first said Silent Mode was on, then were not sure. No sound result on a phone is confirmed and the cause is not known (see Known limits). In the iPhone 18 Pro simulator (iOS 27.3) it drove all five roads and started the film with sound and no errors; on the iPad Pro 11-inch simulator only the home screen was checked. But a simulator says nothing about a phone's speed or heat. It used about 1.7 GB of memory there, which an older iPhone may not allow.
 - How the engines sound to a person, the rebuilt overrun gurgle included. It was judged from spectra and pulse counts only.
-- Slide-to-steer on a real iPhone. `node dev/touch.mjs` drives it with two emulated touches, upright and sideways.
+- Slide-to-steer on a real iPhone. `node dev/touch.mjs` drives it with two emulated touches, upright and sideways. In the iPhone 18 Pro simulator, gas and steering together, and holding the brake to reverse, also worked in the app itself.
 - The film watched from start to finish by a person. `node dev/film.mjs` plays the whole lap, all 98 shots, to the podium; the owner has watched part of it in the iPhone simulator, with sound, and liked it.
 
 ## Known limits
