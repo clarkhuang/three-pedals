@@ -5,6 +5,7 @@ const inp = () => pg.evaluate("(()=>{const {player,frame,G}=__t;G.dry=true;for(l
 try {
   await up(); await pg.evaluate('__t.G.manual=true'); is('gearbox label', await pg.evaluate("document.querySelector('#oBox').options[1].textContent"), 'You shift (E and Q)');
   await pg.click('#bKeys'); is('default keys', [await key('gas'), await key('gas', 1), await key('up')], ['W', '↑', 'E']); await pg.screenshot({ path: OUT + 'keys0.png' });
+  is('no Ctrl by default: Ctrl+W closes a browser tab', await key('down', 1), 'Add'); await pg.evaluate("localStorage.setItem('3p-keys',JSON.stringify({preset:'classic',keys:{gas:['KeyW'],down:['KeyQ','ControlLeft']}}))"); await pg.reload(); await up(); await pg.evaluate('__t.G.manual=true'); await pg.click('#bKeys'); is('nor for someone who saved the old preset', [await key('down'), await key('down', 1), await key('gas', 1)], ['Q', 'Add', '↑']);
   await pg.click('[data-p=arrows]'); is('arrows preset', [await key('gas'), await key('up'), await key('down')], ['↑', 'A', 'Z']);
   await pg.click('.key[data-a=up][data-s="0"]'); await pg.keyboard.press('KeyZ'); is('conflict moves the key', [await key('up'), await key('down')], ['Z', 'Add']); is('says so', /no key now/.test(await txt('#ctlS')), true);
   await pg.click('.key[data-a=down][data-s="0"]'); await pg.keyboard.press('KeyX'); await pg.click('.key[data-a=gas][data-s="1"]'); await pg.keyboard.press('Space'); is('space moves from brake', [await key('gas', 1), await key('brake', 1)], ['Space', 'Add']);

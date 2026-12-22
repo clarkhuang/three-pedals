@@ -63,3 +63,17 @@ In order, in their own words, with what each one led to. Add new requests at the
 17. > Fix bugs
 
    Fixed: reset could finish a run at 0:00.00 or lose the lap, roads mixed up when you changed your mind during loading, the Paused box stayed over the menu, graphics memory grew with every road, the film hung when a road failed to load, and three tests passed on a broken game. New test: `dev/flow.mjs`. Also: on the run-off at Laguna Seca and Sebring the car now follows the ground, where it used to sink into banks, and walls no longer throw it sideways.
+
+18. > pass to Code review session
+
+19. > can I archive this? Have Code Review session pick up and get the build done
+
+   Said in the session that made 1.4.0. This one took over.
+
+20. > yes on all 3 above
+
+   To three questions: release the fixes as 1.4.1, take downshift off Left Ctrl (Ctrl+W closes a browser tab), and stop `dev/serve.mjs` handing out files from outside this folder.
+
+21. > can you sign these in a way so MacOS doesn't stop the launch of the app?
+
+   Needs a Developer ID certificate and notarising, from a paid Apple Developer account. The owner is checking theirs. 1.4.1 is still signed ad hoc.

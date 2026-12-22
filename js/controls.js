@@ -2,7 +2,7 @@
 export const ACTIONS = [['left', 'Steer left'], ['right', 'Steer right'], ['gas', 'Accelerate'], ['brake', 'Brake'], ['up', 'Shift up'], ['down', 'Shift down'], ['cam', 'Change camera'], ['cine', 'Film cameras'], ['box', 'Automatic or manual'], ['reset', 'Back on the road'], ['pause', 'Pause'], ['hud', 'Hide the display']];
 const REST = { cam: ['KeyC'], cine: ['KeyV'], box: ['KeyM'], reset: ['KeyR'], pause: ['KeyP'], hud: ['KeyH'] };
 export const PRESETS = {
-  classic: { name: 'WASD', sub: 'E and Q shift. The arrow keys drive too.', k: { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], up: ['KeyE', 'ShiftLeft'], down: ['KeyQ', 'ControlLeft'], ...REST } },
+  classic: { name: 'WASD', sub: 'E and Q shift. The arrow keys drive too.', k: { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], up: ['KeyE', 'ShiftLeft'], down: ['KeyQ'], ...REST } },
   arrows: { name: 'Arrow keys', sub: 'Right hand drives. A and Z shift with the left.', k: { left: ['ArrowLeft'], right: ['ArrowRight'], gas: ['ArrowUp'], brake: ['ArrowDown', 'Space'], up: ['KeyA'], down: ['KeyZ'], ...REST } },
   paddles: { name: 'WASD, arrows shift', sub: 'Left hand drives. Up and down arrows shift, like a sequential lever.', k: { left: ['KeyA'], right: ['KeyD'], gas: ['KeyW'], brake: ['KeyS', 'Space'], up: ['ArrowUp'], down: ['ArrowDown'], ...REST } },
   split: { name: 'Split hands', sub: 'Left hand steers with A and D and shifts with W and S. Right hand has the pedals on the arrows.', k: { left: ['KeyA'], right: ['KeyD'], gas: ['ArrowUp'], brake: ['ArrowDown', 'Space'], up: ['KeyW'], down: ['KeyS'], ...REST } },
@@ -10,7 +10,7 @@ export const PRESETS = {
 const copy = k => Object.fromEntries(ACTIONS.map(([a]) => [a, [k[a]?.[0] ?? null, k[a]?.[1] ?? null]]));
 const saved = () => { try { return JSON.parse(localStorage.getItem('3p-keys')); } catch { return null; } };
 const old = saved();
-export const bind = { preset: old?.preset ?? 'classic', keys: copy(old?.keys ?? PRESETS.classic.k) };
+export const bind = { preset: old?.preset ?? 'classic', keys: copy(PRESETS[old?.preset]?.k ?? old?.keys ?? PRESETS.classic.k) }; // a saved preset follows changes to that preset; only your own keys are read back
 let map; const index = () => { map = {}; for (const [a] of ACTIONS) for (const c of bind.keys[a]) if (c) map[c] = a; }; index();
 export const actionOf = code => map[code];
 const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ControlLeft: 'Left Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Left Alt', AltRight: 'Right Alt', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Backquote: '`', Minus: '-', Equal: '=' };

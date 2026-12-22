@@ -1,7 +1,7 @@
 {
   "name": "three-pedals",
   "productName": "Three Pedals",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "A 3D driving game and film that compares three six-speed 911s",
   "type": "module",

@@ -1,4 +1,4 @@
-# Status: version 1.4.0
+# Status: version 1.4.1
 
 Works: film, five roads (two country roads, the Nürburgring, Laguna Seca, Sebring), three cars, ten cameras, keyboard with your own keys and four presets, touch and gamepad, podium with adjustable costs, photo viewer, Mac app for Apple Silicon.
 
