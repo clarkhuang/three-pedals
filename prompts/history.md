@@ -167,3 +167,9 @@ In order, in their own words, with what each one led to. Add new requests at the
 44. > The encryption answer is always there is no encryption on this app
 
    Became a setting in the iPhone project, so Apple no longer asks for each build.
+
+45. > No workaround the locked Mac? API? Remote session?
+
+   > Let's make sure we get that next time for programmatically handling of App Store stuff.
+
+   Became `tools/ios/asc.mjs` and an App Store Connect API key, which uploaded 1.4.1 (5) with the Mac locked.

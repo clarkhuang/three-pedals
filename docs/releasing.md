@@ -21,7 +21,16 @@ Make archives with the command above, not Xcode's Product > Archive. The menu sk
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -exportArchive -archivePath build/ios/ThreePedals-1.4.1-1.xcarchive -exportPath build/ios/ThreePedals-1.4.1-1-export -exportOptionsPlist build/ios/ExportOptions.plist
 ```
-This makes a signed `ThreePedals.ipa` on the Mac and uploads nothing. `ExportOptions.plist` is on the owner's Mac only: method `app-store-connect`, destination `export`, manual signing, with the team, certificate and profile named. The profile has to be in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. 1.4.1 (1) went to TestFlight on 22 December 2026, so that build number is used up. 1.4.1 (3), with the new icon, playback sound and the Nürburgring film, was uploaded the same day, so 3 is used up too. 1.4.1 (4), with the detailed cars, new exhaust sound, reverse and slide-to-steer, followed that afternoon; the next upload of 1.4.1 is 5. 1.4.1 (2), with only the new icon, is signed on the owner's Mac and was never uploaded.
+This makes a signed `ThreePedals.ipa` on the Mac and uploads nothing. `ExportOptions.plist` is on the owner's Mac only: method `app-store-connect`, destination `export`, manual signing, with the team, certificate and profile named. The profile has to be in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. 1.4.1 (1) went to TestFlight on 22 December 2026, so that build number is used up. 1.4.1 (3), with the new icon, playback sound and the Nürburgring film, was uploaded the same day, so 3 is used up too. 1.4.1 (4), with the detailed cars, new exhaust sound, reverse and slide-to-steer, followed that afternoon. 1.4.1 (5), with Easy mode, Big Sur, VIR and Road America, went up that evening; the next upload of 1.4.1 is 6. 1.4.1 (2), with only the new icon, is signed on the owner's Mac and was never uploaded.
+
+Upload and TestFlight need no browser and no unlocked Mac:
+```bash
+node tools/ios/asc.mjs status                      # builds, review state, who is in each group
+node tools/ios/asc.mjs upload 6                    # signs and uploads the archive with that build number
+node tools/ios/asc.mjs give 6 "External Testers"   # once status says VALID
+node tools/ios/asc.mjs review 6                    # outside testers get a build only after Apple's TestFlight review
+```
+They use an App Store Connect API key with the App Manager role, named "Three Pedals releases". It is on the owner's Mac only, in `~/.appstoreconnect/`, and covers every app on the team's account. To cancel it: App Store Connect > Users and Access > Integrations. `UploadOptions.plist` is `ExportOptions.plist` with destination `upload`.
 
 ## App icons
 ```bash
