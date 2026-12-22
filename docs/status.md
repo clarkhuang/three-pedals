@@ -1,6 +1,6 @@
-# Status: version 1.4.1
+# Status: version 1.5.0
 
-Works: the film (one full Nürburgring lap, 8 minutes), seven roads (Highway 1 at Big Sur, Tail of the Dragon, the Nürburgring, Laguna Seca, Sebring, VIR, Road America), three cars, Easy mode (you only steer) and full manual with an optional brake-on-lift, ten cameras, keyboard with your own keys and four presets, touch (slide to steer) and gamepad, reverse and reset, podium with adjustable costs, photo viewer, Mac app for Apple Silicon, iPhone and iPad app (simulator only so far).
+Works: the film (one full Nürburgring lap, 8 minutes), seven roads (Highway 1 at Big Sur, Tail of the Dragon, the Nürburgring, Laguna Seca, Sebring, VIR, Road America), three cars, Easy (you steer; gas and brake override) and full Manual with an optional brake-on-lift, switched while driving, a glass pull-down menu, ten cameras, keyboard with your own keys and four presets, touch (slide to steer) and gamepad, reverse and reset, podium with adjustable costs, photo viewer, Mac app for Apple Silicon, iPhone and iPad app (simulator only so far).
 
 ## Not verified
 - Speed and smoothness beyond one short run: the signed Mac app held about 105 frames a second for 8 seconds on Old Frankfort Pike, a road since replaced by Big Sur, on an M4 Pro. Other roads, the film and slower Macs were not measured.
@@ -13,6 +13,7 @@ Works: the film (one full Nürburgring lap, 8 minutes), seven roads (Highway 1 a
 - Easy mode by a person. It was tuned with a simulated player who presses left and right a little late (`npm run easy`), and with emulated touches. Whether it is fun is yours to judge.
 
 ## Known limits
+- Holding the gas in Easy gains a lot on the public roads, whose normal Easy pace is relaxed, and little on the circuits, where Easy already drives near its limit. With the simulated player it was a minute quicker at Big Sur, a second or two at Sebring and Road America, and two seconds slower at VIR, from running wide.
 - The iPhone app now plays its sound as `playback`, like a music app, so Silent Mode should not mute it. In the simulator the category changed from Ambient to MediaPlayback, and sound came back by itself after leaving the app and returning. A simulator has no Silent Mode, so this is not proven on a phone, and Silent Mode may not be why 1.4.1 (1) was silent there. On a phone, starting the game may stop music from another app; in the simulator it did not. The web page in Safari is unchanged.
 - The film is staged. The two quicker cars hold back to stay within about 30 metres of the T, swap places on straights, and finish in value order. Real gaps over a lap would be 11 seconds or more.
 - The Nordschleife in the film has the real line, heights and named corners, but the banking of the two Karussells, the trees, fences and spectators are modelled or placed by rule. Buildings stand on their real map outlines, with made-up walls and roofs. There are no bridges. The road itself has few true hairpins; the slowest corners are shown instead.

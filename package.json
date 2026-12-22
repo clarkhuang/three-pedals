@@ -1,14 +1,14 @@
 {
   "name": "three-pedals",
   "productName": "Three Pedals",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "description": "A 3D driving game and film that compares three six-speed 911s",
   "type": "module",
   "scripts": {
     "serve": "node dev/serve.mjs",
     "check": "node dev/check.mjs",
-    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/touch.mjs && node dev/snd.mjs && node dev/keys.mjs && node dev/flow.mjs && node dev/film.mjs && node dev/fulllap.mjs laguna t && node dev/fulllap.mjs sebring g && node dev/fulllap.mjs vir s && node dev/fulllap.mjs roadamerica g && node dev/easy.mjs vir && node dev/easy.mjs bigsur && npm run easy",
+    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/touch.mjs && node dev/snd.mjs && node dev/keys.mjs && node dev/menu.mjs && node dev/flow.mjs && node dev/film.mjs && node dev/fulllap.mjs laguna t && node dev/fulllap.mjs sebring g && node dev/fulllap.mjs vir s && node dev/fulllap.mjs roadamerica g && node dev/easy.mjs vir && node dev/easy.mjs bigsur && npm run easy",
     "easy": "node tools/sim/easy.mjs",
     "laps": "node tools/sim/lap.mjs",
     "validate": "node tools/sim/validate.mjs",

@@ -16,13 +16,13 @@
 <div id="boot"><div class="bootin"><h1>Three pedals</h1><p id="loadmsg">Laying the road, planting the trees, warming the tyres.</p><div class="track"><div id="bar"></div></div><span id="pct">0%</span></div></div>
 
 <main id="home" class="scr">
-  <header><h1>Three pedals</h1><p class="lede">One of these six-speed 911s is going in your garage. Watch them race for it, then drive all three.</p>
-    <div class="acts"><button class="btn red" id="bFilm">Watch the film<small id="filmLen"></small></button><button class="btn" id="bPhotos">See the photos</button><button class="btn" id="bCompare">Compare the numbers</button></div></header>
-  <section class="garage" aria-labelledby="gT"><h2 id="gT">Drive it yourself</h2>
-    <div class="cars" id="cars" role="radiogroup" aria-label="Car"></div>
-    <div class="row"><div class="seg" id="roads" role="radiogroup" aria-label="Road"></div>
-      <div class="opts"><label class="sel"><span class="lb">Driving</span><select id="oBox" aria-label="Driving"><option value="a">Easy: you only steer</option><option value="m">Manual: all yours</option></select></label><label class="chk man"><input type="checkbox" id="oLift">Brake when I let off</label><button class="pill" id="bKeys">Controls</button><label class="sel"><span class="lb">Paint</span><select id="oPaint" aria-label="Paint"></select></label><label class="chk"><input type="checkbox" id="oFilm">Satin film</label><label class="chk"><input type="checkbox" id="oRiv" checked>Other two cars</label><label class="chk man"><input type="checkbox" id="oPsm" checked>Stability control</label></div>
-      <button class="btn red go" id="bDrive">Drive</button></div>
+  <header><h1>Three pedals</h1><p class="lede">One of these six-speed 911s is going in your garage. Drive all three.</p>
+    <nav aria-label="More"><button class="gb" id="bFilm">Film</button><button class="gb" id="bPhotos">Photos</button><button class="gb" id="bCompare">Compare</button><button class="gb" id="bKeys">Settings</button></nav></header>
+  <section class="dock glass" aria-label="Drive">
+    <div class="who"><div class="cars" id="cars" role="radiogroup" aria-label="Car"></div>
+      <div class="look"><p id="spec"></p><div class="paints" id="paints" role="radiogroup" aria-label="Paint"></div><button class="gb tog" role="switch" data-o="film">Satin</button></div></div>
+    <div class="roads" id="roads" role="radiogroup" aria-label="Road"></div>
+    <button class="btn red" id="bDrive"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3.5 1.8v12.4L14 8z" fill="currentColor"/></svg>Play</button>
   </section>
 </main>
 
@@ -32,21 +32,33 @@
   <canvas id="tach" aria-hidden="true"></canvas>
   <div id="cap"><b id="capA"></b><span id="capB"></span></div>
   <div id="carTag"></div><div id="note" role="status"></div>
-  <div id="bar2"><button class="pill" id="bCam">Camera: <b id="camN">Chase</b></button><button class="pill" id="bCine">Film cameras</button><button class="pill" id="bSkip">Next chapter</button><button class="pill" id="bBack">Reset</button><button class="pill" id="bPause">Pause</button><button class="pill" id="bHome">Menu</button></div>
+  <button id="tab" aria-expanded="false" aria-controls="menu"><span class="glass"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</span></button>
   <div id="keys"></div>
-  <div id="touch"><div id="steer" role="slider" tabindex="-1" aria-label="Steering: slide your thumb left or right" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div id="rail"><i></i><span>Slide to steer</span></div></div><div id="ped"><div class="tg mid"><button data-t="reset">Reset</button><button data-t="box" id="tMode">Drive manual</button><button data-t="down">Gear −</button><button data-t="up">Gear +</button></div><div class="tg"><button data-t="b">Brake<small>hold to reverse</small></button><button data-t="g">Gas</button></div></div></div>
+  <div id="touch"><div id="steer" role="slider" tabindex="-1" aria-label="Steering: slide your thumb left or right" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div id="rail"><i></i><span>Slide to steer</span></div></div><div id="ped"><div class="tg mid gears"><button data-t="down">Gear −</button><button data-t="up">Gear +</button></div><div class="tg mid"><button data-t="reset">Reset</button><button data-t="box" id="tMode" aria-label="Easy or Manual"><b>Easy</b><b>Manual</b></button></div><div class="tg"><button data-t="b">Brake<small class="man">hold to reverse</small><small class="ez">slow down</small></button><button data-t="g">Gas<small class="ez">push harder</small></button></div></div></div>
 </section>
 
 <section id="card" aria-live="polite"><div><h2 id="cT"></h2><p id="cS"></p><div class="track"><div id="cB"></div></div></div></section>
 
 <section id="podium" class="scr" aria-label="Podium"><div class="pbox"><h2 id="pT"></h2><p id="pS"></p><ol id="pL"></ol><div class="acts"><button class="btn red" id="pDrive">Drive the winner</button><button class="btn" id="pCompare">Check the maths</button><button class="btn" id="pReplay">Replay the film</button><button class="btn" id="pHome">Menu</button></div></div></section>
 
-<div id="modal"><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><p id="mS"></p><label class="vol">Volume<input type="range" id="vol" min="0" max="1" step=".05" value=".8"></label><div class="acts" id="mA"></div></div></div>
+<div id="menu"><div class="sheetM glass" role="dialog" aria-modal="true" aria-labelledby="nT">
+  <div class="mh"><div><h2 id="nT">Paused</h2><p id="nS"></p></div><button class="gb lit" id="bGo">Resume</button></div>
+  <div class="mrow drv"><div class="modes" role="radiogroup" aria-label="Driving"><button role="radio" data-m="a">Easy</button><button role="radio" data-m="m">Manual</button></div><button class="gb tog man" role="switch" data-o="lift">Brake on lift</button><button class="gb tog man" role="switch" data-o="psm">Stability control</button></div>
+  <div class="cams" id="cams" role="radiogroup" aria-label="Camera"></div>
+  <label class="vol">Volume<input type="range" id="vol" min="0" max="1" step=".05" value=".8"></label>
+  <div class="mrow"><button class="gb" id="bAgain">Restart</button><button class="gb" id="bBack">Back on the road</button><button class="gb" id="bKeys2">Settings</button><button class="gb" id="bSkip">Next chapter</button><button class="gb" id="bHome">Main menu</button></div>
+  <i class="grab" aria-hidden="true"></i></div></div>
 
-<dialog id="ctlD" aria-labelledby="ctlT"><div class="ctlh"><h2 id="ctlT">Controls</h2><button type="button" class="btn red" id="ctlX">Done</button></div>
-  <div class="seg" id="ctlP" role="radiogroup" aria-label="Key presets"></div><p id="ctlS" role="status"></p>
+<div id="modal"><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><p id="mS"></p><div class="acts" id="mA"></div></div></div>
+
+<dialog id="ctlD" aria-labelledby="ctlT"><div class="ctlh"><h2 id="ctlT">Settings</h2><button type="button" class="btn red" id="ctlX">Done</button></div>
+  <div class="set"><div id="oBox"><b>Driving</b><span>Easy: you steer, and the car does the rest. Hold the gas to push harder. Manual: every pedal and gear is yours. You can switch while you drive.</span></div><div class="modes" role="radiogroup" aria-label="Driving"><button role="radio" data-m="a">Easy</button><button role="radio" data-m="m">Manual</button></div></div>
+  <div class="set"><div><b>Brake when I let off the gas</b><span>In Manual</span></div><button type="button" class="sw" role="switch" data-o="lift" aria-label="Brake when I let off the gas"></button></div>
+  <div class="set"><div><b>Stability control</b><span>In Manual. Easy always has it</span></div><button type="button" class="sw" role="switch" data-o="psm" aria-label="Stability control"></button></div>
+  <div class="set"><div><b>Race the other two cars</b><span>From the next start</span></div><button type="button" class="sw" role="switch" data-o="riv" aria-label="Race the other two cars"></button></div>
+  <div id="ctlK"><h3>Keys</h3><div class="seg" id="ctlP" role="radiogroup" aria-label="Key presets"></div><p id="ctlS" role="status"></p>
   <div id="ctlR"></div>
-  <p class="small mut">Changes save as you make them. Escape always goes to the menu. A gamepad works too: triggers for the pedals, left stick to steer, A or right bumper to shift up, X or left bumper to shift down.</p></dialog>
+  <p class="small mut">Changes save as you make them. Escape always goes to the main menu. A gamepad works too: triggers for the pedals, left stick to steer, A or right bumper to shift up, X or left bumper to shift down.</p></div></dialog>
 
 <section id="sheet" aria-label="Comparison"><div class="sbar"><b>Which one, and why</b><button class="pill" id="bClose">Close</button></div><div id="sheetIn"></div></section>
 <section id="pics" role="dialog" aria-modal="true" aria-label="Photos"><div class="phb"><div class="seg" id="phC" role="radiogroup" aria-label="Car"></div><button class="pill" id="phX">Close</button></div>

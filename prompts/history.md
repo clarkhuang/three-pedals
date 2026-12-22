@@ -179,3 +179,7 @@ In order, in their own words, with what each one led to. Add new requests at the
    > keep going and get api working
 
    1.4.1 (3) was still in Apple's queue and held up (5). `asc.mjs` gained `expire`.
+
+47. > iOS app is good. The menu while you are playing needs better UX treatment. It needs to be out of the way (not in middle of screen) and in a glass/see-through type of interface - probalby up top or something that's obvious to swipe/click to get the menu/navigation controls
+
+48. > alright work hard and get this all done, all new iOS, macOS, web builds of this new version. Tighten up the application / navigation UI throughout so it's easier to use - look at other driving type games if you need to ... grand theft auto as the perfection. Or Gran Turismo. Do another sharpening round of all the graphics, cars, scenary, backgrounds, to make them as high resolution and realistic to the highways or race tracks as possible. When in easy mode, do allow for acceleration and brake overrides though... easy mode should maybe be just a toggle during gameplay? Think through the best user experience so a user can just start and click play and get hang of it, but then switch into more manual/advanced controls on the fly.

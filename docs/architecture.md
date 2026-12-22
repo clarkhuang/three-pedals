@@ -12,7 +12,7 @@
 | `looks.js` | What makes each road look and behave like itself: kerb and tarmac colours, grass, run-off grip |
 | `circuit.js` | Kerbs, walls, tyre stacks, bridges, boards, grandstands and palms at the four American circuits |
 | `coast.js` | The sea, and the concrete arch bridges on Highway 1 |
-| `easy.js`, `guide.js` | Easy mode: the car does gas, brakes and gears while the player steers, plus brake-on-lift for manual, and the painted line on the road |
+| `easy.js`, `guide.js` | Easy mode: the car does gas, brakes and gears while the player steers, and gives way to the player's own pedals, plus brake-on-lift for manual, and the painted line on the road |
 | `road.js`, `terrain.js`, `flora.js`, `props.js`, `world.js` | Road surface and markings, ground from elevation and aerial photos, trees and grass, buildings and barriers, and the scene that holds them |
 | `carnet.js` | Loads the measured bodies (`body_*.json`, `skin_*.webp`) and builds the mesh |
 | `carskin.js` | Shader code that decides paint, glass, lens or trim at each point of the skin |
@@ -25,7 +25,9 @@
 | `post.js` | HDR, haze, motion blur, depth of field, bloom, exposure, colour grade |
 | `audio.js`, `engine-worklet.js` | Sound mix, and the synthesised flat-six |
 | `roi.js`, `evidence.js` | Value model, and every quote, video, lap and source |
-| `controls.js` | Key bindings, presets and the Controls window |
+| `controls.js` | Key bindings, presets and the Settings window |
+| `menu.js` | The glass tab and pull-down panel while driving or watching the film |
+| `outlines.js` | Small road drawings and lengths for the start screen, made by `tools/assets/outlines.mjs` |
 | `ui.js`, `hud.js`, `input.js`, `photos.js`, `podium.js` | Menus, gauges, controls, photo viewer, podium scene |
 
 `assets/geo/*.json` holds each road's centreline and terrain heights. `ortho_*` are aerial tiles, `mask_*` say what grows where.
