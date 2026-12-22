@@ -8,7 +8,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); W=${1:-$ROOT/build/mac}; mkdir -p "$W"; W=$(cd "$W" && pwd); A="$W/app"; N="$ROOT/node_modules"
 FONT="$N/@fontsource-variable/archivo"; VERSION=$(node -p "require('$ROOT/package.json').version")
-mkdir -p "$A/game/vendor"
+rm -rf "$A"; mkdir -p "$A/game/vendor" # a file the game no longer has must not be packed again
 cp "$ROOT/mac/main.js" "$A/"; cp -r "$ROOT/js" "$ROOT/css" "$ROOT/assets" "$ROOT/index.html" "$A/game/"
 cp "$N/three/build/three.module.min.js" "$A/game/vendor/"; cp "$N/three/LICENSE" "$A/game/vendor/three-LICENSE.txt"
 cp "$FONT/files/archivo-latin-standard-normal.woff2" "$A/game/vendor/archivo.woff2"; cp "$FONT/LICENSE" "$A/game/vendor/archivo-LICENSE.txt"

@@ -159,3 +159,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 41. > car can get stuck, needs reverse or a "reset"... steering on the iPhone should be touchscreen versus left/right buttons
 
 42. > In the automatic mode where you don't shift, the cars should just be in "easy" mode and drive the best on the given track or road with only steering necessary. If doing shifting, then it's fully manual controls for throttle and steering. Braking should have an automatic mode where it brakes when you let off the gas (set as option). Make this automatic mode just a fun thing to play with great track scenario. Also add VIR and Road America tracks. Replace Old Frankfort Pike with scenic CA Pacific Coast Highway driving (Big Sur area maybe).
+
+43. > Yes. Push. And distribute also to [a tester] for next round of testing.
+
+   A second tester was named after that. Both joined the External Testers group in TestFlight. Names left out here because this repo is public.
