@@ -12,7 +12,10 @@ Works: the film (one full Nürburgring lap, 8 minutes), seven roads (Highway 1 a
 
 - Easy mode by a person. It was tuned with a simulated player who presses left and right a little late (`npm run easy`), and with emulated touches. Whether it is fun is yours to judge.
 
+- The sharper picture on a real phone. The game now aims for up to 1.75 pixels per point there instead of 1, and lowers that by itself when frames run slow. Frame times were measured only on an M4 Pro, where the new scenery costs about 8% more on a desktop.
+
 ## Known limits
+- Skid marks, tar-sealed cracks, open garage doors, rooftop units and the brush on Big Sur's cliffs are made up, placed by rule. Close up, spectators are blocky and tree trunks look painted.
 - Holding the gas in Easy gains a lot on the public roads, whose normal Easy pace is relaxed, and little on the circuits, where Easy already drives near its limit. With the simulated player it was a minute quicker at Big Sur, a second or two at Sebring and Road America, and two seconds slower at VIR, from running wide.
 - The iPhone app now plays its sound as `playback`, like a music app, so Silent Mode should not mute it. In the simulator the category changed from Ambient to MediaPlayback, and sound came back by itself after leaving the app and returning. A simulator has no Silent Mode, so this is not proven on a phone, and Silent Mode may not be why 1.4.1 (1) was silent there. On a phone, starting the game may stop music from another app; in the simulator it did not. The web page in Safari is unchanged.
 - The film is staged. The two quicker cars hold back to stay within about 30 metres of the T, swap places on straights, and finish in value order. Real gaps over a lap would be 11 seconds or more.

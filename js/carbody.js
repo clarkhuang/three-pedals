@@ -5,7 +5,7 @@ export const PAINTS = {
   shark: { name: 'Shark Blue', c: [.008, .115, .40], m: 0, r: .5 }, gentian: { name: 'Gentian Blue Metallic', c: [.018, .040, .115], m: .7, r: .35 }, black: { name: 'Jet Black Metallic', c: [.012, .013, .015], m: .6, r: .35 }, yellow: { name: 'Racing Yellow', c: [.83, .53, .01], m: 0, r: .5 },
 };
 // satin paint protection film: a clear layer whose surface scatters. r: its roughness, base: what the metallic below looks like through it, haze: light it scatters back on its own, dim: how much darker the paint reads, coat: strength of its own sheen
-export const FILM = { r: .52, base: .60, haze: .002, dim: .72, coat: .42 };
+export const FILM = { r: .47, base: .56, haze: .003, dim: .76, coat: .62 };
 export const shared = { cube: { value: null }, cubeOn: { value: 0 }, amb: { value: 1 }, cubeGain: { value: 1 } };
 // reflections come from a live cube of the scenery around the car, so trees and sky sweep over the paint
 export function reflective(m, extra = {}) {
@@ -34,7 +34,7 @@ function skinMaterial(tx, u, glass) {
       .replace('#include <roughnessmap_fragment>', glass ? 'float roughnessFactor=roughness;' : 'float roughnessFactor=mix(mix(.55,.14,kGloss),uPM.y,kPaint); if(vL.z<-1.2&&vL.y>.66&&vL.y<.80) roughnessFactor=mix(.30,roughnessFactor,kPaint);')
       .replace('#include <metalnessmap_fragment>', glass ? 'float metalnessFactor=0.;' : 'float metalnessFactor=uPM.x*kPaint;')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n' + (glass ? '' : `{ // panels roll over into their gaps, so each edge catches its own light
-        float hw=fwidth(kGap), h=-.0032*exp(-kGap*kGap/.0000130)*kPaint*(1.-smoothstep(.0012,.0045,hw)); vec3 X=dFdx(-vViewPosition), Y=dFdy(-vViewPosition), r1=cross(Y,normal), r2=cross(normal,X); float dt=dot(X,r1); vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-g); clearcoatNormal=normal; }`))
+        float hw=max(length(dFdx(vL)),length(dFdy(vL))), h=-.0032*exp(-kGap*kGap/.0000130)*kPaint*(1.-smoothstep(.0012,.0045,hw)); vec3 X=dFdx(-vViewPosition), Y=dFdy(-vViewPosition), r1=cross(Y,normal), r2=cross(normal,X); float dt=dot(X,r1); vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-g); clearcoatNormal=normal; }`))
       .replace('#include <emissivemap_fragment>', glass ? '' : 'totalEmissiveRadiance+=kC*smoothstep(.6,.95,kM.z)*(1.-kPaint)*(vL.z>0.?uDrl:uTail);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=smoothstep(.02,.35,kGloss);' + (glass ? '' : ' material.clearcoatRoughness=mix(material.clearcoatRoughness,' + FILM.r + ',uFilm*kPaint); material.clearcoat*=mix(1.,' + FILM.coat + ',uFilm*kPaint);'))
       .replace('#include <aomap_fragment>', `float occ=mix(.22,1.,smoothstep(.15,.98,vSky))*mix(.62,1.,smoothstep(-.9,.2,vLN.y)); occ*=min(kOcc,1.); clearcoatSpecularIndirect*=mix(1.,kOcc,.7); reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=mix(occ,1.,.60);`)
@@ -61,7 +61,7 @@ export function buildCar(c) {
   // wheels
   const wh = []; for (const [f, l] of [[1, 1], [1, 0], [0, 1], [0, 0]]) { const g = buildWheel(c, !!f, !!l, M), W = f ? (c.wing ? .255 : .245) : (c.wing ? .315 : .305), x = (f ? .912 : .926) - W / 2; g.position.set(l ? x : -x, f ? c.Rf : c.Rr, f ? 1.225 : -1.225); root.add(g); wh.push(g); }
   const shut = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x000000, map: contact() })); shut.position.y = .012; shut.renderOrder = 1; root.add(shut);
-  const ud = Object.assign(root.userData, { body, wheels: wh, u, M, shell, glass, contact: shut, spec: c, setPaint(k, film) { const p = PAINTS[k], r = film ? Math.max(p.r, FILM.base) : p.r; u.uPaint.value.setRGB(...(film ? p.c.map(v => v * FILM.dim + FILM.haze) : p.c)); u.uPM.value.set(p.m, r); u.uFilm.value = film ? 1 : 0; paint.metalness = p.m; paint.roughness = r; paint.clearcoatRoughness = film ? FILM.r : .03; paint.clearcoat = film ? FILM.coat : 1; } });
+  const ud = Object.assign(root.userData, { body, wheels: wh, u, M, shell, glass, contact: shut, spec: c, setPaint(k, film) { const p = PAINTS[k], r = film ? Math.max(p.r, FILM.base) : p.r; u.uPaint.value.setRGB(...(film ? p.c.map(v => v * FILM.dim + FILM.haze) : p.c)); u.uPM.value.set(p.m, r); u.uFilm.value = film ? 1 : 0; paint.metalness = p.m; paint.roughness = r; paint.clearcoatRoughness = film ? FILM.r : .03; paint.clearcoat = 1; } }); // the shader applies FILM.coat, once
   // st: {x,y,z,yaw,roll,pitch,pitchG,bankG,steer,rs,spin[4],brake}
   ud.pose = st => {
     root.position.set(st.x, st.y, st.z); root.rotation.set(-Math.atan(st.pitchG ?? 0), st.yaw, Math.atan(st.bankG ?? 0), 'YXZ'); body.rotation.set(st.pitch ?? 0, 0, st.roll ?? 0); body.position.y = -(Math.abs(st.roll ?? 0) * .12) + (st.heave ?? 0);

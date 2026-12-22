@@ -24,7 +24,10 @@ export function crownTex() {
 }
 // a photo taken from above smears down a steep face. There, keep only its colour c, and let rock seen from the side, bedding and gullies give the detail. Needs det, ns, tR and vW
 export const CLIFF = `vec3 cliff(vec3 c,vec3 N,out float g){ vec2 a=pow(abs(N.xz),vec2(4.))+1e-4; a/=a.x+a.y; vec3 rk=det(tR,vW.zy*vec2(.10,.13))*a.x+det(tR,vW.xy*vec2(.10,.13))*a.y; float al=dot(vW.xz,a.x>a.y?vec2(.25,1.):vec2(1.,.25)), n=ns(vW.xz*.11), l=dot(rk,vec3(.33));
-      float lg=dot(texture2D(tR,vec2(al,vW.y)*.031).rgb,vec3(4.4)); g=mix(1.,l*lg,.8)*(.50+.55*ns(vec2(vW.y*.55+n*2.5,al*.03))+.40*ns(vec2(al*.33+n*1.4,vW.y*.045))+.22*ns(vec2(al*1.1,vW.y*.13+4.))); g=clamp(pow(g,1.35)*.88,.12,1.7); return mix(c,vec3(.150,.126,.094),.55)*mix(vec3(1.),rk/max(l,.05),.6)*g; }`;
+      float lg=dot(texture2D(tR,vec2(al,vW.y)*.031).rgb,vec3(4.4)); float bed=ns(vec2(vW.y*.42+n*3.,al*.05)), gul=ns(vec2(al*.30+n*1.6,vW.y*.040)), blk=ns(vec2(al*.85+n,vW.y*.60)), big=ns(vec2(al*.055,vW.y*.075)+9.);
+      g=mix(1.,l*lg,.92)*(.30+.62*bed+.62*smoothstep(.18,.75,gul)+.36*blk); g=clamp(pow(g,1.55)*.92,.05,1.75);
+      vec3 st=mix(vec3(.105,.092,.074),vec3(.205,.158,.104),smoothstep(.25,.75,big*.6+bed*.4)); st=mix(st,vec3(.125,.128,.120),smoothstep(.55,.85,ns(vec2(al*.11,vW.y*.16)+31.))*.7); vec3 r=mix(c,st,.80)*mix(vec3(1.),rk/max(l,.05),.7)*g*.62;
+      float br=smoothstep(.50,.57,ns(vec2(al*.16,vW.y*.21)+50.)*.50+ns(vec2(al*.8,vW.y*.85)+3.)*.32+ns(vec2(al,vW.y)*2.9+7.)*.18+(N.y-.42)*.42); float lf=.22+2.1*ns(vec2(al,vW.y)*2.3)*(.35+.9*ns(vec2(al,vW.y)*9.3+2.)); g=mix(g,lf,br); return mix(r,vec3(.052,.060,.026)*lf,br*.88); }`;
 // bunch grass on open hills: uneven clumps with gaps between. xy: slope, z: shade
 export const TUSSOCK = `vec3 tussock(vec2 w){ vec4 a=texture2D(tK,w*.131+ns(w*.21)*.06), b=texture2D(tK,w.yx*.047+.21); float p=smoothstep(.40,.72,ns(w*.31)*.5+ns(w*.083+5.)*.5+(a.a-.5)*.5); return vec3((a.rg-.5)*.22*p,mix(1.,.60+.42*a.b+.10*a.a,p)*(.90+.18*b.b)); }`;
 const v3 = a => `vec3(${a.map(v => v.toFixed(4)).join(',')})`;
