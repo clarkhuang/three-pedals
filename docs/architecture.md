@@ -15,7 +15,8 @@
 | `carnet.js` | Loads the measured bodies (`body_*.json`, `skin_*.webp`) and builds the mesh |
 | `carskin.js` | Shader code that decides paint, glass, lens or trim at each point of the skin |
 | `carbody.js` | Assembles a car: skin, glass, interior shapes, wheels, paint colours, live reflections |
-| `carparts.js` | Mirrors, arch liners, lip, sills, tailpipes, GT3 wing |
+| `carparts.js` | Mirrors, arch liners, lip, sills, GT3 wing |
+| `cardetail.js` | Headlamps, open intakes, light bar, rear badges, engine lid fins, tailpipes, wipers, seats, driver |
 | `wheelcast.js`, `wheels.js` | Wheel faces and calipers as solid castings, then tyres, discs, centre locks and the assembly |
 | `cabin.js` | Driver's view: Porsche's dashboard picture with live gauges, wheel and mirror |
 | `cameras.js`, `film.js` | Shot types, and the film: `lap()` is the one people watch, `script()` the earlier one over three roads |

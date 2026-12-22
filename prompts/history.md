@@ -153,3 +153,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 39. > Please upload the verified Three Pedals iOS 1.4.1 build 3 to App Store Connect for TestFlight using the existing eCIO account and signing setup.
 
    Uploaded on 22 December 2026.
+
+40. > the exhaust back gurgle sounds aren't great, they need to be made better. Take another high resolution pass to the 3D models to make them even next level wow realistic. Let's change the Carrera S MT color to Ice Grey Metallic porsche color. Make sure they all have a Matte/Satin PPF film type color to limit reflections in the videos and game play. when showing cockpits always caption which car it is. Make the rear badges obvious to the car type 911 Carrera T, 911 Carrera S, and GT3
+
+41. > car can get stuck, needs reverse or a "reset"... steering on the iPhone should be touchscreen versus left/right buttons

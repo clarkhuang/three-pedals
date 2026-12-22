@@ -8,7 +8,7 @@
   "scripts": {
     "serve": "node dev/serve.mjs",
     "check": "node dev/check.mjs",
-    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/snd.mjs && node dev/keys.mjs && node dev/flow.mjs && node dev/film.mjs && node dev/fulllap.mjs laguna t && node dev/fulllap.mjs sebring g",
+    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/touch.mjs && node dev/snd.mjs && node dev/keys.mjs && node dev/flow.mjs && node dev/film.mjs && node dev/fulllap.mjs laguna t && node dev/fulllap.mjs sebring g",
     "laps": "node tools/sim/lap.mjs",
     "validate": "node tools/sim/validate.mjs",
     "mac": "bash mac/build.sh"

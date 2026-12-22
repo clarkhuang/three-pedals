@@ -5,13 +5,14 @@
 // assets/skin_<id>_a.webp  colour of everything that is not paint, laid out along (columns, rows)
 // assets/skin_<id>_m.webp  R paint, G glass, B lens (0.5 glossy, 1 lit)
 // assets/skin_<id>_r.webp  straight-on tiles: tail colour, tail mask, then crest colour and mask
+// assets/skin_<id>_l.webp  distances, exact at any zoom: R to a panel gap, G into the window glass, B into a headlamp (tools/body/redraw.py)
 import * as THREE from 'three';
 const store = {};
 const tex = (url, srgb) => new THREE.TextureLoader().loadAsync(url).then(t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.flipY = false; return t; });
 export async function loadBody(id, root = 'assets/') {
   if (store[id]) return store[id];
-  const [bin, a, m, r] = await Promise.all([fetch(root + `body_${id}.json`).then(q => q.json()).then(q => Uint8Array.from(atob(q.b64), c => c.charCodeAt(0)).buffer), tex(root + `skin_${id}_a.webp`, true), tex(root + `skin_${id}_m.webp`, false), tex(root + `skin_${id}_r.webp`, false)]);
-  const k = surface(bin); return store[id] = { ...k, tx: { a, m, r, crest: k.crest } };
+  const [bin, a, m, r, l] = await Promise.all([fetch(root + `body_${id}.json`).then(q => q.json()).then(q => Uint8Array.from(atob(q.b64), c => c.charCodeAt(0)).buffer), tex(root + `skin_${id}_a.webp`, true), tex(root + `skin_${id}_m.webp`, false), tex(root + `skin_${id}_r.webp`, false), tex(root + `skin_${id}_l.webp`, false)]);
+  const k = surface(bin); return store[id] = { ...k, tx: { a, m, r, l, crest: k.crest } };
 }
 export const body = id => store[id];
 function surface(bin) {
@@ -31,5 +32,7 @@ function surface(bin) {
   const DW = 480, DH = 150, D = new Float32Array(DW * DH);
   for (let i = 0; i < n; i++) { const x = pos[i * 3], c = Math.round((pos[i * 3 + 2] + 2.4) / 4.8 * DW), j = Math.round(pos[i * 3 + 1] / 1.5 * DH); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const k = (j + b) * DW + c + a; if (k >= 0 && k < D.length && x > D[k]) D[k] = x; } }
   const sideX = (z, y) => D[Math.max(0, Math.min(DH - 1, Math.round(y / 1.5 * DH))) * DW + Math.max(0, Math.min(DW - 1, Math.round((z + 2.4) / 4.8 * DW)))];
-  return { geo: g, sideX, RN, CN, pos, crest: cy / 1e4 };
+  // the point under a texel of the 1408 x 3072 sheets
+  const at = (x, y) => { const p = Math.max(0, Math.min(CN - 1.001, x / 1408 * (CN - 1))), q = Math.max(0, Math.min(RN - 1.001, y / 3072 * (RN - 1))), i = q | 0, j = p | 0, f = p - j, h = q - i, o = (i * CN + j) * 3, w = CN * 3, c = k => (pos[o + k] * (1 - f) + pos[o + 3 + k] * f) * (1 - h) + (pos[o + w + k] * (1 - f) + pos[o + w + 3 + k] * f) * h; return new THREE.Vector3(c(0), c(1), c(2)); };
+  return { geo: g, sideX, at, RN, CN, pos, crest: cy / 1e4 };
 }

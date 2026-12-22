@@ -16,10 +16,13 @@ Files are `reference/studio/<car>_<paint>_<view>.jpg`. `van` is the car's own bu
 | 3. Fit the surface (about 2½ min per car on a CPU) | `python3 fit.py t new par` | `fit_t.pt` |
 | 4. Take out ripples | `python3 fair.py t` | updates `fit_t.pt`, keeps the raw fit inside it |
 | 5. Project the photos onto the surface | `python3 bake.py t` | `bk_t.npz` |
-| 6. Sort paint, glass, lamps and trim; write game files | `python3 export.py t` | `assets/body_t.json`, `assets/skin_t_{a,m,r}.webp` |
-| 7. Look | `bash compare.sh t A fl rl` | `compare_tA.jpg` |
+| 6. Sort paint, glass, lamps and trim; write game files | `python3 export.py t` | `assets/body_t.json`, `assets/skin_t_r.webp`, `sheets/skin_t_{a,m}.webp` |
+| 7. Redraw gaps, glass and lamp edges as smooth lines (5 seconds, numpy and Pillow only) | `python3 redraw.py t` | `assets/skin_t_{a,m,l}.webp` |
+| 8. Look | `bash compare.sh t A fl rl` | `compare_tA.jpg` |
 
 Step 6 also runs `gloss.py`, which makes the smooth directions that paint and glass reflect with. To redo only those: `python3 gloss.py t`.
+
+`paths.py` holds the lines `redraw.py` follows, in texels of the 1408 x 3072 sheets, per car. The `l` sheet stores distances: red to the nearest gap (0 to 20 mm), green into the window glass and blue into a headlamp (both ±24 mm, 128 at the edge). `python3 cam.py compare s fl rl` puts Porsche's photo beside the game from the same camera without torch.
 
 To change only colours or masks, run 0, 2, 5, 6. To keep a new fit in the repo, run `python3 pack.py`.
 
@@ -38,10 +41,10 @@ Outline in each view, agreement of the paint mask between views, shading under f
 ## Parts that are not in the surface
 Wheels: `bash wheels.sh` puts each of Porsche's wheel close-ups, flattened to straight-on, above the game's wheel. Spoke paths in `js/wheelcast.js` are radius, degrees and width from those pictures.
 
-`js/carparts.js`. Its coordinates were read from the renders with `unp.py`, which turns a pixel into metres on a chosen plane.
+`js/carparts.js` and `js/cardetail.js`. Their coordinates were read from the renders with `unp.py`, which turns a pixel into metres on a chosen plane.
 
 ## Adding a car
 Capture it with `tools/capture/studio.cjs` in its own colour, white and black. Give it an id, start with `python3 fit.py <id> t`, add it to `CARS` and `ORDER` in `js/specs.js`, then add its wheel in `js/wheels.js` and its scores in `js/roi.js`.
 
 ## New colour or film on a build
-Set `paint` and `film` in `js/specs.js`. For the pictures: save Porsche's renders to `reference/configurator/`, then in `tools/assets/` run `python3 satin.py t` (only for film), `python3 photos.py t` and `python3 cut.py`. Delete that car's files in `reference/satin/` to go back to gloss.
+Set `paint` and `film` in `js/specs.js`. For the pictures: save Porsche's renders to `reference/configurator/`, then in `tools/assets/` run `python3 satin.py t` (only for film; it also turns the S from Vanadium to Ice Grey), `python3 photos.py t` and `python3 cut.py t`. Delete that car's files in `reference/satin/` to go back to gloss.

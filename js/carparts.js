@@ -1,4 +1,4 @@
-// Parts that stand off the body: mirrors, wheel-arch liners, front lip, sills, tailpipes and the GT3's wing.
+// Parts that stand off the body: mirrors, wheel-arch liners, front lip, sills and the GT3's wing. Lamps, intakes, badges and tailpipes are in cardetail.js.
 // Positions were read off the same studio renders as the body (metres; see docs/body-pipeline.md).
 import * as THREE from 'three';
 import { ARCH } from './carskin.js';
@@ -29,9 +29,6 @@ export function addParts(c, K, M, paint, mk) {
     mk(geo(rim, ri), M.gloss); mk(geo(gl, gi), M.mirror ??= new THREE.MeshPhysicalMaterial({ color: 0xcfd6dc, metalness: 1, roughness: .03 }));
     const X = K.sideX(.39, .80) - .012, f = [[.905, .885, .33], [.905, .885, .42], [.835, .872, .43], [.822, .882, .33], [X + .018, .802, .355], [X + .012, .800, .435], [X - .03, .835, .445], [X - .03, .845, .345]].flatMap(p => [p[0] * s, p[1], p[2]]), q = [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]; mk(geo(f, s > 0 ? q.flatMap((_, i) => i % 3 ? [] : [q[i], q[i + 2], q[i + 1]]) : q), M.black);
   }
-  // tailpipes: only the bright rims stand proud, the bores are recessed into the bumper
-  const bore = new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: .6, roughness: .55, side: THREE.BackSide });
-  for (const s of [1, -1]) { const [x, y, z, rx, ry] = c.wing ? [.060, .253, -2.236, .043, .043] : [.417, .292, -2.212, .070, .046]; const o = mk(new THREE.TorusGeometry(1, .085, 10, 44), M.titan, s * x, y, z); o.scale.set(rx, ry, c.wing ? .055 : .06); const k = mk(new THREE.CircleGeometry(1, 36).rotateY(Math.PI), M.dark, s * x, y, z + .004); k.scale.set(rx * .97, ry * .97, 1); }
   if (!c.wing) return;
   // GT3: swan-neck wing. Blade painted on top, bare underneath; side plates lean outwards as they drop
   { const n = 30, sec = [[-.150, .022], [-.10, .008], [-.03, -.006], [.05, -.010], [.11, -.002], [.135, .010], [.132, .020], [.10, .022], [.03, .014], [-.05, .018], [-.11, .030], [-.150, .032]], v = [], up = [], dn = [], m = sec.length; // [z, y] from the trailing edge, underside first

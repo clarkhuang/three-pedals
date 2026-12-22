@@ -10,11 +10,11 @@ export class Car {
     this.w = [0, 0, 0, 0]; this.spin = [0, 0, 0, 0]; this.load = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.alpha = [0, 0, 0, 0];
     this.gear = 1; this.rpm = spec.idle; this.clutch = 1; this.shiftT = 0; this.shiftTo = 1; this.boost = 0; this.thr = 0; this.brk = 0; this.steer = 0; this.rs = 0;
     this.roll = this.pitch = this.vroll = this.vpitch = 0; this.ax = this.ay = 0; this.lim = 0; this.hint = -1; this.s = 0; this.d = 0; this.off = false;
-    this.auto = true; this.psm = 1; this.air = 0; this.torque = 0; this.hit = 0; this.lap = 0; this.dist = 0; this.pitchG = 0; this.bankG = 0; this.shiftN = 0; this.blip = 0;
+    this.auto = true; this.psm = 1; this.air = 0; this.torque = 0; this.hit = 0; this.lap = 0; this.dist = 0; this.pitchG = 0; this.bankG = 0; this.shiftN = 0; this.blip = 0; this.rev = false; this.held = 0;
   }
   place(s, d = 0, v = 0) {
     const p = this.tr.point(s, d); this.x = p.x; this.z = p.z; this.ok = null; this.y = p.y; this.yaw = p.h; this.u = v; this.v = this.r = this.vy = 0; this.hint = -1; this.dist = s; this.s = s; this.d = d; this.lap = 0;
-    this.w = [v / this.c.Rf, v / this.c.Rf, v / this.c.Rr, v / this.c.Rr]; this.gear = 1; this.shiftT = 0; this.clutch = 1;
+    this.rev = false; this.held = 0; this.w = [v / this.c.Rf, v / this.c.Rf, v / this.c.Rr, v / this.c.Rr]; this.gear = 1; this.shiftT = 0; this.clutch = 1;
     while (this.gear < 6 && this.rpmFor(this.gear, v) > this.c.redline * 0.72) this.gear++;
     this.shiftTo = this.gear; this.rpm = Math.max(this.c.idle, this.rpmFor(this.gear, v)); this.roll = this.pitch = this.vroll = this.vpitch = 0; this.thr = this.brk = this.steer = 0; this._gy = undefined; this._vg = 0; this.boost = 0;
   }
@@ -25,16 +25,19 @@ export class Car {
   get speed() { return Math.hypot(this.u, this.v); }
   get mph() { return this.speed * 2.23694; }
   shift(d) {
-    const g = clamp(this.shiftTo + d, 1, 6); if (g === this.shiftTo || (this.shiftT > 0 && this.shiftT > this.c.shift * 0.45)) return;
+    if (this.rev) return; const g = clamp(this.shiftTo + d, 1, 6); if (g === this.shiftTo || (this.shiftT > 0 && this.shiftT > this.c.shift * 0.45)) return;
     if (d < 0 && this.rpmFor(g, Math.max(0, this.u)) > this.c.redline * 1.02) return;
     this.shiftTo = g; this.shiftT = this.c.shift * (d < 0 ? 0.92 : 1); this.shiftN++; this.up = d > 0;
   }
   step(dt, inp) {
+    // reverse: hold the brake once stopped. The pedals then swap, so the brake backs up and the gas stops the car and drives off forwards
+    if (this.rev) { if (!inp.reverse || (inp.throttle > 0.05 && this.u > -0.6)) this.rev = false; } else { this.held = inp.reverse && inp.brake > 0.3 && inp.throttle < 0.05 && this.speed < 0.6 ? this.held + dt : 0; if (this.held > 0.35) { this.rev = true; this.held = 0; this.gear = this.shiftTo = 1; this.shiftT = 0; } }
+    if (this.rev) inp = { ...inp, throttle: inp.brake, brake: inp.throttle };
     const n = Math.max(1, Math.ceil(dt * 480)), h = Math.min(dt, 0.05) / n; this.hit *= Math.exp(-dt * 5);
     for (let i = 0; i < n; i++) this.sub(h, inp);
     const q = this.near(); this.hint = q.i; let ds = q.s - this.s; const L = this.tr.length;
     if (this.tr.closed) { if (ds < -L / 2) { ds += L; this.lap++; } if (ds > L / 2) { ds -= L; this.lap--; } } this.dist += ds; this.s = q.s; this.d = q.d; this.i = q.i;
-    if (this.auto && this.shiftT <= 0) this.autobox(inp);
+    if (this.auto && !this.rev && this.shiftT <= 0) this.autobox(inp);
   }
   // the stretch of track we are on. Out on the run-off another stretch can be nearer: take it, unless its wall stands between us and it
   near() {
@@ -78,7 +81,7 @@ export class Car {
     const lf = lat * fs / c.tf, lr = lat * (1 - fs) / c.tr, on = N > 100 ? 1 : 0;
     const W = this.load; W[0] = Math.max(0, (Ff - lon) / 2 - lf) * on; W[1] = Math.max(0, (Ff - lon) / 2 + lf) * on; W[2] = Math.max(0, (Fr + lon) / 2 - lr) * on; W[3] = Math.max(0, (Fr + lon) / 2 + lr) * on;
     // drivetrain
-    const gr = c.ratios[this.gear - 1] * c.final, wr = (this.w[2] + this.w[3]) / 2; let thr = this.thr; this.blip = 0;
+    const gr = c.ratios[this.gear - 1] * c.final * (this.rev ? -1 : 1), wr = (this.w[2] + this.w[3]) / 2; let thr = this.thr * (this.rev ? 0.8 * clamp(u + 6, 0, 1) * clamp((4300 - this.rpm) / 900, 0, 1) : 1); this.blip = 0;
     if (this.shiftT > 0) {
       const T = c.shift, k = 1 - this.shiftT / T; this.shiftT -= h; this.clutch = k < 0.2 ? 1 - k * 5 : k > 0.72 ? clamp((k - 0.72) / 0.24, 0, 1) : 0;
       if (k > 0.45 && this.gear !== this.shiftTo) this.gear = this.shiftTo;
@@ -96,7 +99,7 @@ export class Car {
     const we = this.rpm / 9.549, wg = wr * gr, dw = we - wg; let Td = 0, Ieq = 0;
     const slipping = this.clutch < 0.98 || (wg * 9.549 < c.idle * 1.25 && this.gear === 1) || Math.abs(dw) > 22;
     if (slipping) {
-      const launch = this.gear === 1 && thr > 0.1 && wg * 9.549 < c.launch, trac = c.mu * mus * (W[2] + W[3]) * c.Rr / (gr * c.eff) * (0.78 + 0.05 * clamp(u, 0, 4)), cap = launch ? Math.min(trac, Math.max(0, Te) * 0.98 + clamp((this.rpm - c.launch * (0.35 + 0.65 * thr)) * 0.45, -Te, 420)) : 620;
+      /* on grass, and in reverse, let the clutch bite harder so the car can free itself */ const launch = this.gear === 1 && thr > 0.1 && wg * 9.549 < c.launch, trac = c.mu * mus * (W[2] + W[3]) * c.Rr / (Math.abs(gr) * c.eff) * (0.78 + 0.05 * clamp(u, 0, 4)) * (this.rev || off ? 1.6 : 1), cap = this.rev ? Math.min(trac, Math.max(0, Te) * clamp((this.rpm - 700) / 1200, 0.25, 0.98) + Math.max(0, this.rpm - 1900) * 0.3) : launch ? Math.min(trac, Math.max(0, Te) * 0.98 + clamp((this.rpm - c.launch * (0.35 + 0.65 * thr)) * 0.45, -Te, 420)) : 620;
       Td = Math.sign(dw) * Math.max(0, cap) * this.clutch * Math.min(1, Math.abs(dw) / 6); if (this.gear === 1 && thr < 0.05 && Math.abs(u) < 5) Td = 0;
       const lk = this.shiftT > 0 && this.clutch < 0.05; if (!(lk && (this.blip || this.up))) this.rpm = clamp((we + (Te - Td) / c.Ie * h) * 9.549, 300, c.redline * 1.03);
     } else { Td = Te; Ieq = c.Ie * gr * gr / 2; this.rpm = wg * 9.549; }

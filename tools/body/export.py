@@ -38,7 +38,7 @@ lm=C.mean(-1);dk=(y<.36)&(M<.6)&(np.abs(z)>1.55)&~red;C=np.where(dk[...,None],C*
 # steady outlines: big edges are redrawn smooth, thin gaps, badges and sensors are left as photographed
 Q=40;Mp=np.pad(M,Q,mode='symmetric')>.5;big=nd.binary_opening(nd.binary_closing(Mp,iterations=4),iterations=4)[Q:-Q,Q:-Q];gs=cv2.GaussianBlur(big.astype(np.float32),(0,0),5,borderType=cv2.BORDER_REFLECT);ed=np.clip((gs-.5)*5+.5,0,1);inn=np.clip((nd.distance_transform_edt(gs>.5)-7)/4,0,1);M=ed*(1-inn)+M*inn;M=np.where(gs<.5,ed,M);g[gs>.42]=0
 mk=np.stack([cv2.GaussianBlur(q.astype(np.float32),(0,0),s) for q,s in((L,1.),(g,1.),(M,.6))],-1)
-cv2.imwrite(O+f'skin_{c}_a.webp',np.clip(C,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,86]);cv2.imwrite(O+f'skin_{c}_m.webp',np.clip(mk*255,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90])
+cv2.imwrite(f'sheets/skin_{c}_a.webp',np.clip(C,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,86]);cv2.imwrite(f'sheets/skin_{c}_m.webp',np.clip(mk*255,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90])
 # straight-on tiles: the tail (x .62 to -.62, y .82 to .20) for its lettering, and the crest on the nose
 from scipy.interpolate import griddata
 def tile(v,x0,x1,y0,y1,rw,rh,s,base):

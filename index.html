@@ -32,9 +32,9 @@
   <canvas id="tach" aria-hidden="true"></canvas>
   <div id="cap"><b id="capA"></b><span id="capB"></span></div>
   <div id="carTag"></div><div id="note" role="status"></div>
-  <div id="bar2"><button class="pill" id="bCam">Camera: <b id="camN">Chase</b></button><button class="pill" id="bCine">Film cameras</button><button class="pill" id="bSkip">Next chapter</button><button class="pill" id="bPause">Pause</button><button class="pill" id="bHome">Menu</button></div>
+  <div id="bar2"><button class="pill" id="bCam">Camera: <b id="camN">Chase</b></button><button class="pill" id="bCine">Film cameras</button><button class="pill" id="bSkip">Next chapter</button><button class="pill" id="bBack">Reset</button><button class="pill" id="bPause">Pause</button><button class="pill" id="bHome">Menu</button></div>
   <div id="keys"></div>
-  <div id="touch"><div class="tg"><button data-t="l" aria-label="Steer left">‹</button><button data-t="r" aria-label="Steer right">›</button></div><div class="tg mid"><button data-t="down">Gear −</button><button data-t="up">Gear +</button></div><div class="tg"><button data-t="b">Brake</button><button data-t="g">Gas</button></div></div>
+  <div id="touch"><div id="steer" role="slider" tabindex="-1" aria-label="Steering: slide your thumb left or right" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div id="rail"><i></i><span>Slide to steer</span></div></div><div id="ped"><div class="tg mid"><button data-t="reset">Reset</button><button data-t="down">Gear −</button><button data-t="up">Gear +</button></div><div class="tg"><button data-t="b">Brake<small>hold to reverse</small></button><button data-t="g">Gas</button></div></div></div>
 </section>
 
 <section id="card" aria-live="polite"><div><h2 id="cT"></h2><p id="cS"></p><div class="track"><div id="cB"></div></div></div></section>

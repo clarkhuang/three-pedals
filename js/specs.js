@@ -7,7 +7,7 @@ const G_CURVE = [[900, 190], [2000, 215 * NM], [3000, 243 * NM], [4000, 276 * NM
 
 export const CARS = {
   t: {
-    id: 't', name: 'Carrera T', full: '2027 911 Carrera T', code: 'PVGSCC12',
+    id: 't', name: 'Carrera T', full: '2027 911 Carrera T', badge: '911 Carrera T', code: 'PVGSCC12',
     engine: '3.0 L twin-turbo flat-six', hp: 388, hpRpm: 6500, tq: 331, tqRpm: '2,000–5,000', redline: 7500, idle: 780,
     lb: 3316, sixty: 4.3, quarter: 12.7, top: 183, price: 177565, base: 148000,
     mass: 1504 + 75, wdf: 0.385, wb: 2.45, tf: 1.602, tr: 1.555, h: 0.46,
@@ -17,24 +17,24 @@ export const CARS = {
     paint: 'black', film: true, wheel: 'spyder', caliper: 0x17181a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21 Pirelli P Zero',
   },
   s: {
-    id: 's', name: 'Carrera S MT', full: '2027 911 Carrera S with MT Package', code: 'model 9921A2',
+    id: 's', name: 'Carrera S MT', full: '2027 911 Carrera S with MT Package', badge: '911 Carrera S', code: 'model 9921A2',
     engine: '3.0 L twin-turbo flat-six', hp: 473, hpRpm: 6500, tq: 390, tqRpm: '2,200–6,000', redline: 7500, idle: 780,
     lb: 3327, sixty: 3.9, quarter: 12.1, top: 191, price: 193040, base: 167100,
     mass: 1509 + 75, wdf: 0.385, wb: 2.45, tf: 1.602, tr: 1.555, h: 0.46,
     ratios: [3.90, 2.28, 1.57, 1.18, 0.94, 0.78], final: 3.39, torque: S_CURVE, turbo: true, lag: 0.32,
     Rf: 0.338, Rr: 0.352, mu: 1.19, apk: 0.116, rearMu: 1.06, bal: 0.92, cda: 0.755, clf: 0.02, clr: 0.10,
     brake: 11.6, shift: 0.34, inertia: 2160, Ie: 0.17, eff: 0.885, launch: 4700, lsd: 280,
-    paint: 'vanadium', film: true, wheel: 'gts', caliper: 0xb3121a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21',
+    paint: 'ice', film: true, wheel: 'gts', caliper: 0xb3121a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21',
   },
   g: {
-    id: 'g', name: 'GT3', full: '2027 911 GT3, six-speed manual', code: 'PVKA5UT6',
+    id: 'g', name: 'GT3', full: '2027 911 GT3, six-speed manual', badge: '911 GT3', code: 'PVKA5UT6',
     engine: '4.0 L naturally aspirated flat-six', hp: 502, hpRpm: 8500, tq: 331, tqRpm: '6,250', redline: 9000, idle: 900,
     lb: 3239, sixty: 3.7, quarter: null, top: 194, price: 268270, base: 235800,
     mass: 1469 + 75, wdf: 0.40, wb: 2.457, tf: 1.60, tr: 1.552, h: 0.44,
     ratios: [3.75, 2.381, 1.72, 1.344, 1.08, 0.88], final: 4.3, torque: G_CURVE, turbo: false, lag: 0.05,
     Rf: 0.343, Rr: 0.361, mu: 1.34, apk: 0.100, rearMu: 1.06, bal: 0.93, cda: 0.785, clf: 0.34, clr: 0.66,
     brake: 13.2, shift: 0.26, inertia: 2080, Ie: 0.11, eff: 0.885, launch: 6200, lsd: 420,
-    paint: 'vanadium', wheel: 'gt3', caliper: 0xc01820, wing: true, tips: 'centre', roofGlass: false, tyres: '255/35 ZR20 · 315/30 ZR21 Michelin Cup 2',
+    paint: 'vanadium', film: true, wheel: 'gt3', caliper: 0xc01820, wing: true, tips: 'centre', roofGlass: false, tyres: '255/35 ZR20 · 315/30 ZR21 Michelin Cup 2',
   },
 };
 export const ORDER = ['t', 's', 'g'];
