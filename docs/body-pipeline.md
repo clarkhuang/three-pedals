@@ -1,0 +1,40 @@
+# How the car bodies are made
+
+Each body is one smooth surface fitted to Porsche's own studio renders, then coloured from the same renders. Everything is in `tools/body/`. Run it from that folder.
+
+## The idea
+Porsche's configurator shows every car from the same fixed studio cameras. Shoot each car in white and in jet black and subtract: what is left is the paint's shading alone, with no reflections. That gives a clean paint mask and a measure of which way the surface faces.
+
+Files are `reference/studio/<car>_<paint>_<view>.jpg`. `van` is the car's own build colour. View codes: `sd` side, `fr` front, `fl` front left, `rl` rear left, `hr` high rear left, `rr` rear.
+
+## Steps
+| Step | Command | Makes |
+|---|---|---|
+| 0. Restore finished fits | `python3 unpack.py` | `fit_*.pt`, `base_*.json` |
+| 1. Camera positions, from landmarks clicked in all views | `python3 ba.py` | `cams.npz` (checked in; median error 0.8 px) |
+| 2. Paint mask, shading, outline | `python3 prep.py t` | `prep_t.npz` |
+| 3. Fit the surface (about 2½ min per car on a CPU) | `python3 fit.py t new par` | `fit_t.pt` |
+| 4. Take out ripples | `python3 fair.py t` | updates `fit_t.pt`, keeps the raw fit inside it |
+| 5. Project the photos onto the surface | `python3 bake.py t` | `bk_t.npz` |
+| 6. Sort paint, glass, lamps and trim; write game files | `python3 export.py t` | `assets/body_t.json`, `assets/skin_t_{a,m,r}.webp` |
+| 7. Look | `bash compare.sh t A fl rl` | `compare_tA.jpg` |
+
+To change only colours or masks, run 0, 2, 5, 6. To keep a new fit in the repo, run `python3 pack.py`.
+
+Needs `torch numpy scipy opencv-python-headless scikit-image numba trimesh embreex`.
+
+## What the fit balances
+Outline in each view, agreement of the paint mask between views, shading under fitted studio light with ray-traced shadowing, landmark positions, and smoothness. Weights are at the top of the loss in `fit.py`. Mirrors and the GT3 wing hide parts of the body, so boxes named `OCC` leave those pixels out.
+
+## Things learned the hard way
+- Ground shadow joins the outline. `prep.py` cuts outlines off near the ground; `fair.py` holds the unseen middle of the diffuser in place.
+- Dark curved areas look like outliers to a robust light solver, which then goes flat. The solve is balanced by surface direction.
+- Smoothing doors, roof and glass too hard moved the roof by 100 mm. Keep `fair.py`'s 95th percentile near 10 mm.
+- The driver's side is mirrored to make the other side. The tail lettering and the crest are separate straight-on tiles so they are not mirrored.
+- Under the paint, the colour sheet carries fine shading (128 means none). That is where creases and shut lines come from.
+
+## Parts that are not in the surface
+`js/carparts.js`. Its coordinates were read from the renders with `unp.py`, which turns a pixel into metres on a chosen plane.
+
+## Adding a car
+Capture it with `tools/capture/studio.cjs` in its own colour, white and black. Give it an id, start with `python3 fit.py <id> t`, add it to `CARS` and `ORDER` in `js/specs.js`, then add its wheel in `js/wheels.js` and its scores in `js/roi.js`.

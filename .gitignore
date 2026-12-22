@@ -1,0 +1,13 @@
+node_modules/
+build/
+dev/out/
+__pycache__/
+*.zip
+tools/body/*.npz
+!tools/body/cams.npz
+tools/body/*.pt
+tools/body/base_*.json
+tools/body/*.jpg
+tools/body/_net.mjs
+tools/assets/**/work/
+.DS_Store

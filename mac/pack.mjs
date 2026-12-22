@@ -1,0 +1,2 @@
+import { packager } from '@electron/packager'; const [, , dir, out, icon] = process.argv, zips = process.env.ELECTRON_ZIPS;
+console.log(await packager({ dir, out, overwrite: true, platform: 'darwin', arch: 'arm64', electronVersion: '45.8.2', ...(zips ? { electronZipDir: zips } : {}), asar: true, icon, name: 'Three Pedals', appBundleId: 'local.threepedals.game', appCategoryType: 'public.app-category.racing-games', extendInfo: { NSHighResolutionCapable: true, LSMinimumSystemVersion: '12.0' } }));

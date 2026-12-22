@@ -1,0 +1,11 @@
+# Decisions
+
+1. **Plain modules, no build step.** The same files run as a web page, a Claude artifact and inside the Mac app.
+2. **Value ranks the podium, not pace.** The owner asked for first place by best return on driving experience. The GT3 is quicker, and the game says so.
+3. **The Carrera T's Ring lap is simulated**, because no published lap was found for this T. Grip is set so the S and GT3 match their sport auto laps, and the T uses the same grip. Cross-check: a T and a manual GT3 lapped on the same day elsewhere were 8% apart; the simulation says 9%.
+4. **Sound is synthesised**, so revs, load and shifts are continuous and no one's recording is shipped.
+5. **Cockpits are Porsche's pictures with live gauges on top.** They look better than a modelled cabin, at the cost of looking around.
+6. **Bodies are measured from photos.** The first bodies were drawn by hand and looked it. A ready-made mesh was not available under terms we could use.
+7. **One surface per car plus a paint, glass and lens map**, instead of separate panels. It is light (about 600 KB per car) and paint stays recolourable. The cost: doors and lids cannot open, and deep intakes are painted on rather than hollow.
+8. **Electron for the Mac app.** Same engine as Chrome, works offline, builds from Linux. The cost is a 145 MB download.
+9. **Body files are JSON with base64**, not `.bin`, because the artifact host does not serve `.bin` files to people on a public link.

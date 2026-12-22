@@ -1,0 +1,36 @@
+// Mix: one synthesised flat-six per car, heard from the seat or from outside, plus tyres, wind and the gearshift.
+import './engine-worklet.js';
+const C = (v, a, b) => Math.max(a, Math.min(b, v));
+export class Sound {
+  constructor() { this.v = {}; this.on = false; this.vol = .8; }
+  async start(specs) {
+    if (this.ctx) { this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const x = this.ctx = new A({ latencyHint: 'interactive' }); x.resume().catch(() => {});
+    this.master = x.createGain(); this.master.gain.value = 0; const cp = x.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; this.master.connect(cp).connect(x.destination); this.bus = x.createGain(); this.bus.connect(this.master);
+    // short outdoor slap for exterior shots
+    const ir = x.createBuffer(2, x.sampleRate * .9 | 0, x.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / x.sampleRate; l += ((Math.random() * 2 - 1) - l) * .25; d[i] = l * Math.exp(-t * 6.5) * (t < .02 ? 0 : 1); } } const cv = x.createConvolver(); cv.buffer = ir; this.rev = x.createGain(); this.rev.gain.value = .25; this.rev.connect(cv).connect(this.master);
+    let wk = false; const url = new URL('./engine-worklet.js', import.meta.url).href; if (x.audioWorklet) { try { await x.audioWorklet.addModule(url); wk = true; } catch { try { const t = await (await fetch(url)).text(), b = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); await x.audioWorklet.addModule(b); wk = true; } catch { wk = false; } } }
+    for (const c of specs) {
+      const v = this.v[c.id] = { p: { rpm: 800, load: 0, boost: 0, dop: 1, turbo: 1 } }; if (wk) { v.n = new AudioWorkletNode(x, 'flat-six', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { type: c.id, red: c.redline } }); v.set = (k, q) => v.n.parameters.get(k).setTargetAtTime(q, x.currentTime, .018); }
+      else { const e = new globalThis.FlatSix(x.sampleRate, c.id); let pl = 0; v.n = x.createScriptProcessor(1024, 0, 1); v.n.onaudioprocess = ev => { const l = v.p.load, lift = pl > .55 && l < .35 ? 1 : 0; pl = lift ? 0 : Math.max(l, pl * .9); e.run(ev.outputBuffer.getChannelData(0), { ...v.p, lift, red: c.redline }, 1024); }; v.set = (k, q) => { v.p[k] = q; }; }
+      v.lp = x.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 9000; v.lp.Q.value = .4; v.lo = x.createBiquadFilter(); v.lo.type = 'lowshelf'; v.lo.frequency.value = 160; v.lo.gain.value = 0; v.pr = x.createBiquadFilter(); v.pr.type = 'peaking'; v.pr.frequency.value = 700; v.pr.Q.value = .9; v.pr.gain.value = 0; v.g = x.createGain(); v.g.gain.value = 0; v.pn = x.createStereoPanner ? x.createStereoPanner() : x.createGain(); v.n.connect(v.lp).connect(v.lo).connect(v.pr).connect(v.g).connect(v.pn).connect(this.bus); v.g.connect(this.rev);
+    }
+    const nb = x.createBuffer(1, x.sampleRate * 3, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nb = nb; const ns = (type, f, q) => { const s = x.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = .9 + Math.random() * .2; const b = x.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = x.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(this.bus); s.start(0, Math.random() * 2); return { b, g }; };
+    this.wind = ns('bandpass', 420, .5); this.road = ns('lowpass', 210, .7); this.sq1 = ns('bandpass', 920, 9); this.sq2 = ns('bandpass', 1390, 12); this.grav = ns('bandpass', 1800, .6); this.on = true; this.master.gain.setTargetAtTime(this.vol, x.currentTime, .3);
+  }
+  volume(v) { this.vol = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .06); }
+  clunk(up, inside) { if (!this.on) return; const x = this.ctx, t = x.currentTime; for (const [dt, f, a, l] of [[0, 190, .30, .05], [.085, 320, .42, .035]]) { const s = x.createBufferSource(); s.buffer = this.nb; const b = x.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f * (up ? 1 : 1.12); b.Q.value = 3; const g = x.createGain(); g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(a * (inside ? 1 : .12), t + dt + .003); g.gain.exponentialRampToValueAtTime(.0008, t + dt + l * 2.2); s.connect(b).connect(g).connect(this.bus); s.start(t + dt, Math.random()); s.stop(t + dt + .2); } }
+  thud(a) { if (!this.on) return; const x = this.ctx, t = x.currentTime, s = x.createBufferSource(); s.buffer = this.nb; const b = x.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 420; const g = x.createGain(); g.gain.setValueAtTime(C(a * .2, 0, 1.2), t); g.gain.exponentialRampToValueAtTime(.001, t + .28); s.connect(b).connect(g).connect(this.bus); s.start(t, Math.random()); s.stop(t + .3); }
+  // cars: [{id, rpm, load, boost, pos, vel}], focus: id we are riding with; ear: camera position / velocity / right vector
+  update(cars, focus, inside, ear, amb, dt) {
+    if (!this.on) return; const x = this.ctx, t = x.currentTime, S = (p, v, k = .05) => p.setTargetAtTime(v, t, k); const seen = new Set();
+    for (const c of cars) { const v = this.v[c.id]; if (!v) continue; seen.add(c.id); const mine = c.id === focus && inside, dx = c.pos.x - ear.pos.x, dy = c.pos.y - ear.pos.y, dz = c.pos.z - ear.pos.z, r = Math.max(1.2, Math.hypot(dx, dy, dz)); const vr = ((c.vel.x - ear.vel.x) * dx + (c.vel.z - ear.vel.z) * dz) / r, dop = mine ? 1 : C(343 / (343 + vr), .72, 1.4);
+      v.set('rpm', c.rpm); v.set('load', c.load); v.set('boost', c.boost); v.set('dop', dop); const T = c.id === 't', G = c.id === 'g';
+      // the T ships with less glass and insulation than the S; the GT3 with the least of all
+      if (mine) { S(v.lp.frequency, G ? 5200 : T ? 3000 : 2300); S(v.lo.gain, G ? 2 : 4.5); S(v.pr.gain, G ? 4 : 1); S(v.g.gain, G ? .62 : T ? .60 : .54); v.set('turbo', T ? 1.35 : 1.0); }
+      else { const ear2 = inside ? .40 : 1, near = 1 / (1 + Math.pow(r / 7.5, 1.35)); S(v.lp.frequency, (inside ? 1700 : 11000) / (1 + r / 160)); S(v.lo.gain, inside ? 3 : 0); S(v.pr.gain, G ? 2 : 0); S(v.g.gain, 1.05 * near * ear2 * (c.id === focus ? 1 : .92)); v.set('turbo', .8); }
+      if (v.pn.pan) S(v.pn.pan, mine ? 0 : C((dx * ear.right.x + dz * ear.right.z) / r * .85, -.9, .9)); }
+    for (const k in this.v) if (!seen.has(k)) S(this.v[k].g.gain, 0, .1); S(this.rev.gain, inside ? .02 : .30);
+    const sp = amb.speed; S(this.wind.g.gain, C(sp * sp / 5200, 0, 1) * (inside ? .20 : .11)); S(this.wind.b.frequency, 300 + sp * 9); S(this.road.g.gain, C(sp / 60, 0, 1) * (inside ? .34 : .10)); const q = C((amb.slip - .92) * 1.7, 0, 1) * C(sp / 9, 0, 1) * (amb.off ? 0 : 1); S(this.sq1.g.gain, q * .55 * (inside ? .5 : 1), .03); S(this.sq2.g.gain, q * .30 * (inside ? .4 : 1), .03); S(this.sq1.b.frequency, 820 + sp * 3 + amb.slip * 60); S(this.grav.g.gain, amb.off ? C(sp / 25, 0, .5) : 0);
+  }
+  quiet() { if (!this.on) return; const t = this.ctx.currentTime; for (const k in this.v) this.v[k].g.gain.setTargetAtTime(0, t, .08); for (const n of [this.wind, this.road, this.sq1, this.sq2, this.grav]) n.g.gain.setTargetAtTime(0, t, .08); }
+}

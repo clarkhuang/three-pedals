@@ -1,0 +1,168 @@
+{
+ "source": "Poly Haven (https://polyhaven.com)",
+ "license": "CC0 1.0",
+ "note": "grass_d/_n are a procedural blade layer over a regraded leafy_grass base; other assets are regraded/re-rendered.",
+ "assets": [
+  {
+   "id": "evening_road_01_puresky",
+   "type": "hdri",
+   "name": "Evening Road 01 (Pure Sky)",
+   "authors": [
+    "Jarod Guest",
+    "Sergej Majboroda"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/evening_road_01_puresky"
+  },
+  {
+   "id": "kloofendal_38d_partly_cloudy_puresky",
+   "type": "hdri",
+   "name": "Kloofendal 38d Partly Cloudy (Pure Sky)",
+   "authors": [
+    "Greg Zaal",
+    "Jarod Guest"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky"
+  },
+  {
+   "id": "kloofendal_48d_partly_cloudy_puresky",
+   "type": "hdri",
+   "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+   "authors": [
+    "Greg Zaal",
+    "Jarod Guest"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+  },
+  {
+   "id": "clean_asphalt",
+   "type": "texture",
+   "name": "Clean Asphalt",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/clean_asphalt"
+  },
+  {
+   "id": "asphalt_track",
+   "type": "texture",
+   "name": "Asphalt Track",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/asphalt_track"
+  },
+  {
+   "id": "leafy_grass",
+   "type": "texture",
+   "name": "Leafy Grass",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/leafy_grass"
+  },
+  {
+   "id": "forest_leaves_03",
+   "type": "texture",
+   "name": "Forest Leaves 03",
+   "authors": [
+    "Rob Tuytel",
+    "Dimitrios Savva"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/forest_leaves_03"
+  },
+  {
+   "id": "rock_face_03",
+   "type": "texture",
+   "name": "Rock Face 03",
+   "authors": [
+    "Dario Barresi",
+    "Rico Cilliers"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/rock_face_03"
+  },
+  {
+   "id": "gravel_floor_02",
+   "type": "texture",
+   "name": "Gravel Floor 02",
+   "authors": [
+    "Jenelle van Heerden",
+    "Dimitrios Savva"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/gravel_floor_02"
+  },
+  {
+   "id": "fir_sapling_medium",
+   "type": "model",
+   "name": "Fir Sapling Medium",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/fir_sapling_medium"
+  },
+  {
+   "id": "pine_sapling_medium",
+   "type": "model",
+   "name": "Pine Sapling Medium",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/pine_sapling_medium"
+  },
+  {
+   "id": "island_tree_01",
+   "type": "model",
+   "name": "Island Tree 01",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/island_tree_01"
+  },
+  {
+   "id": "tree_small_02",
+   "type": "model",
+   "name": "Tree Small 02",
+   "authors": [
+    "Rico Cilliers"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/tree_small_02"
+  },
+  {
+   "id": "searsia_lucida",
+   "type": "model",
+   "name": "Searsia Lucida",
+   "authors": [
+    "James Ray Cock",
+    "Jenelle van Heerden"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/searsia_lucida"
+  },
+  {
+   "id": "grass_medium_01",
+   "type": "model",
+   "name": "Grass Medium 01",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/grass_medium_01"
+  }
+ ]
+}

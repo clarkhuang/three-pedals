@@ -1,0 +1,14 @@
+const C = (v, a, b) => Math.max(a, Math.min(b, v));
+export class Input {
+  constructor(on) {
+    this.k = {}; this.t = { l: 0, r: 0, g: 0, b: 0 }; this.steer = 0; this.thr = 0; this.brk = 0; this.on = on; this.pad = {}; this.active = false;
+    addEventListener('keydown', e => { if (!this.active || e.target.closest?.('input,select,textarea')) return; const c = e.code; if (/^(Arrow|Space)/.test(c)) e.preventDefault(); if (e.repeat) return; this.k[c] = 1; const a = { KeyE: 'up', ShiftLeft: 'up', KeyQ: 'down', ControlLeft: 'down', KeyC: 'cam', KeyM: 'box', KeyR: 'reset', KeyV: 'cine', KeyH: 'hud', Escape: 'menu', KeyP: 'pause' }[c]; if (a) on(a); });
+    addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; });
+  }
+  touch(el) { for (const b of el.querySelectorAll('[data-t]')) { const k = b.dataset.t, dn = e => { e.preventDefault(); if (k in this.t) this.t[k] = 1; else this.on(k); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch {} }, up = () => { if (k in this.t) this.t[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', dn); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up); b.addEventListener('contextmenu', e => e.preventDefault()); } }
+  read(dt, sp) {
+    const k = this.k, t = this.t; let L = (k.KeyA || k.ArrowLeft || t.l ? 1 : 0) - (k.KeyD || k.ArrowRight || t.r ? 1 : 0), g = k.KeyW || k.ArrowUp || t.g ? 1 : 0, b = k.KeyS || k.ArrowDown || k.Space || t.b ? 1 : 0, an = false; const gp = [...(navigator.getGamepads?.() ?? [])].find(p => p && p.connected);
+    if (gp) { const ax = gp.axes[0] ?? 0, d = Math.abs(ax) < .08 ? 0 : (Math.abs(ax) - .08) / .92 * Math.sign(ax), rt = gp.buttons[7]?.value ?? 0, lt = gp.buttons[6]?.value ?? 0; if (d) { L = -Math.sign(d) * Math.pow(Math.abs(d), 1.4); an = true; } g = Math.max(g, rt); b = Math.max(b, lt); [[0, 'up'], [2, 'down'], [5, 'up'], [4, 'down'], [3, 'cam'], [1, 'reset'], [9, 'menu']].forEach(([i, a]) => { const p = !!gp.buttons[i]?.pressed; if (p && !this.pad[i]) this.on(a); this.pad[i] = p; }); }
+    const rate = L === 0 ? 5.5 : Math.sign(L) !== Math.sign(this.steer) ? 6.5 : 2.6 - C(sp / 70, 0, 1) * .9; this.steer += an ? (L - this.steer) * Math.min(1, dt * 14) : C(L - this.steer, -rate * dt, rate * dt); this.thr += C(g - this.thr, -9 * dt, 6 * dt); this.brk += C(b - this.brk, -9 * dt, 5.5 * dt); return { throttle: this.thr, brake: this.brk, steer: this.steer, raw: false, assist: .55 };
+  }
+}

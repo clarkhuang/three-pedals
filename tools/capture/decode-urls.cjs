@@ -1,0 +1,2 @@
+const L=require('lz-string');const fs=require('fs');
+for(const id of ['t','g','s']){const seen=new Set();for(const l of fs.readFileSync(`requests_${id}.txt`,'utf8').split('\n')){const m=l.match(/iod\/(\w+)\/US\/\w+\/1\/([^ ?/]+)(.*)/);if(!m){if(id==='t')console.log('other',l.slice(0,150));continue;}const d=L.decompressFromEncodedURIComponent(m[2]);console.log(id,l.split(' ').slice(0,3).join(' '),m[1],m[3],d&&d.slice(0,seen.size?0:900),d&&d.slice(-260));seen.add(1);}}

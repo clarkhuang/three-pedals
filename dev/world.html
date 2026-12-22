@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {loadWorld} from '../js/world.js'; import {buildCar,shared} from '../js/carbody.js'; import {loadBody} from '../js/carnet.js'; import {CARS} from '../js/specs.js'; import {Post} from '../js/post.js';
+const q=new URLSearchParams(location.search),r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=THREE.NoToneMapping;r.outputColorSpace=THREE.LinearSRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+const Q={treeR:900,trees:14000,grass:5000,shadow:2048,msaa:4,taps:8};const t0=performance.now();const w=await loadWorld(q.get('w')||'pike',r,Q);console.log('load',performance.now()-t0|0);window.T={load:performance.now()-t0|0};
+const s=new THREE.Scene();s.add(w.group);s.environment=w.env;s.environmentIntensity=w.envI;const post=new Post(r,Q);post.size(innerWidth,innerHeight);
+await loadBody(q.get('c')||'t','../assets/');const c=buildCar(CARS[q.get('c')||'t']);s.add(c);const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.15,9500);w.warm=true;
+const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),cc=new THREE.CubeCamera(.3,9500,rt);s.add(cc);
+window.go=(S,cm,f)=>{const p=w.track.point(S,w.line.d[Math.round(S/w.track.step)]);const y=p.y;c.userData.pose({x:p.x,y,z:p.z,yaw:p.h,steer:0,spin:[0,0,0,0],w:0,brake:0,pitchG:p.g,bankG:-p.bank});
+ const h=p.h,F=[Math.sin(h),Math.cos(h)],A=(a,b,e)=>new THREE.Vector3(p.x+Math.cos(h)*a+F[0]*e,y+b,p.z-Math.sin(h)*a+F[1]*e);cam.fov=f||42;cam.updateProjectionMatrix();cam.position.copy(A(cm[0],cm[1],cm[2]));cam.lookAt(A(cm[3],cm[4],cm[5]));
+ const foc=new THREE.Vector3(p.x,y,p.z);const t=performance.now();for(let i=0;i<60;i++)w.update(cam.position,foc,S,i*.1,0);c.visible=false;cc.position.set(p.x,y+.8,p.z);cc.update(r,s);shared.cube.value=rt.texture;shared.cubeOn.value=1;c.visible=true;
+ post.render(s,cam,{world:w,cars:[],blur:0,dt:1,time:1,cut:true});window.T.go=performance.now()-t|0;window.T.info=JSON.stringify([r.info.render.triangles,r.info.render.calls,w.flora.count]);};go(2000,[2.5,1.5,-7,0,.8,3],42);window.ready=1;
+</script>

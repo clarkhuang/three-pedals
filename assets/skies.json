@@ -1,0 +1,79 @@
+{
+ "country": {
+  "source": "evening_road_01_puresky",
+  "sunDirection": [
+   0.8037,
+   0.1839,
+   0.566
+  ],
+  "sunElevationDeg": 10.6,
+  "sunColor": [
+   1.0,
+   0.765,
+   0.449
+  ],
+  "horizonColor": [
+   0.3763,
+   0.4499,
+   0.4673
+  ],
+  "zenithColor": [
+   0.1002,
+   0.2188,
+   0.3774
+  ]
+ },
+ "mountain": {
+  "source": "kloofendal_38d_partly_cloudy_puresky",
+  "sunDirection": [
+   0.6384,
+   0.6151,
+   0.4628
+  ],
+  "sunElevationDeg": 38.0,
+  "sunColor": [
+   1.0,
+   0.9812,
+   0.8959
+  ],
+  "horizonColor": [
+   0.4145,
+   0.4305,
+   0.457
+  ],
+  "zenithColor": [
+   0.1015,
+   0.1452,
+   0.2318
+  ]
+ },
+ "ring": {
+  "source": "kloofendal_48d_partly_cloudy_puresky",
+  "sunDirection": [
+   0.5543,
+   0.7418,
+   0.3775
+  ],
+  "sunElevationDeg": 47.9,
+  "sunColor": [
+   1.0,
+   0.9948,
+   0.8919
+  ],
+  "horizonColor": [
+   0.4909,
+   0.5104,
+   0.6224
+  ],
+  "zenithColor": [
+   0.4778,
+   0.5657,
+   0.81
+  ]
+ },
+ "_encoding": {
+  "sky": "linear = (stored^2.4)*4",
+  "env": "256x256 RGBE: top half mantissa, bottom half exponent; value=m/255*2^(e-128); 256x128 lat-long",
+  "mapping": "u=atan2(z,x)/(2pi)+0.5, v(top=0)=0.5-asin(y)/pi"
+ }
+}

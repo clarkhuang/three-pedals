@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three pedals</title>
+<meta name="claude:search" content="Drivable 3D game and film comparing three six-speed Porsche 911s: 2027 Carrera T, Carrera S with MT Package and GT3 manual. Old Frankfort Pike in Kentucky, Tail of the Dragon, Nürburgring Nordschleife. Cockpit, chase, drone and 360 cameras, engine sound, lap times, five-year cost, podium by driving experience for the money, reviews and videos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="css/ui.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body data-mode="boot">
+<canvas id="view" aria-label="3D view of the cars on the road"></canvas>
+
+<div id="boot"><div class="bootin"><h1>Three pedals</h1><p id="loadmsg">Laying the road, planting the trees, warming the tyres.</p><div class="track"><div id="bar"></div></div><span id="pct">0%</span></div></div>
+
+<main id="home" class="scr">
+  <header><h1>Three pedals</h1><p class="lede">One of these six-speed 911s is going in your garage. Watch them race for it, then drive all three.</p>
+    <div class="acts"><button class="btn red" id="bFilm">Watch the film<small id="filmLen"></small></button><button class="btn" id="bPhotos">See the photos</button><button class="btn" id="bCompare">Compare the numbers</button></div></header>
+  <section class="garage" aria-labelledby="gT"><h2 id="gT">Drive it yourself</h2>
+    <div class="cars" id="cars" role="radiogroup" aria-label="Car"></div>
+    <div class="row"><div class="seg" id="roads" role="radiogroup" aria-label="Road"></div>
+      <div class="opts"><label class="sel">Gearbox<select id="oBox"><option value="a">Shifts for you</option><option value="m">You shift (E and Q)</option></select></label><label class="sel">Paint<select id="oPaint"></select></label><label class="chk"><input type="checkbox" id="oRiv" checked>Other two cars</label><label class="chk"><input type="checkbox" id="oPsm" checked>Stability control</label></div>
+      <button class="btn red go" id="bDrive">Drive</button></div>
+  </section>
+</main>
+
+<section id="hud" class="scr" aria-label="Driving display">
+  <div id="tl"><b id="place"></b><span id="time">0:00.00</span><span id="gaps"></span></div>
+  <canvas id="map" aria-hidden="true"></canvas>
+  <canvas id="tach" aria-hidden="true"></canvas>
+  <div id="cap"><b id="capA"></b><span id="capB"></span></div>
+  <div id="carTag"></div><div id="note" role="status"></div>
+  <div id="bar2"><button class="pill" id="bCam">Camera: <b id="camN">Chase</b></button><button class="pill" id="bCine">Film cameras</button><button class="pill" id="bSkip">Next chapter</button><button class="pill" id="bPause">Pause</button><button class="pill" id="bHome">Menu</button></div>
+  <div id="keys">W A S D or arrows to drive. C changes camera, V hands it to the film crew, R resets.</div>
+  <div id="touch"><div class="tg"><button data-t="l" aria-label="Steer left">‹</button><button data-t="r" aria-label="Steer right">›</button></div><div class="tg mid"><button data-t="down">Gear −</button><button data-t="up">Gear +</button></div><div class="tg"><button data-t="b">Brake</button><button data-t="g">Gas</button></div></div>
+</section>
+
+<section id="card" aria-live="polite"><div><h2 id="cT"></h2><p id="cS"></p><div class="track"><div id="cB"></div></div></div></section>
+
+<section id="podium" class="scr" aria-label="Podium"><div class="pbox"><h2 id="pT"></h2><p id="pS"></p><ol id="pL"></ol><div class="acts"><button class="btn red" id="pDrive">Drive the winner</button><button class="btn" id="pCompare">Check the maths</button><button class="btn" id="pReplay">Replay the film</button><button class="btn" id="pHome">Menu</button></div></div></section>
+
+<div id="modal"><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><p id="mS"></p><label class="vol">Volume<input type="range" id="vol" min="0" max="1" step=".05" value=".8"></label><div class="acts" id="mA"></div></div></div>
+
+<section id="sheet" aria-label="Comparison"><div class="sbar"><b>Which one, and why</b><button class="pill" id="bClose">Close</button></div><div id="sheetIn"></div></section>
+<section id="pics" role="dialog" aria-modal="true" aria-label="Photos"><div class="phb"><div class="seg" id="phC" role="radiogroup" aria-label="Car"></div><button class="pill" id="phX">Close</button></div>
+  <div class="phm"><img id="phI" alt="" draggable="false"><button id="phP" aria-label="Previous photo">‹</button><button id="phF" aria-label="Next photo">›</button></div>
+  <div class="phf"><div><b id="phN"></b><span id="phS"></span> <a id="phL" target="_blank" rel="noopener">Open it on porsche.com</a></div><div id="phT"></div></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{
+ "_convention": "4 cells left to right = camera azimuth 0,90,180,270 deg; camera at (sin a,0,cos a) looking at the trunk (at 0: image right=+X; at 90: image right=-Z). Normals are object space n*0.5+0.5 (same axes, independent of view). Quad: height h, width h*cellAspect, trunk base at bottom centre.",
+ "fir": {
+  "albedo": "tree_fir_a.webp",
+  "normal": "tree_fir_n.jpg",
+  "source": "fir_sapling_medium",
+  "height": 14.0,
+  "sourceModelHeight": 8.74,
+  "cellAspect": 0.6238,
+  "cells": 4,
+  "cellPx": [
+   512,
+   1024
+  ],
+  "baseOffset": 0.0
+ },
+ "pine": {
+  "albedo": "tree_pine_a.webp",
+  "normal": "tree_pine_n.jpg",
+  "source": "pine_sapling_medium",
+  "height": 16.0,
+  "sourceModelHeight": 11.29,
+  "cellAspect": 0.5352,
+  "cells": 4,
+  "cellPx": [
+   512,
+   1024
+  ],
+  "baseOffset": 0.0
+ },
+ "oak": {
+  "albedo": "tree_oak_a.webp",
+  "normal": "tree_oak_n.jpg",
+  "source": "island_tree_01",
+  "height": 11.0,
+  "sourceModelHeight": 5.01,
+  "cellAspect": 1.0152,
+  "cells": 4,
+  "cellPx": [
+   512,
+   1024
+  ],
+  "baseOffset": 0.0
+ },
+ "maple": {
+  "albedo": "tree_maple_a.webp",
+  "normal": "tree_maple_n.jpg",
+  "source": "tree_small_02",
+  "height": 10.0,
+  "sourceModelHeight": 4.53,
+  "cellAspect": 1.29,
+  "cells": 4,
+  "cellPx": [
+   512,
+   1024
+  ],
+  "baseOffset": 0.0
+ },
+ "shrub": {
+  "albedo": "tree_shrub_a.webp",
+  "normal": "tree_shrub_n.jpg",
+  "source": "searsia_lucida",
+  "height": 2.3,
+  "sourceModelHeight": 2.31,
+  "cellAspect": 1.3144,
+  "cells": 4,
+  "cellPx": [
+   512,
+   512
+  ],
+  "baseOffset": 0.0
+ }
+}

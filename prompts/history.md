@@ -1,0 +1,41 @@
+# What the owner asked for
+
+In order, in their own words, with what each one led to. Add new requests at the end.
+
+1. > https://porsche-code.com/PVHL67U0 build me a game showcasing this vehicle from driver / interior perspectives to external 360s and aerial views of driving this car through country and mountain backroads simulating the actual car sounds as it shifts through its 6 gears. Note the engine, hp, horsepower and ensure it is realistic relative to 2027 Carrera S MT and 992.2 GT3. Show these other 2 cars occasionally driving side by side with their sound relative to the Carrera T. Assume sports exhaust plus mode. Also cut to it driving the Nurburgring for a track day, also with the 2 other cars relative to it. Keep moving between internal, external, and different perspectives like you would see in an action movie like Fast and Furious and scenes from grand theft auto but I want realistic looking video. I want the video to help convince me of the car to buy, with the winning car finishing first at the Nurburgring showcasing on a 3 car podium the 1st 2nd and 3rd place choice by best ROI of best driving experience. Use as much real feedback as you can with proper sounds and car handling in the public roads and track scenes. Build this like a 3D game that lets me drive any of these 3 cars through the scenes I describe.
+
+   Came with the two build PDFs now in `reference/builds/`. Became the game, the film, the roads, the sound and the value model.
+
+2. > Carerra S MT which you can spec out on Porsche site too.
+
+   Specced as a Carrera S with MT Package, options chosen to match the T.
+
+3. > Get Carrera T Nurburgring times and videos too
+
+   No lap found for this T, so it is simulated. A previous-generation 8:33 lap is linked.
+
+4. > Cars have to be as realistic to known specs and reputable videos and sounds from inside cockpit and from outside as possible
+
+5. > You can find good country, mountain, and Nurburgring scenes to use. This needs to be like a grand theft auto type of quality game.
+
+   Three real roads from map, height and aerial data.
+
+6. > What kind of app is this? Can we create a Mac executable for this game?
+
+   Explained the options.
+
+7. > Yes. Mac silicon.
+
+   Electron app for Apple Silicon.
+
+8. > Get better photos from Porsche site using the links in the PDFs.
+
+   Thirty 1920x1080 pictures, new cockpit for the S, corrected wheels and bumpers.
+
+9. > Rebuild the 3D car bodies from the high resolution photo sets you have of each car. Rebuild the web and Mac desktop version of app. Create a private GitHub repo off clarkhuang personal GitHub for this code and ensure it's ai native for future enhancements and has all assets and prompts and context needed for future improvements.
+
+   Version 1.2.0: measured bodies, both apps rebuilt, this repo.
+
+10. > https://youtu.be/RU914eq_qmM a good video to digest to see GT3 and T together.
+
+   Linked in the game. The page could not be read, so nothing is based on it yet.
