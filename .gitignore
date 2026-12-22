@@ -1,5 +1,6 @@
 node_modules/
 build/
+.cache/
 dev/out/
 __pycache__/
 *.zip
@@ -11,3 +12,4 @@ tools/body/*.jpg
 tools/body/_net.mjs
 tools/assets/**/work/
 .DS_Store
+xcuserdata/

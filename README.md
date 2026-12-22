@@ -1,6 +1,6 @@
 # Three Pedals
 
-A 3D driving game and a 3½-minute film that compare three six-speed 911s: a 2027 Carrera T (`PVGSCC12`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Old Frankfort Pike, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca and Sebring. The podium ranks them by driving experience per dollar.
+A 3D driving game and an 8-minute film, one lap of the Nürburgring, that compare three six-speed 911s: a 2027 Carrera T (`PVGSCC12`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Old Frankfort Pike, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca and Sebring. The podium ranks them by driving experience per dollar.
 
 Plain JavaScript and Three.js. There is no build step for the web version.
 
@@ -23,6 +23,8 @@ npm run mac               # builds "Three Pedals.app" in build/mac/out
 | `AGENTS.md` | Start here if you are an AI agent. `CLAUDE.md` points to it. |
 | `index.html`, `css/`, `js/`, `assets/` | The game, exactly as it is served |
 | `mac/` | The Mac app wrapper and its build |
+| `ios/` | The iPhone and iPad app wrapper and its build |
+| `icons/` | Makes both app icons from one picture; `pedals/` keeps the first icon |
 | `dev/` | Preview pages, screenshots and browser tests |
 | `tools/` | How each asset was made: bodies, roads, ground, cabins, sound, photo capture |
 | `reference/` | Porsche's pictures of the three cars and the two build PDFs |

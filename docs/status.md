@@ -1,14 +1,18 @@
 # Status: version 1.4.1
 
-Works: film, five roads (two country roads, the Nürburgring, Laguna Seca, Sebring), three cars, ten cameras, keyboard with your own keys and four presets, touch and gamepad, podium with adjustable costs, photo viewer, Mac app for Apple Silicon.
+Works: the film (one full Nürburgring lap, 8 minutes), five roads (two country roads, the Nürburgring, Laguna Seca, Sebring), three cars, ten cameras, keyboard with your own keys and four presets, touch and gamepad, podium with adjustable costs, photo viewer, Mac app for Apple Silicon, iPhone and iPad app (simulator only so far).
 
 ## Not verified
-- Speed and smoothness on a real graphics card. All testing used software rendering.
-- The Mac app on an actual Mac. The same packed game was driven in the Linux version of Electron. It is signed ad hoc, so macOS blocks the first launch until it is allowed in Privacy & Security.
+- Speed and smoothness beyond one short run: the signed Mac app held about 105 frames a second for 8 seconds on Old Frankfort Pike, on an M4 Pro. Other roads, the film and slower Macs were not measured.
+- The Mac app after notarising. A Developer ID signed 1.4.1 started and drove on a Mac, but it has not been notarised, so a downloaded copy is still blocked on first launch until it is allowed in Privacy & Security. That build took its Electron 45.8.2 from the 1.4.0 app, not from a fresh download.
+- The iOS app on a real iPhone or iPad, beyond the owner's first look at 1.4.1 (1) from TestFlight: it runs, but the owner heard no sound. They first said Silent Mode was on, then were not sure. No sound result on a phone is confirmed and the cause is not known (see Known limits). In the iPhone 18 Pro simulator (iOS 27.3) it drove all five roads and started the film with sound and no errors; on the iPad Pro 11-inch simulator only the home screen was checked. But a simulator says nothing about a phone's speed or heat. It used about 1.7 GB of memory there, which an older iPhone may not allow.
 - How the engines sound to a person.
-- The film watched from start to finish by a person. A test run stepped through all 48 shots to the podium without an error, but nobody has sat through it.
+- The film watched from start to finish by a person. `node dev/film.mjs` plays the whole lap, all 98 shots, to the podium; the owner has watched part of it in the iPhone simulator, with sound, and liked it.
 
 ## Known limits
+- The iPhone app now plays its sound as `playback`, like a music app, so Silent Mode should not mute it. In the simulator the category changed from Ambient to MediaPlayback, and sound came back by itself after leaving the app and returning. A simulator has no Silent Mode, so this is not proven on a phone, and Silent Mode may not be why 1.4.1 (1) was silent there. On a phone, starting the game may stop music from another app; in the simulator it did not. The web page in Safari is unchanged.
+- The film is staged. The two quicker cars hold back to stay within about 30 metres of the T, swap places on straights, and finish in value order. Real gaps over a lap would be 11 seconds or more.
+- The Nordschleife in the film has the real line, heights and named corners, but the banking of the two Karussells, the trees, fences and spectators are modelled or placed by rule. Buildings stand on their real map outlines, with made-up walls and roofs. There are no bridges. The road itself has few true hairpins; the slowest corners are shown instead.
 - Reflections use their own smoothed surface directions (`tools/body/gloss.py`). Close to the edges of the windows you can still see small steps.
 - Laguna Seca and Sebring lap times are simulated with the grip that matches the Ring laps. No published lap of these exact cars was found there; the result card says so and gives a logged GT3 lap for scale.
 - Sebring measures 5,866 m here against an official 3.74 miles (6,019 m). The mapped line follows the rubber visible in the aerial photo, so it was kept.

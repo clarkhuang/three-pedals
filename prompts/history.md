@@ -77,3 +77,79 @@ In order, in their own words, with what each one led to. Add new requests at the
 21. > can you sign these in a way so MacOS doesn't stop the launch of the app?
 
    Needs a Developer ID certificate and notarising, from a paid Apple Developer account. The owner is checking theirs. 1.4.1 is still signed ad hoc.
+
+22. > Yes, update it
+
+   To: should the Mac build sign with the Developer ID certificate? Then:
+
+   > Continue toward a local build signed with the new Developer ID certificate. Preserve existing work.
+
+   `npm run mac` now signs with it. Not notarised yet.
+
+23. > Yes, change it
+
+   To: should the Mac app's bundle ID become `io.github.clarkhuang.threepedals`? It was the placeholder `local.threepedals.game`. Keep it from now on: macOS treats a new ID as a different app.
+
+24. > Please make the reused local Electron zip durable in an ignored local cache, document the repeatable offline build command, and verify that it builds and signs using that copy. Keep the new bundle ID.
+
+   It is in `.cache/electron`; the command is in `docs/releasing.md`.
+
+25. > where's my game? install the latest build into my Applications folder
+
+26. > Could you build an iOS version deployed via TestFlight?
+
+   > so that we have web, iOS, and MacOS versions up to date?
+
+27. > Please use the same Three Pedals monorepo and shared game codebase for iOS, not a separate game or repo. Confirm the project path and how the game assets/code are shared.
+
+   It is in `ios/`; `docs/releasing.md` says how it shares the game.
+
+28. > Please prepare an unsigned local archive from the current monorepo game, ensuring the intended 1.4.1 build 1 and current packed files, and verify its contents. I'll handle the distribution profile.
+
+   `bash ios/build.sh archive` makes it.
+
+29. > Please sign a local copy of the verified 1.4.1 build 1 archive from the current monorepo with the existing eCIO distribution certificate and this profile, verify the result, and report any issues. Stop before upload or distribution
+
+   The signed copy is in `build/ios`, which git ignores; the command is in `docs/releasing.md`.
+
+30. > Please upload Three Pedals 1.4.1 build 1 from the verified archive to the existing eCIO App Store Connect app using Xcode's signed-in account.
+
+   Uploaded on 22 December 2026 and processed by Apple.
+
+31. > After the iOS upload work finishes, please also rebuild Three Pedals for macOS from the current shared monorepo and sign it with the existing eCIO Developer ID Application identity, using the local Electron cache made earlier.
+
+32. > The user now wants a cool new Three Pedals icon, perhaps their black Carrera T looking fast on a red background.
+
+   Drafts were made from the game's own car model; the owner then brought their own artwork, below.
+
+33. > Use this exact artwork as the app icon for macOS and iOS in the same monorepo. Preserve the prior artwork and the verified installed-app backup; generate the required sizes cleanly without distortion.
+
+   Became `icons/make.py`, a new Mac build and iOS 1.4.1 (2).
+
+34. > Correction: the user says there is no sound in the app in general, not only in Film.
+
+   On a real iPhone; whether Silent Mode was on is not certain. What was found is in `docs/status.md`.
+
+35. > Three Pedals audio should play even in Silent Mode, like music. Please apply the tested playback behavior to the iOS app, preserving the existing work, and verify Film and driving audio, interruption/resume, and any effect on other audio in the simulator.
+
+   In `ios/App/App.swift`.
+
+36. > Let's use the Nürburgring as the video preview to watch, and make sure it has sound.
+
+   > give all the different perspectives, seeing all the cars. Include aerial views.
+
+   > make the Nürburgring video a full lap.
+
+   > "the most killer views": from inside the cockpit, outside/third-person views of the car, how other cars look from your car, and aerial views. Include frontal views too. Show frontal views coming down stretches.
+
+   > The user also wants the hairpin turns and other course details captured in the film. Please verify the course and shots against that goal and report any limitations.
+
+   Became `lap()` in `js/film.js`, checked by `node dev/film.mjs`. Limits are in `docs/status.md`.
+
+37. > is the Mac app rebuilt with new logo and zip file created for me to send to people and installed in my Applications folder on my Macbook?
+
+38. > video and sound is looking good.
+
+39. > Please upload the verified Three Pedals iOS 1.4.1 build 3 to App Store Connect for TestFlight using the existing eCIO account and signing setup.
+
+   Uploaded on 22 December 2026.

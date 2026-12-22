@@ -18,7 +18,7 @@
 | `carparts.js` | Mirrors, arch liners, lip, sills, tailpipes, GT3 wing |
 | `wheelcast.js`, `wheels.js` | Wheel faces and calipers as solid castings, then tyres, discs, centre locks and the assembly |
 | `cabin.js` | Driver's view: Porsche's dashboard picture with live gauges, wheel and mirror |
-| `cameras.js`, `film.js` | Shot types, and the shot list for the film |
+| `cameras.js`, `film.js` | Shot types, and the film: `lap()` is the one people watch, `script()` the earlier one over three roads |
 | `post.js` | HDR, haze, motion blur, depth of field, bloom, exposure, colour grade |
 | `audio.js`, `engine-worklet.js` | Sound mix, and the synthesised flat-six |
 | `roi.js`, `evidence.js` | Value model, and every quote, video, lap and source |
