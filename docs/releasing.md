@@ -29,7 +29,10 @@ node tools/ios/asc.mjs status                      # builds, review state, who i
 node tools/ios/asc.mjs upload 6                    # signs and uploads the archive with that build number
 node tools/ios/asc.mjs give 6 "External Testers"   # once status says VALID
 node tools/ios/asc.mjs review 6                    # outside testers get a build only after Apple's TestFlight review
+node tools/ios/asc.mjs expire 5                    # takes a build away from every tester, for good
 ```
+Apple reviews one build of a version at a time: `review` is refused while an older one waits, until that one is done or expired. 1.4.1 (3) was expired for that reason on 22 December 2026, so that (5) could be reviewed.
+
 They use an App Store Connect API key with the App Manager role, named "Three Pedals releases". It is on the owner's Mac only, in `~/.appstoreconnect/`, and covers every app on the team's account. To cancel it: App Store Connect > Users and Access > Integrations. `UploadOptions.plist` is `ExportOptions.plist` with destination `upload`.
 
 ## App icons

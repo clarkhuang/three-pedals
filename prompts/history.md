@@ -173,3 +173,9 @@ In order, in their own words, with what each one led to. Add new requests at the
    > Let's make sure we get that next time for programmatically handling of App Store stuff.
 
    Became `tools/ios/asc.mjs` and an App Store Connect API key, which uploaded 1.4.1 (5) with the Mac locked.
+
+46. > Expire build 3
+
+   > keep going and get api working
+
+   1.4.1 (3) was still in Apple's queue and held up (5). `asc.mjs` gained `expire`.
