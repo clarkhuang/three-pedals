@@ -9,9 +9,24 @@ export function photoGLSL(o) {
 }
 export const photoUniforms = (s, o, tex) => { tex.ortho.forEach((t, i) => s.uniforms['oT' + i] = { value: t }); Object.assign(s.uniforms, { tM: { value: tex.mask }, uO: { value: new THREE.Vector4(o.x0, o.z0, o.px * o.size, 0) }, uMk: { value: new THREE.Vector2(o.mask.cell * o.mask.w, o.mask.cell * o.mask.h) } }); };
 // ground at a real circuit: the photo's own colour, with sand, tarmac or grass laid over it to hold up close
-export const CIRCUIT_GROUND = `
-      vec3 circuit(vec3 O,float bare,vec2 w,float nr,out float b){ float mx=max(O.r,max(O.g,O.b)), st=(mx-min(O.r,min(O.g,O.b)))/max(mx,.01); vec3 gr=det(tG,w*.31), gv=det(tV,w*.55), as=det(tV,w*1.3); as=vec3(mix(1.,dot(as,vec3(.33)),.4)); gv=mix(vec3(1.),gv,.62); gr=mix(vec3(dot(gr,vec3(.33))),gr,.4); gr=mix(vec3(1.),gr,.85);
+// GREEN: fields bleached in the photo go back to the green of grass in sunlight; sand, tarmac and concrete are never greener than red, so they are left alone. B is the photo blurred: up close its colour is only compression blocks
+export const GREEN = `vec3 green(vec3 O,vec3 B){ float mx=max(B.r,max(B.g,B.b)), l=dot(O,vec3(.3,.6,.1)), k=smoothstep(-.01,.10,(B.g-B.r)/max(mx,.01))*smoothstep(.07,.20,l); vec3 c=mix(B/max(dot(B,vec3(.3,.6,.1)),.01),vec3(.80,1.20,.44),.60); return mix(O,c*(.095+.26*max(l-.095,0.)),k); }`;
+export const CIRCUIT_GROUND = GREEN + `
+      vec3 circuit(vec3 O,vec3 B,float bare,vec2 w,float nr,out float b){ bare*=1.-smoothstep(.02,.10,(B.g-B.r)/max(max(B.r,B.g),.01)); O=green(O,B); float mx=max(O.r,max(O.g,O.b)), st=(mx-min(O.r,min(O.g,O.b)))/max(mx,.01); vec3 gr=det(tG,w*.31), gv=det(tV,w*.55), as=det(tV,w*1.3); as=vec3(mix(1.,dot(as,vec3(.33)),.4)); gv=mix(vec3(1.),gv,.62); gr=mix(vec3(dot(gr,vec3(.33))),gr,.4); gr=mix(vec3(1.),gr,.85);
         vec3 d=mix(gr,mix(as,gv,smoothstep(.10,.30,st)),bare); d=mix(vec3(1.),d,nr); b=dot(d,vec3(.33)); return O*d; }`;
+// relief for woods and scrub too far off to stand as trees: rounded crowns, packed at random, repeating without a seam. rg: slope, b: height, a: one shade for each crown. Made once and shared by every road
+let crowns; const N0 = 256, G0 = 7, rn = (i, j, k) => { const v = Math.sin(((i + G0) % G0) * 127.1 + ((j + G0) % G0) * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+export function crownTex() {
+  if (crowns) return crowns; const H = new Float32Array(N0 * N0), S = new Float32Array(N0 * N0), d = new Uint8Array(N0 * N0 * 4);
+  for (let y = 0; y < N0; y++) for (let x = 0; x < N0; x++) { const u = x / N0 * G0, v = y / N0 * G0, a = Math.floor(u), b = Math.floor(v); let h = 0, s = .5; for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const dx = u - i - .15 - .7 * rn(i, j, 1), dy = v - j - .15 - .7 * rn(i, j, 2), R = .52 + .36 * rn(i, j, 3), w = .10 * Math.sin(Math.atan2(dy, dx) * 5 + rn(i, j, 5) * 6), q = 1 - (dx * dx + dy * dy) / (R * R) * (1 + w); if (q > 0) { const t = Math.sqrt(q) * (.62 + .38 * rn(i, j, 4)); if (t > h) { h = t; s = rn(i, j, 6); } } } H[y * N0 + x] = h; S[y * N0 + x] = s; }
+  for (let y = 0; y < N0; y++) for (let x = 0; x < N0; x++) { const o = y * N0 + x, at = (i, j) => H[((y + j + N0) % N0) * N0 + (x + i + N0) % N0], q = o * 4, k = 6; d[q] = Math.max(0, Math.min(255, 127.5 + 127.5 * (at(-1, 0) - at(1, 0)) * k)); d[q + 1] = Math.max(0, Math.min(255, 127.5 + 127.5 * (at(0, -1) - at(0, 1)) * k)); d[q + 2] = H[o] * 255; d[q + 3] = S[o] * 255; }
+  crowns = new THREE.DataTexture(d, N0, N0); crowns.wrapS = crowns.wrapT = THREE.RepeatWrapping; crowns.magFilter = THREE.LinearFilter; crowns.minFilter = THREE.LinearMipmapLinearFilter; crowns.generateMipmaps = true; crowns.anisotropy = 8; crowns.needsUpdate = true; return crowns;
+}
+// a photo taken from above smears down a steep face. There, keep only its colour c, and let rock seen from the side, bedding and gullies give the detail. Needs det, ns, tR and vW
+export const CLIFF = `vec3 cliff(vec3 c,vec3 N,out float g){ vec2 a=pow(abs(N.xz),vec2(4.))+1e-4; a/=a.x+a.y; vec3 rk=det(tR,vW.zy*vec2(.10,.13))*a.x+det(tR,vW.xy*vec2(.10,.13))*a.y; float al=dot(vW.xz,a.x>a.y?vec2(.25,1.):vec2(1.,.25)), n=ns(vW.xz*.11), l=dot(rk,vec3(.33));
+      float lg=dot(texture2D(tR,vec2(al,vW.y)*.031).rgb,vec3(4.4)); g=mix(1.,l*lg,.8)*(.50+.55*ns(vec2(vW.y*.55+n*2.5,al*.03))+.40*ns(vec2(al*.33+n*1.4,vW.y*.045))+.22*ns(vec2(al*1.1,vW.y*.13+4.))); g=clamp(pow(g,1.35)*.88,.12,1.7); return mix(c,vec3(.150,.126,.094),.55)*mix(vec3(1.),rk/max(l,.05),.6)*g; }`;
+// bunch grass on open hills: uneven clumps with gaps between. xy: slope, z: shade
+export const TUSSOCK = `vec3 tussock(vec2 w){ vec4 a=texture2D(tK,w*.131+ns(w*.21)*.06), b=texture2D(tK,w.yx*.047+.21); float p=smoothstep(.40,.72,ns(w*.31)*.5+ns(w*.083+5.)*.5+(a.a-.5)*.5); return vec3((a.rg-.5)*.22*p,mix(1.,.60+.42*a.b+.10*a.a,p)*(.90+.18*b.b)); }`;
 const v3 = a => `vec3(${a.map(v => v.toFixed(4)).join(',')})`;
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export class Ground {
@@ -52,23 +67,28 @@ export class Ground {
   material(tex) {
     const o = this.o, lk = this.tr.look, m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 }), nm = this.tr.name;
     m.onBeforeCompile = s => {
-      photoUniforms(s, o, tex); Object.assign(s.uniforms, { tG: { value: tex.grass }, tF: { value: tex.forest }, tR: { value: tex.rock }, tV: { value: tex.gravel } });
+      photoUniforms(s, o, tex); Object.assign(s.uniforms, { tG: { value: tex.grass }, tF: { value: tex.forest }, tR: { value: tex.rock }, tV: { value: tex.gravel }, tK: { value: crownTex() } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aX; varying vec3 vW; varying vec2 vX; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat cd=distance(cameraPosition.xz,position.xz); transformed.y+=aX.y*13.*smoothstep(620.,980.,cd); vW=transformed; vX=vec2(aX.x,cd); vWN=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      ${photoGLSL(o)} uniform sampler2D tG,tF,tR${lk.real ? ',tV' : ''}; const vec3 uOC=${v3(lk.oc)}; varying vec3 vW; varying vec2 vX; varying vec3 vWN; float gWater;
+      ${photoGLSL(o)} uniform sampler2D tG,tF,tR,tK${lk.real ? ',tV' : ''}; vec3 gR; const vec3 uOC=${v3(lk.oc)}; varying vec3 vW; varying vec2 vX; varying vec3 vWN; float gWater;
       float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
-      vec3 det(sampler2D t,vec2 u){ vec3 a=texture2D(t,u).rgb, b=texture2D(t,u*.23+.37).rgb, m=textureLod(t,vec2(.5),9.).rgb; return mix(a,b,.42)/max(m,vec3(.01)); } ${lk.real ? CIRCUIT_GROUND : ''}`)
+      vec3 det(sampler2D t,vec2 u){ vec3 a=texture2D(t,u).rgb, b=texture2D(t,u*.23+.37).rgb, m=textureLod(t,vec2(.5),9.).rgb; return mix(a,b,.42)/max(m,vec3(.01)); } ${CLIFF} ${TUSSOCK} ${lk.real ? CIRCUIT_GROUND : ''}`)
         .replace('#include <map_fragment>', `
       vec3 O=ortho(vW.xz)*uOC; vec2 mu=(vW.xz-uO.xy)/uMk; vec3 mk=texture2D(tM,vec2(mu.x,1.-mu.y)).rgb; float cl=mk.r*3.; gWater=smoothstep(2.6,2.95,cl)*step(.0,mu.x)*step(mu.x,1.)*step(0.,mu.y)*step(mu.y,1.); float fr=${nm === 'drag' ? '1.' : 'smoothstep(.4,.9,cl)'}*(1.-gWater);
       float nr=1.-smoothstep(90.,260.,vX.y), vg=1.-smoothstep(11.,24.,vX.x); float n1=ns(vW.xz*.11),n2=ns(vW.xz*.9);
-      vec3 gr=det(tG,vW.xz*.23), fo=det(tF,vW.xz*.19), rk=det(tR,vW.xz*.12+vW.y*.05);
-      vec3 grass=${v3(lk.grass)}*(.72+.55*n1+.2*n2); { vec3 b=orthoB(vW.xz)*uOC; float lg=dot(grass,vec3(.3,.6,.1)); grass=mix(grass,b*(.8+.4*n1),${(lk.photo ?? 0).toFixed(2)}); } vec3 floorC=vec3(.070,.058,.032)*(.7+.6*n1);
+      vec3 gr=det(tG,vW.xz*.23), fo=det(tF,vW.xz*.19), rk=det(tR,vW.xz*.12+vW.y*.05); vec3 oB=orthoB(vW.xz)*uOC;
+      vec3 grass=${v3(lk.grass)}*(.72+.55*n1+.2*n2); O=max(O+(O-oB)*.45,O*.5); { vec3 b=oB; float lg=dot(grass,vec3(.3,.6,.1)); grass=mix(grass,b*(.8+.4*n1),${(lk.photo ?? 0).toFixed(2)}); } vec3 floorC=vec3(.070,.058,.032)*(.7+.6*n1);
       vec3 base=mix(O,mix(grass,floorC,fr*${nm === 'drag' ? '.72' : '.55'}),vg); vec3 dt=mix(gr,fo,fr); dt=mix(vec3(dot(dt,vec3(.33))),dt,.5); dt=mix(vec3(1.),dt,.72); base*=mix(vec3(1.),dt,mix(.25,1.,max(nr,vg*.8)));
-      ${lk.real ? 'float gB; base=circuit(O,mk.g*(1.-fr),vW.xz,nr,gB); dt=vec3(gB); ' + (lk.slabs ? '{ vec2 q=vW.xz/5.2, f=abs(fract(q)-.5), wd=fwidth(q)*1.2; float g=max(smoothstep(.5-wd.x-.004,.5,f.x),smoothstep(.5-wd.y-.004,.5,f.y))*smoothstep(.7,.95,mk.g)*nr; base*=(1.-.5*g)*mix(1.,.93+.12*hs(floor(q)),mk.g); }' : '') + ' base*=mix(1.,.86+.28*n1,1.-mk.g);' : ''}
+      ${lk.real ? 'float gB; base=circuit(O,oB,mk.g*(1.-fr),vW.xz,nr,gB); dt=vec3(gB); ' + (lk.slabs ? '{ vec2 q=vW.xz/5.2, f=abs(fract(q)-.5), wd=fwidth(q)*1.2; float g=max(smoothstep(.5-wd.x-.004,.5,f.x),smoothstep(.5-wd.y-.004,.5,f.y))*smoothstep(.7,.95,mk.g)*nr; base*=(1.-.5*g)*mix(1.,.93+.12*hs(floor(q)),mk.g); }' : '') + ' base*=mix(1.,.86+.28*n1,1.-mk.g);' : ''}
       float st=${(lk.photo ?? 0) > .5 ? 'smoothstep(.74,.40,vWN.y+(n1-.5)*.34+(n2-.5)*.2)*smoothstep(58.,30.,vX.x)*.4' : 'smoothstep(.80,.62,vWN.y+(n2-.5)*.14)*step(vX.x,60.)'}${lk.real ? '*(1.-mk.g)' : ''}; base=mix(base,vec3(.155,.140,.118)*rk*(.7+.5*n1),st);
+      // a photo taken from above smears down a steep face: there, keep only its colour and let rock seen from the side give the detail
+      float cf=smoothstep(.86,.62,vWN.y+(n1-.5)*.12)*(1.-gWater)${lk.real ? '*(1.-mk.g)*.6' : lk.canopy ? '' : '*(1.-fr)*.8'}; { float rg; base=mix(base,cliff(oB,vWN,rg),cf*.9); dt=mix(dt,vec3(rg*1.6),cf); }
+      // woods and scrub beyond the drawn trees
+      vec4 k1=texture2D(tK,vW.xz*${lk.canopy ? '.047' : '.0185'}), k2=texture2D(tK,vW.zx*${lk.canopy ? '.0213' : '.0117'}+.37); float kw=fr*(1.-cf)*${lk.canopy ? 'smoothstep(14.,40.,vX.x)*.9' : 'smoothstep(240.,520.,vX.y)'}, kh=k1.b*.65+k2.b*.35; gR=vec3((k1.rg-.5)*1.3+(k2.rg-.5)*.9,kw); base*=mix(1.,(.34+1.02*kh)*(.80+.40*k1.a),kw);
+      ${lk.real ? '' : '{ float gm=smoothstep(.0,.10,vWN.y-.55)*(1.-fr)*(1.-gWater)*smoothstep(60.,200.,vX.y); base*=mix(1.,(.80+.24*k2.b+.16*k1.a),gm); }'} ${(lk.photo ?? 0) > .5 ? '{ vec3 k3=tussock(vW.xz); float tw=(1.-fr)*(1.-cf)*(1.-gWater); base*=mix(1.,k3.z,tw); gR=mix(gR,vec3(k3.xy,1.),tw); }' : ''}
       base=mix(base,vec3(.012,.020,.022),gWater); diffuseColor.rgb=base;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.96,.08,gWater);')
-        .replace('#include <normal_fragment_maps>', `{ float b=dot(dt,vec3(.33)); vec3 dp=dFdx(vViewPosition),dq=dFdy(vViewPosition); vec2 dh=vec2(dFdx(b),dFdy(b))*.014*nr; vec3 R1=cross(dq,normal),R2=cross(normal,dp); float D=dot(dp,R1); vec3 G=sign(D)*(dh.x*R1+dh.y*R2); normal=normalize(abs(D)*normal-G*(1.-gWater)); }`)
+        .replace('#include <normal_fragment_maps>', `{ float b=dot(dt,vec3(.33)); vec3 dp=dFdx(vViewPosition),dq=dFdy(vViewPosition); vec2 dh=vec2(dFdx(b),dFdy(b))*.014*nr; vec3 R1=cross(dq,normal),R2=cross(normal,dp); float D=dot(dp,R1); vec3 G=sign(D)*(dh.x*R1+dh.y*R2); normal=normalize(abs(D)*normal-G*(1.-gWater)); normal=normalize(normal+(viewMatrix*vec4(gR.x,0.,gR.y,0.)).xyz*1.5*gR.z); }`)
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=mix(1.,.62,fr*vg);reflectedLight.indirectSpecular*=mix(.3,1.,gWater);');
     }; m.customProgramCacheKey = () => 'ter' + nm; return m;
   }
