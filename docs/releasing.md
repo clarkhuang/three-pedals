@@ -15,6 +15,8 @@ bash ios/build.sh archive  # unsigned .xcarchive for TestFlight, build 1. For th
 ```
 Needs Xcode, after `npm install`. `ios/` holds only the wrapper: one full-screen web view and an icon. `ios/build.sh` packs the game from the same `index.html`, `css/`, `js/` and `assets/` as the web page and the Mac app into `build/ios/app/game`, which the Xcode project copies in, and takes the version from `package.json`. Do not edit that copy.
 
+The project declares that the app uses no encryption (`ITSAppUsesNonExemptEncryption = NO`), the owner's standing answer to Apple's export question, so App Store Connect no longer asks it for each build.
+
 Make archives with the command above, not Xcode's Product > Archive. The menu skips `ios/build.sh`: it packs whatever that script last left in `build/ios/app/game`, calls itself version 0.0.0, and asks for a development profile, which needs a registered device. The archive is signed later, at export, with the Apple Distribution certificate and an App Store Connect profile:
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -exportArchive -archivePath build/ios/ThreePedals-1.4.1-1.xcarchive -exportPath build/ios/ThreePedals-1.4.1-1-export -exportOptionsPlist build/ios/ExportOptions.plist

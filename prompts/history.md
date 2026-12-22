@@ -163,3 +163,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 43. > Yes. Push. And distribute also to [a tester] for next round of testing.
 
    A second tester was named after that. Both joined the External Testers group in TestFlight. Names left out here because this repo is public.
+
+44. > The encryption answer is always there is no encryption on this app
+
+   Became a setting in the iPhone project, so Apple no longer asks for each build.
