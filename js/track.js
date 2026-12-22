@@ -74,9 +74,9 @@ export class Track {
     }
     return y;
   }
-  nearest(x, z, hint = -1) {
+  nearest(x, z, hint = -1, far = 900) { // far: squared distance past which a hint is dropped and the whole track searched
     let bi = -1, bd = 1e18; const test = i => { const dx = this.x[i] - x, dz = this.z[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } };
-    if (hint >= 0) { for (let k = -12; k <= 12; k++) test(this.wrap(hint + k)); if (bd > 900) { bi = -1; bd = 1e18; } }
+    if (hint >= 0) { for (let k = -12; k <= 12; k++) test(this.wrap(hint + k)); if (bd > far) { bi = -1; bd = 1e18; } }
     if (bi < 0) {
       const cx = Math.floor(x / this.cell), cz = Math.floor(z / this.cell);
       for (let r = 0; r < 4 && bi < 0; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {

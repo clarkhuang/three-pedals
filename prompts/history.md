@@ -62,4 +62,4 @@ In order, in their own words, with what each one led to. Add new requests at the
 
 17. > Fix bugs
 
-   Fixed: reset could finish a run at 0:00.00 or lose the lap, roads mixed up when you changed your mind during loading, the Paused box stayed over the menu, graphics memory grew with every road, the film hung when a road failed to load, and three tests passed on a broken game. New test: `dev/flow.mjs`.
+   Fixed: reset could finish a run at 0:00.00 or lose the lap, roads mixed up when you changed your mind during loading, the Paused box stayed over the menu, graphics memory grew with every road, the film hung when a road failed to load, and three tests passed on a broken game. New test: `dev/flow.mjs`. Also: on the run-off at Laguna Seca and Sebring the car now follows the ground, where it used to sink into banks, and walls no longer throw it sideways.

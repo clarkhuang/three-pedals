@@ -13,7 +13,7 @@ export class Car {
     this.auto = true; this.psm = 1; this.air = 0; this.torque = 0; this.hit = 0; this.lap = 0; this.dist = 0; this.pitchG = 0; this.bankG = 0; this.shiftN = 0; this.blip = 0;
   }
   place(s, d = 0, v = 0) {
-    const p = this.tr.point(s, d); this.x = p.x; this.z = p.z; this.y = p.y; this.yaw = p.h; this.u = v; this.v = this.r = this.vy = 0; this.hint = -1; this.dist = s; this.s = s; this.d = d; this.lap = 0;
+    const p = this.tr.point(s, d); this.x = p.x; this.z = p.z; this.ok = null; this.y = p.y; this.yaw = p.h; this.u = v; this.v = this.r = this.vy = 0; this.hint = -1; this.dist = s; this.s = s; this.d = d; this.lap = 0;
     this.w = [v / this.c.Rf, v / this.c.Rf, v / this.c.Rr, v / this.c.Rr]; this.gear = 1; this.shiftT = 0; this.clutch = 1;
     while (this.gear < 6 && this.rpmFor(this.gear, v) > this.c.redline * 0.72) this.gear++;
     this.shiftTo = this.gear; this.rpm = Math.max(this.c.idle, this.rpmFor(this.gear, v)); this.roll = this.pitch = this.vroll = this.vpitch = 0; this.thr = this.brk = this.steer = 0; this._gy = undefined; this._vg = 0; this.boost = 0;
@@ -32,9 +32,14 @@ export class Car {
   step(dt, inp) {
     const n = Math.max(1, Math.ceil(dt * 480)), h = Math.min(dt, 0.05) / n; this.hit *= Math.exp(-dt * 5);
     for (let i = 0; i < n; i++) this.sub(h, inp);
-    const q = this.tr.nearest(this.x, this.z, this.hint); this.hint = q.i; let ds = q.s - this.s; const L = this.tr.length;
+    const q = this.near(); this.hint = q.i; let ds = q.s - this.s; const L = this.tr.length;
     if (this.tr.closed) { if (ds < -L / 2) { ds += L; this.lap++; } if (ds > L / 2) { ds -= L; this.lap--; } } this.dist += ds; this.s = q.s; this.d = q.d; this.i = q.i;
     if (this.auto && this.shiftT <= 0) this.autobox(inp);
+  }
+  // the stretch of track we are on. Out on the run-off another stretch can be nearer: take it, unless its wall stands between us and it
+  near() {
+    const t = this.tr, q = t.nearest(this.x, this.z, this.hint); if (this.hint < 0 || q.i === this.hint) return q; let di = Math.abs(q.i - this.hint); if (t.closed) di = Math.min(di, t.n - di);
+    return di > 12 && Math.abs(q.d) > t.wallAt(q.i, q.d > 0) - 0.95 ? t.nearest(this.x, this.z, this.hint, 1e9) : q;
   }
   autobox(inp) {
     const c = this.c, u = Math.max(0, this.u), r = this.rpmFor(this.gear, u), load = this.thr;
@@ -54,11 +59,15 @@ export class Car {
     this.steer += clamp(want - this.steer, -h * (inp.raw ? 5 : 2.6), h * (inp.raw ? 5 : 2.6));
     const ve = Math.abs(u); this.rs = this.steer * (ve < 14 ? -0.13 : ve > 22 ? 0.055 : -0.13 + (ve - 14) / 8 * 0.185);
     // ground under the car
+    const x0 = this.x, z0 = this.z;
     const p = this._p || (this._p = {}); const L = tr.length; let s = this.s + (Math.sin(this.yaw - (tr.h[this.i || 0] || 0)) * 0); 
-    const nd = tr.nearest(this.x, this.z, this.hint); this.hint = nd.i; tr.at(nd.s, p); const gy = p.y + tr.cross(nd.s, nd.d, p.bank);
+    const nd = this.near(); this.hint = nd.i; tr.at(nd.s, p); let gy = p.y + tr.cross(nd.s, nd.d, p.bank);
     const hw = tr.width / 2, off = Math.abs(nd.d) > hw + 0.35; this.off = off; const mus = (off ? (tr.paved?.(this.x, this.z) ? tr.look.grip : 0.5) : 1) * (inp.grip ?? 1);
     const rel = this.yaw - p.h, bs = (tr.cross(nd.s, nd.d + 0.8, p.bank) - tr.cross(nd.s, nd.d - 0.8, p.bank)) / 1.6; // slope to the left
-    const gf = p.g * Math.cos(rel) + bs * Math.sin(rel), gl = -p.g * Math.sin(rel) + bs * Math.cos(rel); this.pitchG = gf; this.bankG = gl;
+    let gf = p.g * Math.cos(rel) + bs * Math.sin(rel), gl = -p.g * Math.sin(rel) + bs * Math.cos(rel);
+    // wide run-off at the real circuits: past the edge the road's own slope stops meaning anything, so hand over to the drawn ground within 2 m
+    if (tr.land && Math.abs(nd.d) > hw) { const e = 1.5, k = Math.min(1, (Math.abs(nd.d) - hw) / 2), S = Math.sin(this.yaw) * e, C = Math.cos(this.yaw) * e, X = this.x, Z = this.z, H = tr.land; gy += (H(X, Z) - gy) * k; gf += ((H(X + S, Z + C) - H(X - S, Z - C)) / (2 * e) - gf) * k; gl += ((H(X + C, Z - S) - H(X - C, Z + S)) / (2 * e) - gl) * k; }
+    this.pitchG = gf; this.bankG = gl;
     // heave: the surface can fall away over crests (Flugplatz, Pflanzgarten)
     this._vg = (this._vg ?? 0) + ((gy - (this._gy ?? gy)) / h - (this._vg ?? 0)) * Math.min(1, h * 45); const vg = clamp(this._vg, -14, 14); this._gy = gy; let ay = -G; const pen = gy - this.y;
     if (pen > -0.09) ay += Math.max(0, G * (1 + pen / 0.09) + 13 * (clamp(vg, -12, 12) - this.vy));
@@ -113,10 +122,13 @@ export class Car {
     if (this.u < -6) this.u = -6; const kf = 1 - Math.exp(-h * 18); this.ax += (Fx / m - this.ax) * kf; this.ay += (Fy / m - this.ay) * kf;
     this.yaw += this.r * h; const S = Math.sin(this.yaw), C = Math.cos(this.yaw); this.x += (S * this.u + C * this.v) * h; this.z += (C * this.u - S * this.v) * h;
     // barrier
-    const wall = tr.wallAt(nd.i, nd.d > 0); if (Math.abs(nd.d) > wall - 0.95) {
+    const wall = tr.wallAt(nd.i, nd.d > 0); if (Math.abs(nd.d) > wall + 1.05 && this.ok) { // drove into the end of a wall, or one that runs across: stop there
+      this.hit = Math.max(this.hit, Math.hypot(this.u, this.v)); [this.x, this.z] = this.ok; this.u *= -0.25; this.v *= -0.25; this.r *= 0.5; if (tr.land) this.vy = Math.min(this.vy, 0);
+    } else if (Math.abs(nd.d) > wall - 0.95) {
       const sg = Math.sign(nd.d), nx = -Math.cos(p.h) * sg, nz = Math.sin(p.h) * sg, ov = Math.abs(nd.d) - (wall - 0.95); this.x += nx * ov; this.z += nz * ov;
-      let wx = S * this.u + C * this.v, wz = C * this.u - S * this.v; const vn = wx * nx + wz * nz; if (vn < 0) { this.hit = Math.max(this.hit, -vn); wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; const f = 1 - Math.min(0.25, -vn * 0.02); wx *= f; wz *= f; this.u = S * wx + C * wz; this.v = C * wx - S * wz; this.r *= 0.5; let e = this.yaw - p.h; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < 1.2) this.yaw -= e * 0.15; }
+      let wx = S * this.u + C * this.v, wz = C * this.u - S * this.v; const vn = wx * nx + wz * nz; if (vn < 0) { this.hit = Math.max(this.hit, -vn); wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; const f = 1 - Math.min(0.25, -vn * 0.02); wx *= f; wz *= f; this.u = S * wx + C * wz; this.v = C * wx - S * wz; if (tr.land) { this._vg = gf * this.u + gl * this.v; this.vy = Math.min(this.vy, this._vg); } /* the wall stops the climb up a bank as well */ this.r *= 0.5; let e = this.yaw - p.h; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < 1.2) this.yaw -= e * 0.15; }
     }
+    if (Math.abs(nd.d) <= wall + 1.05) this.ok = [x0, z0];
     // visible body motion
     const tr0 = clamp(this.ay * (c.wing ? 0.0030 : 0.0042), -.06, .06), tp = clamp(-this.ax * (c.wing ? 0.0018 : 0.0026), -.04, .04);
     this.vroll += ((tr0 - this.roll) * 130 - this.vroll * 15) * h; this.roll += this.vroll * h; this.vpitch += ((tp - this.pitch) * 150 - this.vpitch * 15) * h; this.pitch += this.vpitch * h;
