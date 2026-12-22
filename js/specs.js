@@ -7,14 +7,14 @@ const G_CURVE = [[900, 190], [2000, 215 * NM], [3000, 243 * NM], [4000, 276 * NM
 
 export const CARS = {
   t: {
-    id: 't', name: 'Carrera T', full: '2027 911 Carrera T', code: 'PVHL67U0',
+    id: 't', name: 'Carrera T', full: '2027 911 Carrera T', code: 'PVGSCC12',
     engine: '3.0 L twin-turbo flat-six', hp: 388, hpRpm: 6500, tq: 331, tqRpm: '2,000–5,000', redline: 7500, idle: 780,
     lb: 3316, sixty: 4.3, quarter: 12.7, top: 183, price: 177565, base: 148000,
     mass: 1504 + 75, wdf: 0.385, wb: 2.45, tf: 1.602, tr: 1.555, h: 0.46,
     ratios: [3.90, 2.28, 1.57, 1.18, 0.94, 0.78], final: 3.39, torque: T_CURVE, turbo: true, lag: 0.28,
     Rf: 0.338, Rr: 0.352, mu: 1.18, apk: 0.118, rearMu: 1.055, bal: 0.92, cda: 0.685, clf: 0.02, clr: 0.08,
     brake: 11.2, shift: 0.34, inertia: 2150, Ie: 0.17, eff: 0.885, launch: 4600, lsd: 260,
-    paint: 'vanadium', wheel: 'spyder', caliper: 0x17181a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21 Pirelli P Zero',
+    paint: 'black', film: true, wheel: 'spyder', caliper: 0x17181a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21 Pirelli P Zero',
   },
   s: {
     id: 's', name: 'Carrera S MT', full: '2027 911 Carrera S with MT Package', code: 'model 9921A2',
@@ -24,7 +24,7 @@ export const CARS = {
     ratios: [3.90, 2.28, 1.57, 1.18, 0.94, 0.78], final: 3.39, torque: S_CURVE, turbo: true, lag: 0.32,
     Rf: 0.338, Rr: 0.352, mu: 1.19, apk: 0.116, rearMu: 1.06, bal: 0.92, cda: 0.755, clf: 0.02, clr: 0.10,
     brake: 11.6, shift: 0.34, inertia: 2160, Ie: 0.17, eff: 0.885, launch: 4700, lsd: 280,
-    paint: 'guards', wheel: 'gts', caliper: 0xb3121a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21',
+    paint: 'vanadium', film: true, wheel: 'gts', caliper: 0xb3121a, wing: false, tips: 'oval', roofGlass: true, tyres: '245/35 ZR20 · 305/30 ZR21',
   },
   g: {
     id: 'g', name: 'GT3', full: '2027 911 GT3, six-speed manual', code: 'PVKA5UT6',

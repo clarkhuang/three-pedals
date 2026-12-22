@@ -2,8 +2,10 @@
 
 | What | From | Terms |
 |---|---|---|
-| Car builds, prices, equipment | Owner's builds [PVHL67U0](https://porsche-code.com/PVHL67U0), [PVKA5UT6](https://porsche-code.com/PVKA5UT6); PDFs in `reference/builds/`. The Carrera S options were chosen by the agent to match, not by the owner | Porsche |
+| Car builds, prices, equipment | Owner's builds [PVGSCC12](https://porsche-code.com/PVGSCC12) (Carrera T, Jet Black Metallic; before that [PVHL67U0](https://porsche-code.com/PVHL67U0), the same car in Vanadium Grey), [PVKA5UT6](https://porsche-code.com/PVKA5UT6); PDFs in `reference/builds/`. The Carrera S options were chosen by the agent to match, not by the owner | Porsche |
 | Car pictures: `reference/`, `assets/photos`, `cabin_*`, `wheel_*`, `side_*`, `skin_*` | Porsche configurator renders | Porsche; personal use |
+| `reference/satin`, and the exterior pictures of the T and S made from it | Porsche's gloss renders with a satin film added by `tools/assets/satin.py` | Porsche; personal use |
+| `reference/ppf` | The owner's mock-ups of both colours under XPEL Stealth film, the target for the finish | Owner |
 | Road centrelines, buildings | OpenStreetMap | ODbL, credit required |
 | Heights | Mapzen / AWS Terrain Tiles | Open, credit |
 | Heights and walls, Laguna Seca and Sebring | USGS 3DEP lidar; walls, fences, bridges from OpenStreetMap | Public domain; ODbL |

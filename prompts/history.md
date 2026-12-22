@@ -49,3 +49,9 @@ In order, in their own words, with what each one led to. Add new requests at the
 13. > The game is good... let's improve it.. allow setting the keys for steering, acceleration, brake, and shifting (with reasonable presets). Let's add more tracks... Laguna Seca and Sebring. Take another pass at 3D model improvements.
 
    Version 1.3.0: Controls window with four presets, two circuits from survey data, satin paint, smoother reflections, new wheels and brakes.
+
+14. > [Jet Black Metallic (PVGSCC12)](https://porsche-code.com/PVGSCC12) i have a black version now... make the carrera S MT the grey metallic and my carrera T the black metallic - but show them both with this PPF wrap on them so they are matted out looking. The rest of my specs are the same. Give me new binary and web links.
+
+   Sent with three mock-ups, kept in `reference/ppf/`. Version 1.4.0: both cars repainted under satin film, new pictures, a Satin film switch.
+
+15. > then push to repo

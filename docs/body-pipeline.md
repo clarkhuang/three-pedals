@@ -42,3 +42,6 @@ Wheels: `bash wheels.sh` puts each of Porsche's wheel close-ups, flattened to st
 
 ## Adding a car
 Capture it with `tools/capture/studio.cjs` in its own colour, white and black. Give it an id, start with `python3 fit.py <id> t`, add it to `CARS` and `ORDER` in `js/specs.js`, then add its wheel in `js/wheels.js` and its scores in `js/roi.js`.
+
+## New colour or film on a build
+Set `paint` and `film` in `js/specs.js`. For the pictures: save Porsche's renders to `reference/configurator/`, then in `tools/assets/` run `python3 satin.py t` (only for film), `python3 photos.py t` and `python3 cut.py`. Delete that car's files in `reference/satin/` to go back to gloss.

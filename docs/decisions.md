@@ -13,3 +13,4 @@
 11. **Reflections get their own surface directions.** A mirror finish shows waves a few millimetres high. Smoothing the shape that hard moved the roof, so the shape stays as measured and only the directions used for light are smoothed.
 12. **Wheels are generated from polar measurements** of Porsche's wheel close-ups, with fillets and bevels, in place of separate bars. 19,000 to 27,000 triangles each.
 13. **A key does one job.** Giving a key to a new action takes it from the old one and says so. Escape always opens the menu and cannot be reassigned.
+14. **Satin film is a layer, not a paint.** `film` in `js/specs.js` and the Satin film switch put a scattering clear coat over any paint (`FILM` in `js/carbody.js`). It covers body paint only; lamps, glass, trim and wheels keep their finish, as real film would. The GT3 stays gloss because the owner asked for film on the T and S.

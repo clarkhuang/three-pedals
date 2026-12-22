@@ -1,4 +1,4 @@
-# Status: version 1.3.0
+# Status: version 1.4.0
 
 Works: film, five roads (two country roads, the Nürburgring, Laguna Seca, Sebring), three cars, ten cameras, keyboard with your own keys and four presets, touch and gamepad, podium with adjustable costs, photo viewer, Mac app for Apple Silicon.
 
@@ -17,6 +17,7 @@ Works: film, five roads (two country roads, the Nürburgring, Laguna Seca, Sebri
 - The right side of each car is a mirror of the left.
 - No published Ring lap exists for this Carrera T; its time is an estimate.
 - The Carrera S is not the owner's own build.
+- The satin film is simulated, in the game and in the photo viewer. Its cost is not in the prices or the value scores.
 - The owner suggested [this GT3 and T video](https://youtu.be/RU914eq_qmM). It is linked in the game, but no agent has been able to watch it, so nothing in the game is based on it.
 
 ## Ideas

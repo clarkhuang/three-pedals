@@ -1,6 +1,6 @@
 # Three Pedals
 
-A 3D driving game and a 3½-minute film that compare three six-speed 911s: a 2027 Carrera T (`PVHL67U0`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Old Frankfort Pike, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca and Sebring. The podium ranks them by driving experience per dollar.
+A 3D driving game and a 3½-minute film that compare three six-speed 911s: a 2027 Carrera T (`PVGSCC12`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Old Frankfort Pike, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca and Sebring. The podium ranks them by driving experience per dollar.
 
 Plain JavaScript and Three.js. There is no build step for the web version.
 

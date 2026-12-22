@@ -1,8 +1,8 @@
-import numpy as np
+import os,numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 A='../../assets/';o=Image.new('RGB',(1600,1650),(34,38,44));ImageDraw.Draw(o).rectangle([800,0,1600,1650],fill=(236,234,229))
 for j,n in enumerate('tsg'):
-    x=np.asarray(Image.open(f'../../reference/configurator/{n}_Whiteroom_ext-low-side-left.jpg').convert('RGB')).astype('f4');H,W=x.shape[:2];l=x[:,4:40].mean(1);r=x[:,-40:-4].mean(1);t=np.linspace(0,1,W)[None,:,None];bg=l[:,None]*(1-t)+r[:,None]*t
+    x=np.asarray(Image.open(next(q for q in(f'../../reference/{d}/{n}_Whiteroom_ext-low-side-left.jpg' for d in('satin','configurator')) if os.path.exists(q))).convert('RGB')).astype('f4');H,W=x.shape[:2];l=x[:,4:40].mean(1);r=x[:,-40:-4].mean(1);t=np.linspace(0,1,W)[None,:,None];bg=l[:,None]*(1-t)+r[:,None]*t
     k=np.clip(np.abs(1-x/bg).max(2),0,1);k=np.where(k<.02,0,k);b=Image.fromarray(((k>.10)*255).astype('u1'));q=b.copy();ImageDraw.floodfill(q,(2,2),128);M=(np.asarray(q)!=128)
     ys=np.where((k>.5).any(1))[0];g=ys.max();M[g-38:]=False
     yy,xx=np.mgrid[0:H,0:W];R={'t':[(495,644,124),(1392,644,127)],'s':[(495,644,124),(1392,644,127)],'g':[(500,644,124),(1396,644,127)]}[n]
