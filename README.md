@@ -1,6 +1,6 @@
 # Three Pedals
 
-A 3D driving game and an 8-minute film, one lap of the Nürburgring, that compare three six-speed 911s: a 2027 Carrera T (`PVGSCC12`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Old Frankfort Pike, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca and Sebring. The podium ranks them by driving experience per dollar.
+A 3D driving game and an 8-minute film, one lap of the Nürburgring, that compare three six-speed 911s: a 2027 Carrera T (`PVGSCC12`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Highway 1 at Big Sur, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca, Sebring, VIR and Road America. In Easy mode you only steer; in Manual the gas, brake and gears are yours. The podium ranks them by driving experience per dollar.
 
 Plain JavaScript and Three.js. There is no build step for the web version.
 
@@ -12,7 +12,7 @@ node dev/serve.mjs        # http://localhost:8080
 ## Work on it
 ```bash
 npm install && npx playwright install chromium
-npm test                  # parse and asset check, then browser runs: home, phone, drive, podium, sound, keys, changing roads, full laps
+npm test                  # parse and asset check, then browser runs: home, phone, drive, podium, sound, keys, changing roads, full laps, Easy mode
 npm run laps              # lap times and value ranking, no browser
 npm run mac               # builds "Three Pedals.app" in build/mac/out
 ```

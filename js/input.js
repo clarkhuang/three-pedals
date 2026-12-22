@@ -10,7 +10,7 @@ export class Input {
   }
   // the thumb steers from wherever it lands: slide to turn, lift to straighten. Past full lock the centre follows, so turning back is immediate
   slider(el) {
-    const rail = el.querySelector('#rail'), R = () => C(el.clientWidth * .34, 56, 110); let id = null, x0 = 0;
+    const rail = el.querySelector('#rail'), R = () => C(el.clientWidth * (document.body.classList.contains('easy') ? .20 : .30), 56, 110); let id = null, x0 = 0;
     const set = v => { this.slide = v; rail.style.setProperty('--k', `${(v ?? 0) * R()}px`); el.setAttribute('aria-valuenow', Math.round((v ?? 0) * 100)); };
     el.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; x0 = e.clientX; const b = el.getBoundingClientRect(); el.style.setProperty('--x', `${e.clientX - b.left}px`); el.style.setProperty('--y', `${e.clientY - b.top}px`); el.style.setProperty('--r', `${R()}px`); el.classList.add('on', 'used'); set(0); try { el.setPointerCapture(id); } catch {} });
     el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const r = R(), d = e.clientX - x0; if (Math.abs(d) > r) { x0 += d - Math.sign(d) * r; el.style.setProperty('--x', `${x0 - el.getBoundingClientRect().left}px`); } set(C(d / r, -1, 1)); });

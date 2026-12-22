@@ -1,14 +1,16 @@
 # Status: version 1.4.1
 
-Works: the film (one full Nürburgring lap, 8 minutes), five roads (two country roads, the Nürburgring, Laguna Seca, Sebring), three cars, ten cameras, keyboard with your own keys and four presets, touch (slide to steer) and gamepad, reverse and reset, podium with adjustable costs, photo viewer, Mac app for Apple Silicon, iPhone and iPad app (simulator only so far).
+Works: the film (one full Nürburgring lap, 8 minutes), seven roads (Highway 1 at Big Sur, Tail of the Dragon, the Nürburgring, Laguna Seca, Sebring, VIR, Road America), three cars, Easy mode (you only steer) and full manual with an optional brake-on-lift, ten cameras, keyboard with your own keys and four presets, touch (slide to steer) and gamepad, reverse and reset, podium with adjustable costs, photo viewer, Mac app for Apple Silicon, iPhone and iPad app (simulator only so far).
 
 ## Not verified
-- Speed and smoothness beyond one short run: the signed Mac app held about 105 frames a second for 8 seconds on Old Frankfort Pike, on an M4 Pro. Other roads, the film and slower Macs were not measured.
+- Speed and smoothness beyond one short run: the signed Mac app held about 105 frames a second for 8 seconds on Old Frankfort Pike, a road since replaced by Big Sur, on an M4 Pro. Other roads, the film and slower Macs were not measured.
 - The Mac app after notarising. A Developer ID signed 1.4.1 started and drove on a Mac, but it has not been notarised, so a downloaded copy is still blocked on first launch until it is allowed in Privacy & Security. That build took its Electron 45.8.2 from the 1.4.0 app, not from a fresh download.
 - The iOS app on a real iPhone or iPad, beyond the owner's first look at 1.4.1 (1) from TestFlight: it runs, but the owner heard no sound. They first said Silent Mode was on, then were not sure. No sound result on a phone is confirmed and the cause is not known (see Known limits). In the iPhone 18 Pro simulator (iOS 27.3) it drove all five roads and started the film with sound and no errors; on the iPad Pro 11-inch simulator only the home screen was checked. But a simulator says nothing about a phone's speed or heat. It used about 1.7 GB of memory there, which an older iPhone may not allow.
 - How the engines sound to a person, the rebuilt overrun gurgle included. It was judged from spectra and pulse counts only.
 - Slide-to-steer on a real iPhone. `node dev/touch.mjs` drives it with two emulated touches, upright and sideways. In the iPhone 18 Pro simulator, gas and steering together, and holding the brake to reverse, also worked in the app itself.
 - The film watched from start to finish by a person. `node dev/film.mjs` plays the whole lap, all 98 shots, to the podium; the owner has watched part of it in the iPhone simulator, with sound, and liked it.
+
+- Easy mode by a person. It was tuned with a simulated player who presses left and right a little late (`npm run easy`), and with emulated touches. Whether it is fun is yours to judge.
 
 ## Known limits
 - The iPhone app now plays its sound as `playback`, like a music app, so Silent Mode should not mute it. In the simulator the category changed from Ambient to MediaPlayback, and sound came back by itself after leaving the app and returning. A simulator has no Silent Mode, so this is not proven on a phone, and Silent Mode may not be why 1.4.1 (1) was silent there. On a phone, starting the game may stop music from another app; in the simulator it did not. The web page in Safari is unchanged.
@@ -18,10 +20,14 @@ Works: the film (one full Nürburgring lap, 8 minutes), five roads (two country 
 - Reverse is held to about 13 mph, uses first gear's ratio, and is slow up a steep grass bank. Reset is the way out there.
 - Ice Grey Metallic (M7N) is matched by eye to a dealer swatch, not to a Porsche paint value. Porsche's renders of the S here are Vanadium; `tools/assets/satin.py` recolours them, and the photo viewer says so.
 - The model names on the tails are about twice Porsche's size, so they can be read from the chase camera. The GT3's is silver, not Porsche's black.
-- Laguna Seca and Sebring lap times are simulated with the grip that matches the Ring laps. No published lap of these exact cars was found there; the result card says so and gives a logged GT3 lap for scale.
+- Lap times at the four American circuits are simulated with the grip that matches the Ring laps. No published lap of these exact cars was found there; the result card says so and gives a real GT3 or GT3 RS lap for scale, except at VIR, where only an unconfirmed owner's lap was found.
 - Sebring measures 5,866 m here against an official 3.74 miles (6,019 m). The mapped line follows the rubber visible in the aerial photo, so it was kept.
-- Off the tarmac at Laguna Seca and Sebring the car follows the mapped ground. On the other three roads, where barriers sit close to the edge, it follows the road's own slope carried sideways.
-- Barriers on the two circuits come from the map. Where the map has none, there is none in the game. Tyre walls, corner boards, crowds and palms are placed by rule, not surveyed.
+- Off the tarmac at Laguna Seca and Sebring the car follows the mapped ground. On the open roads and the Nürburgring, where barriers sit close to the edge, it follows the road's own slope carried sideways.
+- Barriers on the four American circuits come from the map. Where the map has none, there is none in the game. Tyre walls, corner boards, crowds and palms are placed by rule, not surveyed.
+- In Easy mode the other two cars match your own average pace and come back to you over the lap, so finishing order there says how cleanly you steered, not which car is quicker. Best times are kept apart from manual ones.
+- Road America measures 6,438 m here against an official 4.048 miles (6,515 m), 1.2% short, so its times come out a second or two quick: the simulated GT3 does 2:16.8, and a GT3 RS really did 2:13.8. VIR measures 5,262 m, 3.27 miles, as published.
+- Bixby, Rocky Creek and Garrapata bridges stand in their real places. Their arches, columns and railings are shaped by eye, not from drawings. The start and finish on Highway 1 are ours.
+- Off the tarmac at VIR and Road America the car follows the mapped ground, as at Laguna Seca.
 - The front intakes are hollow, with vanes and radiators, except the GT3's two corner openings, which are flat and dark. The diffuser is still a flat picture.
 - The right side of each car is a mirror of the left.
 - No published Ring lap exists for this Carrera T; its time is an estimate.

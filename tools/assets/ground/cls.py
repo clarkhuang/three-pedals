@@ -10,29 +10,25 @@ def box(a,k):
         n=2*k+1
         a=((c[n:]-c[:-n]) if ax==0 else (c[:,n:]-c[:,:-n]))/n
     return a
-# ---- class mask, 4 m cells (3 m for the farm country so lone trees survive)
-cell={'ring':4,'drag':4,'pike':3}[nm];mw,mh=int(w/cell),int(h/cell)
+# ---- class mask, 4 m cells
+cell=4;mw,mh=int(w/cell),int(h/cell)
 hi=src.resize((mw*2,mh*2),Image.LANCZOS);a=np.asarray(hi).astype('f4');L=a@np.array([.3,.59,.11],'f4');R,G,B=a[...,0],a[...,1],a[...,2]
 k=2 if nm=='ring' else 1
 Lm=box(L,k);sd=np.sqrt(np.maximum(0,box(L*L,k)-Lm**2));Gm,Rm,Bm=box(G,k),box(R,k),box(B,k);gi=Gm-(Rm+Bm)/2
 if nm=='ring':
     f=((Lm<72)&(gi>2.0))|((Lm<92)&(sd>9)&(gi>5)); water=np.zeros_like(f); con=Lm<56
-elif nm=='pike':
-    f=(Lm<86)&(gi>8)&(Gm>Bm+6); water=(Lm<74)&(gi<5)&(Bm>=Rm-2); con=np.zeros_like(f)
 else:
     water=(Lm<88)&(Bm>Rm+8)&(box(sd,5)<5)&(Bm>=Gm-9); f=~water&~((Lm>128)&(gi<12)); con=(gi>9)&(Lm<70)
 m=np.zeros(f.shape,'u1');m[f]=1;m[f&con]=2;m[water]=3
 def maj(m,mask,k,t):return box(mask.astype('f4'),k)>t
 if nm=='ring': ff=maj(m,m>0,2,.5);c2=box((m==2).astype('f4'),4)>.42;m=np.where(ff,np.where(c2,2,1),0).astype('u1')
 if nm=='drag': wt=box((m==3).astype('f4'),6)>.62;m=np.where(wt,3,np.where(box(((m==1)|(m==2)|((m==3)&~wt)).astype('f4'),1)>.4,np.where(box((m==2).astype('f4'),4)>.5,2,1),0)).astype('u1')
-if nm=='pike': wt=box((m==3).astype('f4'),7)>.8;m=np.where(wt,3,np.where(m==3,1,m)).astype('u1')
 m=m[::2,::2][:mh,:mw];im=Image.fromarray((m*85).astype('u1'));im.save(f'{A}/mask_{nm}.png',optimize=True)
 print(nm,'mask',m.shape,[round((m==i).mean()*100,1) for i in range(4)],os.path.getsize(f'{A}/mask_{nm}.png')//1024,'KB')
 # ---- colour tiles
-nxT={'ring':2,'drag':2,'pike':3}[nm];px=w/(nxT*2048);H=int(round(h/px));nyT=-(-H//2048)
+nxT=2;px=w/(nxT*2048);H=int(round(h/px));nyT=-(-H//2048)
 im=src.resize((nxT*2048,H),Image.LANCZOS);a=np.asarray(im).astype('f4')/255
 if nm=='ring':a=(a-.02)*np.array([1.22,1.2,1.02],'f4')
-if nm=='pike':a=a*np.array([1.06,1.04,.94],'f4')
 if nm=='drag':
     wm=np.asarray(Image.fromarray(((m==3)*255).astype('u1')).resize((nxT*2048,H),Image.BILINEAR)).astype('f4')[...,None]/255
     l=(a@np.array([.3,.59,.11],'f4'));lm=box(l,60);l=(l/np.maximum(lm,.05)).astype('f4')[...,None]*.21

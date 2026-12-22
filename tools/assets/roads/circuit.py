@@ -9,7 +9,13 @@ C={'laguna':dict(width=12.2,cell=12,margin=520,ysig=9,xsig=2.6,pits=['109859349'
      names=[[0,'Start and finish'],[190,'Turn 1'],[560,'Andretti Hairpin'],[900,'Turn 3'],[1180,'Turn 4'],[1660,'Turn 5'],[2060,'Turn 6'],[2180,'Rahal Straight'],[2575,'The Corkscrew'],[2830,'Rainey Curve'],[3110,'Turn 10'],[3400,'Turn 11']]),
    'sebring':dict(width=13.4,cell=15,margin=520,ysig=12,xsig=3,pits=[],
      ways='426154257 426154259 1315957552 1315957553 1315957550 1315957551 426154258 1315957547 1315957548 1315957549 1315957546 1315957545 1315957544 1315957543 1315957541 1315957540 1315957539 1315957538 1315957537'.split(),line=(27.45035,-81.35370),
-     names=[[0,'Start and finish'],[560,'Turn 1'],[1050,'Turn 3'],[1398,'Gurney Bend'],[2080,'Hairpin'],[2314,'Fangio'],[2890,'Cunningham Corner'],[3112,'Collier Curve'],[3400,'Tower Turn'],[3825,'Bishop Bend'],[4182,'Gendebien Bend'],[4400,'Le Mans Curve'],[4530,'Ullman Straight'],[5395,'Sunset Bend']])}
+     names=[[0,'Start and finish'],[560,'Turn 1'],[1050,'Turn 3'],[1398,'Gurney Bend'],[2080,'Hairpin'],[2314,'Fangio'],[2890,'Cunningham Corner'],[3112,'Collier Curve'],[3400,'Tower Turn'],[3825,'Bishop Bend'],[4182,'Gendebien Bend'],[4400,'Le Mans Curve'],[4530,'Ullman Straight'],[5395,'Sunset Bend']]),
+   'vir':dict(width=12.2,cell=15,margin=520,ysig=9,xsig=2.6,pits=['20265833'],
+     ways='20293988 1315957517 1315957518 1315957519 1315957520 1315957521 1315957522 1315957523 1315957524 1315957525 1315957526 1315957527 1315957528 91012202 1315957529 1315957530 1315957516'.split(),line=(36.568816,-79.206685),
+     names=[[0,'Start and finish'],[480,'Horseshoe'],[720,'Turn 3'],[975,'NASCAR Bend'],[1190,'Left Hook'],[1377,'The Snake'],[2000,'Climbing Esses'],[2545,'South Bend'],[2880,'Oak Tree'],[3150,'Back Straight'],[4190,'Roller Coaster'],[4560,'Hog Pen']]),
+   'roadamerica':dict(width=12.2,cell=15,margin=520,ysig=9,xsig=2.6,pits=['110527554'],
+     ways='122090289 122090268 122090299 122090258 122090260 122090240 122090275 122090272 122090284 122090298 110527567 122090265 122090279 122090248 122090267 122090239 122090291 122090276 122090286 122090295 122090252 122090243 122090251 122090282 122090297 122090270 122090263'.split(),line=(43.797925,-87.989629),
+     names=[[0,'Start and finish'],[740,'Turn 1'],[1180,'Turn 3'],[1740,'Moraine Sweep'],[2380,'Turn 5'],[2690,'Turn 6'],[2950,'Turn 7'],[3040,'Hurry Downs'],[3340,'Turn 8'],[3540,'The Carousel'],[4290,'The Kink'],[4450,'Kettle Bottoms'],[5190,'Canada Corner'],[5330,'Thunder Valley'],[5540,'Bill Mitchell Bend'],[5830,'Turn 14']])}
 def smooth(a,sig,closed=True):
     k=int(sig*4)+1;w=np.exp(-.5*(np.arange(-k,k+1)/sig)**2);w/=w.sum();return np.convolve(np.pad(a,k,mode='wrap'),w,'valid')
 for nm in sys.argv[3:] or C:

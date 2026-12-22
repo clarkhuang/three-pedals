@@ -51,4 +51,3 @@ def go(nm,closed,width,crop,ysig,xsig,cell,margin,rev=False):
     p=f'{OUT}/{nm}.json';json.dump(o,open(p,'w'),separators=(',',':'));print(p,os.path.getsize(p)//1024,'KB')
 go('ring',True,9.0,None,48,2.5,30,900)
 go('drag',False,6.6,(3000,13000),34,2.0,30,1200)
-go('pike',False,6.4,(5000,15000),45,6.0,40,1300)

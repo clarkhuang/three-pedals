@@ -2,7 +2,7 @@
 <script type="module">
 import * as THREE from 'three'; import {loadWorld} from '../js/world.js'; import {buildCar,shared} from '../js/carbody.js'; import {loadBody} from '../js/carnet.js'; import {CARS} from '../js/specs.js'; import {Post} from '../js/post.js';
 const q=new URLSearchParams(location.search),r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=THREE.NoToneMapping;r.outputColorSpace=THREE.LinearSRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
-const Q={treeR:900,trees:14000,grass:5000,shadow:2048,msaa:4,taps:8};const t0=performance.now();const w=await loadWorld(q.get('w')||'pike',r,Q);console.log('load',performance.now()-t0|0);window.T={load:performance.now()-t0|0};
+const Q={treeR:900,trees:14000,grass:5000,shadow:2048,msaa:4,taps:8};const t0=performance.now();const w=await loadWorld(q.get('w')||'bigsur',r,Q);console.log('load',performance.now()-t0|0);window.T={load:performance.now()-t0|0};
 const s=new THREE.Scene();s.add(w.group);s.environment=w.env;s.environmentIntensity=w.envI;const post=new Post(r,Q);post.size(innerWidth,innerHeight);
 await loadBody(q.get('c')||'t','../assets/');const c=buildCar(CARS[q.get('c')||'t']);s.add(c);const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.15,9500);w.warm=true;
 const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),cc=new THREE.CubeCamera(.3,9500,rt);s.add(cc);

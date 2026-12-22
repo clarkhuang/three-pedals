@@ -9,7 +9,7 @@
 | `reference/ppf` | The owner's mock-ups of both colours under XPEL Stealth film, the target for the finish | Owner |
 | Road centrelines, buildings | OpenStreetMap | ODbL, credit required |
 | Heights | Mapzen / AWS Terrain Tiles | Open, credit |
-| Heights and walls, Laguna Seca and Sebring | USGS 3DEP lidar; walls, fences, bridges from OpenStreetMap | Public domain; ODbL |
+| Heights and walls, Laguna Seca, Sebring, VIR, Road America; heights, Big Sur | USGS 3DEP lidar; walls, fences, bridges from OpenStreetMap | Public domain; ODbL |
 | Aerial photos, US | USGS National Map | Public domain |
 | Aerial photos, Germany | GeoBasis-DE / LVermGeoRP | dl-de/by-2-0, credit required |
 | Skies, trees, surfaces | Poly Haven, listed in `assets/credits.json` | CC0 |

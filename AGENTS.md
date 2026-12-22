@@ -8,7 +8,7 @@ A game that helps them choose which 911 to buy, and feels like an action film wh
 ## Shape of the code
 - No bundler, no framework. `index.html` loads `js/main.js` as a module; Three.js 0.170.0 comes from a CDN import map, and from a local copy in the Mac app.
 - `js/main.js` owns the loop and the modes (home, film, drive, podium). `docs/architecture.md` has one line on every module.
-- Units are metres, seconds, radians. +z is forward, +y up, **+x is the car's left**. Car ids are `t`, `s`, `g`; road ids are `pike`, `drag`, `ring`, `laguna`, `sebring`.
+- Units are metres, seconds, radians. +z is forward, +y up, **+x is the car's left**. Car ids are `t`, `s`, `g`; road ids are `bigsur`, `drag`, `ring`, `laguna`, `sebring`, `vir`, `roadamerica`.
 - Car facts live only in `js/specs.js`. Quotes, videos, laps and sources live only in `js/evidence.js`. The value model is `js/roi.js`.
 - Code is dense on purpose: long lines, short names, a comment where the reason is not obvious. Match it.
 
@@ -35,6 +35,7 @@ bash tools/body/compare.sh t A fl rl                                           #
 | Change keys or presets | `js/controls.js`, then `node dev/keys.mjs` |
 | Change a wheel or caliper | `js/wheelcast.js`, then `bash tools/body/wheels.sh` |
 | Tune handling or lap times | `js/specs.js`, `js/physics.js`, then `npm run validate` and `npm run laps` |
+| Tune Easy mode or the painted line | `js/easy.js`, `js/guide.js`, then `npm run easy` and `node dev/easy.mjs vir` |
 | Change engine sound | `js/engine-worklet.js`, `docs/sound.md`, `node tools/sim/sound.mjs` |
 | Edit the film | `js/film.js` (shot list), `js/cameras.js` (shot types) |
 | Change scores or costs | `js/roi.js`; the page's sliders use the same numbers |

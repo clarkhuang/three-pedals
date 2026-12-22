@@ -23,7 +23,7 @@ def ln(P):
     R=6371008.8;t=0
     for a,b in zip(P,P[1:]): t+=math.hypot((b[0]-a[0])*math.pi/180*R,(b[1]-a[1])*math.pi/180*R*math.cos(math.radians(a[0])))
     return t
-for nm,fs,key in [('drag',['drag0.osm'],lambda t:'129' in t.get('ref','') and t.get('highway') in('primary','secondary','trunk')),('pike',['pike0.osm','pike1.osm'],lambda t:t.get('name')=='Old Frankfort Pike')]:
+for nm,fs,key in [('drag',['drag0.osm'],lambda t:'129' in t.get('ref','') and t.get('highway') in('primary','secondary','trunk'))]:
     N,W=load(fs);segs=[w for w,t in W.values() if key(t)]
     print(nm,len(segs),set((t.get('name'),t.get('ref'),t.get('highway')) for w,t in W.values() if key(t)))
     best=None

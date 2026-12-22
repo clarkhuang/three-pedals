@@ -1,6 +1,6 @@
 import json,math,glob,re,sys,numpy as np,xml.etree.ElementTree as ET
 G='../roads/work';A='../../../assets';Rm=6371008.8
-for nm,rad in (('ring',520),('pike',420),('drag',300)):
+for nm,rad in (('ring',520),('drag',300)):
     la0,lo0=json.load(open(f'{G}/{nm}.json'))['pts'][0];c0=math.cos(math.radians(la0));j=json.load(open(f'{A}/geo/{nm}.json'))
     X=np.array(j['x'])/20;Z=np.array(j['z'])/20;nodes={};ways={}
     for f in sorted(glob.glob(f'{G}/{nm}[0-9].osm')):

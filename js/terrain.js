@@ -25,25 +25,25 @@ export class Ground {
     r.d = dm; r.i = bi; r.y = w ? wy / w : 0; return r;
   }
   height(x, z) {
-    const r = this.probe(x, z), D = this.tr.dem(x, z); if (r.d > 38) return D; const hw = this.hw, k = ss(hw + 3, 37, r.d);
-    const ditch = this.tr.look.real ? .02 * ss(hw + .5, hw + 3, r.d) : this.tr.circuit ? .10 * ss(hw + .5, hw + 3, r.d) : .30 * ss(hw + .7, hw + 2.2, r.d) * (1 - ss(hw + 2.2, hw + 5, r.d)) + .05; return (r.y - ditch) * (1 - k) + D * k;
+    const r = this.probe(x, z), D = this.tr.dem(x, z); if (r.d > 38) return D; const hw = this.hw, lk = this.tr.look, sp = this.tr.sp?.[r.i] ?? 0, k = ss(hw + 3, lk.fill ?? 37, r.d);
+    const ditch = this.tr.look.real ? .02 * ss(hw + .5, hw + 3, r.d) : this.tr.circuit ? .10 * ss(hw + .5, hw + 3, r.d) : .30 * ss(hw + .7, hw + 2.2, r.d) * (1 - ss(hw + 2.2, hw + 5, r.d)) + .05, y = (r.y - ditch) * (1 - k) + D * k; return sp > 0 ? y * (1 - sp) + (D - Math.max(0, D - r.y + 2.5) * (1 - ss(hw + 3, hw + 12, r.d))) * sp : y;
   }
   build(tex, sun) {
-    const T = this.tr.terrain, c = T.cell, nx = T.nx, nz = T.nz, near = new Uint8Array(nx * nz), t = this.tr;
+    const T = this.tr.terrain, c = T.cell, nx = T.nx, nz = T.nz, near = new Uint8Array(nx * nz), t = this.tr, sea = t.sea === undefined ? -1e9 : t.sea - 1, can = (t.look.canopy ?? 13) / 13;
     const q = Math.min(24, c * .9), m0 = Math.ceil(48 / q); for (let i = 0; i < t.n; i++) for (let a = -m0; a <= m0; a++) for (let b = -m0; b <= m0; b++) { const x = t.x[i] + a * q, z = t.z[i] + b * q, u = Math.floor((x - T.x0) / c), v = Math.floor((z - T.z0) / c); if (u >= 0 && v >= 0 && u < nx - 1 && v < nz - 1) near[v * nx + u] = 1; }
     const mat = this.material(tex, sun), g = new THREE.Group();
     { // coarse sheet with a mirrored apron out to the horizon
       const pad = 14, W = nx + pad * 2, H = nz + pad * 2, pos = new Float32Array(W * H * 3), ext = new Float32Array(W * H * 2), idx = [];
       const m = (i, n) => { i = i < 0 ? -i : i; return i >= n ? 2 * n - 2 - i : i; }, off = q => q < 0 ? -Math.pow(-q, 1.75) * 1 : q;
-      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = i - pad, v = j - pad, o = j * W + i, X = u < 0 ? -Math.pow(-u, 1.8) : u >= nx ? nx - 1 + Math.pow(u - nx + 1, 1.8) : u, Z = v < 0 ? -Math.pow(-v, 1.8) : v >= nz ? nz - 1 + Math.pow(v - nz + 1, 1.8) : v; const h = T.h[m(v, nz) * nx + m(u, nx)], x = T.x0 + X * c, z = T.z0 + Z * c; pos[o * 3] = x; pos[o * 3 + 1] = h + (X !== u || Z !== v ? Math.sin(x * .0011) * 30 + Math.cos(z * .0013) * 26 : 0) * Math.min(1, Math.hypot(X - u, Z - v) / 30); pos[o * 3 + 2] = z; const f = this.cls(x, z); ext[o * 2] = 400; ext[o * 2 + 1] = f === 1 || f === 2 ? 1 : 0; }
-      for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const u = i - pad, v = j - pad; if (u >= 0 && v >= 0 && u < nx - 1 && v < nz - 1 && near[v * nx + u]) continue; const o = j * W + i; idx.push(o, o + W, o + 1, o + 1, o + W, o + W + 1); }
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = i - pad, v = j - pad, o = j * W + i, X = u < 0 ? -Math.pow(-u, 1.8) : u >= nx ? nx - 1 + Math.pow(u - nx + 1, 1.8) : u, Z = v < 0 ? -Math.pow(-v, 1.8) : v >= nz ? nz - 1 + Math.pow(v - nz + 1, 1.8) : v; const h = T.h[m(v, nz) * nx + m(u, nx)], x = T.x0 + X * c, z = T.z0 + Z * c; pos[o * 3] = x; pos[o * 3 + 1] = h + ((X !== u || Z !== v) && h > sea ? Math.sin(x * .0011) * 30 + Math.cos(z * .0013) * 26 : 0) * Math.min(1, Math.hypot(X - u, Z - v) / 30); pos[o * 3 + 2] = z; const f = this.cls(x, z); ext[o * 2] = 400; ext[o * 2 + 1] = h < sea ? 0 : f === 2 ? 1 : f === 1 ? can : 0; }
+      for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const u = i - pad, v = j - pad; if (u >= 0 && v >= 0 && u < nx - 1 && v < nz - 1 && near[v * nx + u]) continue; const o = j * W + i; if (pos[o * 3 + 1] < sea && pos[o * 3 + 4] < sea && pos[(o + W) * 3 + 1] < sea && pos[(o + W) * 3 + 4] < sea) continue; idx.push(o, o + W, o + 1, o + 1, o + W, o + W + 1); }
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('aX', new THREE.BufferAttribute(ext, 2)); q.setIndex(idx); q.computeVertexNormals(); const me = new THREE.Mesh(q, mat); me.frustumCulled = false; me.receiveShadow = true; g.add(me);
     }
     // fine cells hugging the road, grouped in blocks for culling
     const S = c / 5, sub = 5, blk = new Map(); for (let v = 0; v < nz - 1; v++) for (let u = 0; u < nx - 1; u++) if (near[v * nx + u]) { const k = Math.floor(u / 8) + ',' + Math.floor(v / 8); (blk.get(k) ?? blk.set(k, []).get(k)).push([u, v]); }
     const nv = new THREE.Vector3();
     for (const cells of blk.values()) {
-      const pos = [], nor = [], ext = [], idx = [], id = new Map(); const vert = (a, b) => { const k = a * 65536 + b; let q = id.get(k); if (q !== undefined) return q; const x = T.x0 + a * S, z = T.z0 + b * S, y = this.height(x, z), d = Math.min(400, this.res.d), y2 = this.height(x + 2, z), y3 = this.height(x, z + 2); nv.set((y - y2) / 2, 1, (y - y3) / 2).normalize(); q = pos.length / 3; pos.push(x, d < this.hw + 12.5 ? y - .35 - (d < this.hw + 2 ? .5 : 0) : y, z); nor.push(nv.x, nv.y, nv.z); ext.push(d, 0); id.set(k, q); return q; };
+      const pos = [], nor = [], ext = [], idx = [], id = new Map(); const vert = (a, b) => { const k = a * 65536 + b; let q = id.get(k); if (q !== undefined) return q; const x = T.x0 + a * S, z = T.z0 + b * S, y = this.height(x, z), d = Math.min(400, this.res.d), y2 = this.height(x + 2, z), y3 = this.height(x, z + 2); nv.set((y - y2) / 2, 1, (y - y3) / 2).normalize(); q = pos.length / 3; pos.push(x, d < this.hw + 12.5 ? y - .35 - (d < this.hw + 2 ? .5 : 0) - (d < this.hw + 9 ? Math.min(2.2, Math.hypot(y - y2, y - y3) * .9) : 0) : y, z); nor.push(nv.x, nv.y, nv.z); ext.push(d, 0); id.set(k, q); return q; };
       for (const [u, v] of cells) for (let b = 0; b < sub; b++) for (let a = 0; a < sub; a++) { const i = u * sub + a, j = v * sub + b, A = vert(i, j), B = vert(i + 1, j), C = vert(i, j + 1), D = vert(i + 1, j + 1); idx.push(A, C, B, B, C, D); }
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); q.setAttribute('aX', new THREE.Float32BufferAttribute(ext, 2)); q.setIndex(idx); q.computeBoundingSphere(); const me = new THREE.Mesh(q, mat); me.receiveShadow = true; g.add(me);
     }
@@ -62,10 +62,10 @@ export class Ground {
       vec3 O=ortho(vW.xz)*uOC; vec2 mu=(vW.xz-uO.xy)/uMk; vec3 mk=texture2D(tM,vec2(mu.x,1.-mu.y)).rgb; float cl=mk.r*3.; gWater=smoothstep(2.6,2.95,cl)*step(.0,mu.x)*step(mu.x,1.)*step(0.,mu.y)*step(mu.y,1.); float fr=${nm === 'drag' ? '1.' : 'smoothstep(.4,.9,cl)'}*(1.-gWater);
       float nr=1.-smoothstep(90.,260.,vX.y), vg=1.-smoothstep(11.,24.,vX.x); float n1=ns(vW.xz*.11),n2=ns(vW.xz*.9);
       vec3 gr=det(tG,vW.xz*.23), fo=det(tF,vW.xz*.19), rk=det(tR,vW.xz*.12+vW.y*.05);
-      vec3 grass=${v3(lk.grass)}*(.72+.55*n1+.2*n2); { vec3 b=orthoB(vW.xz)*uOC; float lg=dot(grass,vec3(.3,.6,.1)); grass=mix(grass,b*(.8+.4*n1),${nm === 'pike' ? '.75' : nm === 'ring' ? '.35' : '0.'}); } vec3 floorC=vec3(.070,.058,.032)*(.7+.6*n1);
+      vec3 grass=${v3(lk.grass)}*(.72+.55*n1+.2*n2); { vec3 b=orthoB(vW.xz)*uOC; float lg=dot(grass,vec3(.3,.6,.1)); grass=mix(grass,b*(.8+.4*n1),${(lk.photo ?? 0).toFixed(2)}); } vec3 floorC=vec3(.070,.058,.032)*(.7+.6*n1);
       vec3 base=mix(O,mix(grass,floorC,fr*${nm === 'drag' ? '.72' : '.55'}),vg); vec3 dt=mix(gr,fo,fr); dt=mix(vec3(dot(dt,vec3(.33))),dt,.5); dt=mix(vec3(1.),dt,.72); base*=mix(vec3(1.),dt,mix(.25,1.,max(nr,vg*.8)));
       ${lk.real ? 'float gB; base=circuit(O,mk.g*(1.-fr),vW.xz,nr,gB); dt=vec3(gB); ' + (lk.slabs ? '{ vec2 q=vW.xz/5.2, f=abs(fract(q)-.5), wd=fwidth(q)*1.2; float g=max(smoothstep(.5-wd.x-.004,.5,f.x),smoothstep(.5-wd.y-.004,.5,f.y))*smoothstep(.7,.95,mk.g)*nr; base*=(1.-.5*g)*mix(1.,.93+.12*hs(floor(q)),mk.g); }' : '') + ' base*=mix(1.,.86+.28*n1,1.-mk.g);' : ''}
-      float st=smoothstep(.80,.62,vWN.y+(n2-.5)*.14)${lk.real ? '*(1.-mk.g)' : ''}; base=mix(base,vec3(.155,.140,.118)*rk*(.7+.5*n1),st*step(vX.x,60.));
+      float st=${(lk.photo ?? 0) > .5 ? 'smoothstep(.74,.40,vWN.y+(n1-.5)*.34+(n2-.5)*.2)*smoothstep(58.,30.,vX.x)*.4' : 'smoothstep(.80,.62,vWN.y+(n2-.5)*.14)*step(vX.x,60.)'}${lk.real ? '*(1.-mk.g)' : ''}; base=mix(base,vec3(.155,.140,.118)*rk*(.7+.5*n1),st);
       base=mix(base,vec3(.012,.020,.022),gWater); diffuseColor.rgb=base;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.96,.08,gWater);')
         .replace('#include <normal_fragment_maps>', `{ float b=dot(dt,vec3(.33)); vec3 dp=dFdx(vViewPosition),dq=dFdy(vViewPosition); vec2 dh=vec2(dFdx(b),dFdy(b))*.014*nr; vec3 R1=cross(dq,normal),R2=cross(normal,dp); float D=dot(dp,R1); vec3 G=sign(D)*(dh.x*R1+dh.y*R2); normal=normalize(abs(D)*normal-G*(1.-gWater)); }`)

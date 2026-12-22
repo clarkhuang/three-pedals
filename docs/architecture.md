@@ -10,7 +10,9 @@
 | `rail.js` | Cars that follow the racing line for the film and as rivals. Grip is scaled so the S and GT3 match their real Ring laps |
 | `track.js` | Road geometry and racing line. No Three.js, so it also runs in Node |
 | `looks.js` | What makes each road look and behave like itself: kerb and tarmac colours, grass, run-off grip |
-| `circuit.js` | Kerbs, walls, tyre stacks, bridges, boards, grandstands and palms at Laguna Seca and Sebring |
+| `circuit.js` | Kerbs, walls, tyre stacks, bridges, boards, grandstands and palms at the four American circuits |
+| `coast.js` | The sea, and the concrete arch bridges on Highway 1 |
+| `easy.js`, `guide.js` | Easy mode: the car does gas, brakes and gears while the player steers, plus brake-on-lift for manual, and the painted line on the road |
 | `road.js`, `terrain.js`, `flora.js`, `props.js`, `world.js` | Road surface and markings, ground from elevation and aerial photos, trees and grass, buildings and barriers, and the scene that holds them |
 | `carnet.js` | Loads the measured bodies (`body_*.json`, `skin_*.webp`) and builds the mesh |
 | `carskin.js` | Shader code that decides paint, glass, lens or trim at each point of the skin |

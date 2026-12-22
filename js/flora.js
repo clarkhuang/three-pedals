@@ -5,8 +5,10 @@ const CELL = 64, hash = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) ^
 const MIX = {
   ring: { gap: 5.2, clear: 6.4, 1: [['maple', .34, 17], ['oak', .52, 16], ['fir', .14, 20]], 2: [['fir', .74, 23], ['pine', .26, 22]], edge: .5 },
   drag: { gap: 5.0, clear: 2.6, 1: [['oak', .40, 18], ['maple', .36, 20], ['pine', .14, 23], ['shrub', .10, 3.2]], 2: [['pine', .6, 23], ['fir', .4, 21]], edge: .75 },
-  pike: { gap: 4.6, clear: 5.6, 1: [['oak', .62, 13.5], ['maple', .38, 13]], 2: [['oak', 1, 13]], edge: .15 },
+  bigsur: { gap: 4.8, clear: 3.4, 1: [['shrub', .93, 2.0], ['oak', .07, 5.5]], 2: [['oak', .46, 9.5], ['fir', .30, 19], ['pine', .14, 16], ['shrub', .10, 3]], edge: .3 },
   laguna: { gap: 5.6, clear: 9, 1: [['oak', .78, 8.5], ['shrub', .22, 3.4]], 2: [['oak', .62, 9.5], ['shrub', .38, 3.8]], edge: .2 },
+  vir: { gap: 5.4, clear: 9, 1: [['oak', .46, 15], ['maple', .38, 15], ['pine', .16, 19]], 2: [['oak', .40, 18], ['maple', .32, 18], ['pine', .28, 22]], edge: .4 },
+  roadamerica: { gap: 5.4, clear: 8, 1: [['maple', .50, 15], ['oak', .38, 15], ['fir', .12, 16]], 2: [['maple', .48, 18], ['oak', .36, 18], ['fir', .16, 20]], edge: .4 },
   sebring: { gap: 6.0, clear: 9, 1: [['oak', .66, 11], ['pine', .34, 15]], 2: [['oak', .5, 12], ['pine', .3, 16], ['shrub', .2, 4]], edge: .3 },
 };
 const VS = /* glsl */`
@@ -74,7 +76,7 @@ export class Grass {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.lastS = -1e9;
   }
   block(b) {
-    let c = this.cache.get(b); if (c) return c; c = []; const t = this.tr, g = this.g, w = {}, nm = t.name, n = nm === 'pike' ? 90 : t.circuit ? 84 : 40; for (const sd of [1, -1]) for (let i = 0; i < n; i++) { const r = hash(b, i, sd + 20), d = g.hw + (nm === 'ring' ? .7 : 1.15) + Math.pow(r, 1.5) * 9, s = (b + hash(b, i, sd + 30)) * this.seg; t.point(s, sd * d, w); const y = g.height(w.x, w.z); if (g.res.d < d - 1.5 || g.bareAt(w.x, w.z) > 40) continue; const h = (t.look.real ? .17 : nm === 'ring' ? (d < g.hw + 3.6 ? .20 : .42) : nm === 'pike' ? .34 : .30) * (.6 + .9 * hash(b, i, sd + 40)); c.push(w.x, y - .05, w.z, h, hash(b, i, sd + 50) * 6.28, hash(b, i, sd + 60)); }
+    let c = this.cache.get(b); if (c) return c; c = []; const t = this.tr, g = this.g, w = {}, nm = t.name, n = t.look.tuft?.[0] ?? (t.circuit ? 84 : 40); for (const sd of [1, -1]) for (let i = 0; i < n; i++) { const r = hash(b, i, sd + 20), d = g.hw + (nm === 'ring' ? .7 : 1.15) + Math.pow(r, 1.5) * 9, s = (b + hash(b, i, sd + 30)) * this.seg; t.point(s, sd * d, w); const y = g.height(w.x, w.z); if (g.res.d < d - 1.5 || t.sp?.[g.res.i] > 0 || g.bareAt(w.x, w.z) > 40) continue; const h = (t.look.real ? .17 : nm === 'ring' ? (d < g.hw + 3.6 ? .20 : .42) : t.look.tuft?.[1] ?? .30) * (.6 + .9 * hash(b, i, sd + 40)); c.push(w.x, y - .05, w.z, h, hash(b, i, sd + 50) * 6.28, hash(b, i, sd + 60)); }
     this.cache.set(b, c); if (this.cache.size > 260) this.cache.delete(this.cache.keys().next().value); return c;
   }
   update(cam, s, T, car, spd) {

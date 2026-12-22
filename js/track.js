@@ -3,7 +3,7 @@
 import { look } from './looks.js';
 export class Track {
   constructor(j) {
-    this.name = j.name; this.closed = j.closed; this.width = j.width; this.base = j.base; this.names = j.names; const lk = this.look = look(j.name); this.circuit = !!lk.circuit; this.bridges = j.bridges ?? []; this.trees = j.trees ?? []; this.walls = j.walls ?? []; this.tone = j.tone;
+    this.name = j.name; this.closed = j.closed; this.width = j.width; this.base = j.base; this.names = j.names; const lk = this.look = look(j.name); this.circuit = !!lk.circuit; this.bridges = j.bridges ?? []; this.trees = j.trees ?? []; this.walls = j.walls ?? []; this.tone = j.tone; this.spans = j.spans ?? []; this.sea = j.sea; if (lk.wall) this.wall = lk.wall;
     const n = this.n = j.x.length; this.step = j.step; this.length = this.closed ? n * j.step : (n - 1) * j.step;
     this.x = Float32Array.from(j.x, v => v / 20); this.z = Float32Array.from(j.z, v => v / 20); this.y = Float32Array.from(j.y, v => v / 50);
     // the source grid is quantised; a few light passes remove the ripple without cutting corners
@@ -42,6 +42,8 @@ export class Track {
     this.cell = 40; this.hash = new Map();
     for (let i = 0; i < n; i++) { const k = this.key(this.x[i], this.z[i]); let a = this.hash.get(k); if (!a) this.hash.set(k, a = []); a.push(i); }
     if (lk.real) this.reach();
+    // bridges. sp: 0 on land to 1 well out on the span, where the ground is left where it is. ap: metres to the nearest span, since the shoulder narrows to the parapet
+    if (this.spans.length) { this.sp = new Float32Array(n); this.ap = new Float32Array(n).fill(1e3); for (let i = 0; i < n; i++) for (const [a, b] of this.spans) { const s = i * this.step; this.sp[i] = Math.max(this.sp[i], Math.min(1, Math.min(s - a, b - s) / 12)); this.ap[i] = Math.min(this.ap[i], Math.max(0, a - s, s - b)); } }
   }
   // distance from the centreline to the mapped wall on each side, for every point of the lap. 60 where the map has none.
   reach() {
@@ -51,7 +53,7 @@ export class Track {
       for (let q = 0; q <= m; q++) { const x = ax + (bx - ax) * q / m, z = az + (bz - az) * q / m, r = this.nearest(x, z), a = Math.abs(r.d); if (a < hw + .8 || a > 60 || r.dist > a + 3) continue; const L = W[r.d > 0 ? 0 : 1]; for (let e = -1; e <= 1; e++) { const i = this.wrap(r.i + e); if (a < L[i]) L[i] = a; } }
     }
   }
-  wallAt(i, left) { return this.wl ? this.wl[left ? 0 : 1][this.wrap(i)] : this.width / 2 + (this.wall ?? 4.2); }
+  wallAt(i, left) { if (this.ap && this.ap[this.wrap(i)] < 28) return this.width / 2 + .5 + ((this.wall ?? 4.2) - .5) * this.ap[this.wrap(i)] / 28; return this.wl ? this.wl[left ? 0 : 1][this.wrap(i)] : this.width / 2 + (this.wall ?? 4.2); }
   wrap(i) { const n = this.n; return this.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)); }
   wrapS(s) { const L = this.length; return this.closed ? ((s % L) + L) % L : Math.max(0, Math.min(L, s)); }
   key(x, z) { return Math.floor(x / this.cell) * 73856093 ^ Math.floor(z / this.cell) * 19349663; }

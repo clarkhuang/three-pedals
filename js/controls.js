@@ -1,5 +1,5 @@
 // Keyboard bindings: what each key does, the presets, and the dialog that changes them. Two keys per action, by physical key (KeyboardEvent.code).
-export const ACTIONS = [['left', 'Steer left'], ['right', 'Steer right'], ['gas', 'Accelerate'], ['brake', 'Brake, reverse once stopped'], ['up', 'Shift up'], ['down', 'Shift down'], ['cam', 'Change camera'], ['cine', 'Film cameras'], ['box', 'Automatic or manual'], ['reset', 'Back on the road'], ['pause', 'Pause'], ['hud', 'Hide the display']];
+export const ACTIONS = [['left', 'Steer left'], ['right', 'Steer right'], ['gas', 'Accelerate'], ['brake', 'Brake, reverse once stopped'], ['up', 'Shift up'], ['down', 'Shift down'], ['cam', 'Change camera'], ['cine', 'Film cameras'], ['box', 'Easy or manual'], ['reset', 'Back on the road'], ['pause', 'Pause'], ['hud', 'Hide the display']];
 const REST = { cam: ['KeyC'], cine: ['KeyV'], box: ['KeyM'], reset: ['KeyR'], pause: ['KeyP'], hud: ['KeyH'] };
 export const PRESETS = {
   classic: { name: 'WASD', sub: 'E and Q shift. The arrow keys drive too.', k: { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], up: ['KeyE', 'ShiftLeft'], down: ['KeyQ'], ...REST } },
@@ -17,7 +17,7 @@ const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: 
 let layout = null; navigator.keyboard?.getLayoutMap?.().then(m => { layout = m; tell(); }).catch(() => {}); // so an AZERTY board shows its own letters
 export const keyName = c => !c ? '' : NAMES[c] ?? (/^Key/.test(c) ? layout?.get(c)?.toUpperCase() ?? c.slice(3) : c.replace(/^Digit/, '').replace(/^Numpad/, 'Num '));
 export const first = a => keyName(bind.keys[a].find(Boolean)) || 'no key';
-export function hint() { const d = ['gas', 'left', 'brake', 'right'].map(first).join(' '); return `${d} to drive. ${first('up')} shifts up, ${first('down')} shifts down. Hold ${first('brake')} when stopped to reverse. ${first('cam')} changes camera, ${first('cine')} hands it to the film crew, ${first('reset')} resets.`; }
+export function hint() { const d = ['gas', 'left', 'brake', 'right'].map(first).join(' '); return document.body.classList.contains('easy') ? `${first('left')} and ${first('right')} steer. The car does the rest. ${first('box')} for manual, ${first('cam')} changes camera, ${first('reset')} resets.` : `${d} to drive. ${first('up')} shifts up, ${first('down')} shifts down. Hold ${first('brake')} when stopped to reverse. ${first('box')} for Easy, ${first('cam')} changes camera, ${first('cine')} hands it to the film crew, ${first('reset')} resets.`; }
 const subs = []; export const onKeys = f => { subs.push(f); f(); }; const tell = () => subs.forEach(f => f());
 const commit = () => { index(); try { localStorage.setItem('3p-keys', JSON.stringify(bind)); } catch { /* private mode */ } tell(); };
 export function use(id) { bind.preset = id; bind.keys = copy(PRESETS[id].k); commit(); }
