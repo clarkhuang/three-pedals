@@ -54,7 +54,7 @@ export class Car {
     // ground under the car
     const p = this._p || (this._p = {}); const L = tr.length; let s = this.s + (Math.sin(this.yaw - (tr.h[this.i || 0] || 0)) * 0); 
     const nd = tr.nearest(this.x, this.z, this.hint); this.hint = nd.i; tr.at(nd.s, p); const gy = p.y + tr.cross(nd.s, nd.d, p.bank);
-    const hw = tr.width / 2, off = Math.abs(nd.d) > hw + 0.35; this.off = off; const mus = (off ? 0.5 : 1) * (inp.grip ?? 1);
+    const hw = tr.width / 2, off = Math.abs(nd.d) > hw + 0.35; this.off = off; const mus = (off ? (tr.paved?.(this.x, this.z) ? tr.look.grip : 0.5) : 1) * (inp.grip ?? 1);
     const rel = this.yaw - p.h, bs = (tr.cross(nd.s, nd.d + 0.8, p.bank) - tr.cross(nd.s, nd.d - 0.8, p.bank)) / 1.6; // slope to the left
     const gf = p.g * Math.cos(rel) + bs * Math.sin(rel), gl = -p.g * Math.sin(rel) + bs * Math.cos(rel); this.pitchG = gf; this.bankG = gl;
     // heave: the surface can fall away over crests (Flugplatz, Pflanzgarten)
@@ -111,7 +111,7 @@ export class Car {
     if (this.u < -6) this.u = -6; const kf = 1 - Math.exp(-h * 18); this.ax += (Fx / m - this.ax) * kf; this.ay += (Fy / m - this.ay) * kf;
     this.yaw += this.r * h; const S = Math.sin(this.yaw), C = Math.cos(this.yaw); this.x += (S * this.u + C * this.v) * h; this.z += (C * this.u - S * this.v) * h;
     // barrier
-    const wall = hw + (tr.wall ?? 4.2); if (Math.abs(nd.d) > wall - 0.95) {
+    const wall = tr.wallAt(nd.i, nd.d > 0); if (Math.abs(nd.d) > wall - 0.95) {
       const sg = Math.sign(nd.d), nx = -Math.cos(p.h) * sg, nz = Math.sin(p.h) * sg, ov = Math.abs(nd.d) - (wall - 0.95); this.x += nx * ov; this.z += nz * ov;
       let wx = S * this.u + C * this.v, wz = C * this.u - S * this.v; const vn = wx * nx + wz * nz; if (vn < 0) { this.hit = Math.max(this.hit, -vn); wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; const f = 1 - Math.min(0.25, -vn * 0.02); wx *= f; wz *= f; this.u = S * wx + C * wz; this.v = C * wx - S * wz; this.r *= 0.5; let e = this.yaw - p.h; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < 1.2) this.yaw -= e * 0.15; }
     }

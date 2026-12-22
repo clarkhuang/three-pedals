@@ -71,6 +71,30 @@
    0.81
   ]
  },
+ "clear": {
+  "source": "kloofendal_43d_clear_puresky",
+  "sunDirection": [
+   0.591,
+   0.6811,
+   0.4322
+  ],
+  "sunElevationDeg": 42.9,
+  "sunColor": [
+   1.0,
+   0.9597,
+   0.893
+  ],
+  "horizonColor": [
+   0.6232,
+   0.7155,
+   0.8471
+  ],
+  "zenithColor": [
+   0.1317,
+   0.1922,
+   0.3182
+  ]
+ },
  "_encoding": {
   "sky": "linear = (stored^2.4)*4",
   "env": "256x256 RGBE: top half mantissa, bottom half exponent; value=m/255*2^(e-128); 256x128 lat-long",

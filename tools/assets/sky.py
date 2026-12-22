@@ -1,0 +1,8 @@
+# sky.py file.hdr id source : a Poly Haven sky -> assets/sky_<id>.jpg, assets/env_<id>.png and its entry in assets/skies.json (encoding notes are in that file)
+import sys,json,math,os;os.environ['OPENCV_IO_ENABLE_OPENEXR']='0';import numpy as np,cv2
+f,id,src=sys.argv[1:4];A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../assets/');I=cv2.imread(f,cv2.IMREAD_ANYDEPTH|cv2.IMREAD_COLOR)[...,::-1].astype(np.float64);h,w=I.shape[:2]
+v,u=np.mgrid[:h,:w];el=(.5-(v+.5)/h)*math.pi;az=((u+.5)/w-.5)*2*math.pi;D=np.stack([np.cos(el)*np.cos(az),np.sin(el),np.cos(el)*np.sin(az)],-1);L=I.mean(-1)*np.cos(el);m=L>L.max()*.3;s=(D*(L*m)[...,None]).sum((0,1));s/=np.linalg.norm(s)
+c=(I*(L*m)[...,None]).sum((0,1));c/=c.max();mean=lambda a,b:[round(float(x),4) for x in I[(el>math.radians(a))&(el<math.radians(b))&((D@s)<.9)].mean(0)]
+cv2.imwrite(A+f'sky_{id}.jpg',np.round(np.clip(I/4,0,1)**(1/2.4)*255).astype(np.uint8)[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,90])
+J=np.where(((D@s)>math.cos(math.radians(4)))[...,None],np.minimum(I,4),I);E=cv2.resize(J,(256,128),interpolation=cv2.INTER_AREA);e=np.ceil(np.log2(np.maximum(E.max(-1),1e-6)));M=np.clip(np.round(E/2**e[...,None]*255),0,255);out=np.vstack([M,np.repeat((e+128)[...,None],3,-1)]).astype(np.uint8);cv2.imwrite(A+f'env_{id}.png',out[...,::-1])
+j=json.load(open(A+'skies.json'));n=j.pop('_encoding');j[id]={'source':src,'sunDirection':[round(float(x),4) for x in s],'sunElevationDeg':round(math.degrees(math.asin(s[1])),1),'sunColor':[round(float(x),4) for x in c],'horizonColor':mean(1,8),'zenithColor':mean(60,90)};j['_encoding']=n;json.dump(j,open(A+'skies.json','w'),indent=1);print(j[id],os.path.getsize(A+f'sky_{id}.jpg')//1024,'KB')

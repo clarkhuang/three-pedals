@@ -1,5 +1,6 @@
 // Tarmac, markings, kerbs, verges, Armco, plank fences and dry-stone walls, all swept along the real centreline.
 import * as THREE from 'three';
+import { photoGLSL, photoUniforms, CIRCUIT_GROUND } from './terrain.js'; import { circuitEdge } from './circuit.js';
 const ROWS = 90;
 function sweep(rows, cols, at, ext, mat, o = {}) { // at(r,c,out) -> x,y,z ; ext(r,c) -> [..]
   const n = rows * cols, pos = new Float32Array(n * 3), k = o.size ?? 3, e = new Float32Array(n * k), p = { x: 0, y: 0, z: 0 }, q = [0, 0, 0, 0];
@@ -12,23 +13,24 @@ function sweep(rows, cols, at, ext, mat, o = {}) { // at(r,c,out) -> x,y,z ; ext
   return G;
 }
 const NOISE = 'float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}';
+const v3 = a => `vec3(${a.map(v => v.toFixed(4)).join(',')})`;
 export function roadMaterial(tr, tex) {
-  const ring = tr.name === 'ring', m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), hw = tr.width / 2;
+  const ring = tr.circuit, lk = tr.look, real = lk.real, m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), hw = tr.width / 2;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tA: { value: tex.asphalt }, tN: { value: tex.asphaltN }, tP: { value: tex.paint } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aE; varying vec3 vE; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vW=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tA,tN,tP; varying vec3 vE; varying vec3 vW; float gW; ${NOISE}
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aE; varying vec4 vE; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vW=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tA,tN,tP; varying vec4 vE; varying vec3 vW; float gW; ${NOISE}
       float ln(float d,float c,float w){ float a=fwidth(d); return 1.-smoothstep(w-a,w+a,abs(d-c)); }`)
       .replace('#include <map_fragment>', `
       float S=vE.x,D=vE.y; vec2 uv=vec2(D,S); vec3 a=texture2D(tA,uv*${ring ? '.42' : '.36'}).rgb, a2=texture2D(tA,uv*.09+.3).rgb, am=textureLod(tA,vec2(.5),9.).rgb; float big=ns(uv*vec2(.35,.035)), mid=ns(uv*vec2(1.2,.21)+7.);
-      vec3 col=mix(a,a2,.35)/am*${ring ? 'vec3(.076,.075,.074)' : tr.name === 'pike' ? 'vec3(.098,.094,.088)' : 'vec3(.072,.071,.070)'}*(.80+.40*big); 
+      vec3 col=mix(a,a2,.35)/am*${real ? `mix(${v3([1.02, 1, .97].map(v => v * lk.tone[0]))},${v3([1.06, 1, .88].map(v => v * lk.tone[1]))},smoothstep(.38,.86,vE.w))` : ring ? 'vec3(.076,.075,.074)' : tr.name === 'pike' ? 'vec3(.098,.094,.088)' : 'vec3(.072,.071,.070)'}*(.80+.40*big); 
       // resurfaced patches: whole stretches change tone, as they do on the real roads
-      float pt=hs(vec2(floor(S/${ring ? '310' : '190'}.),3.)); col*=.80+.42*pt; ${ring ? '' : 'float pp=step(.93,hs(vec2(floor(S/7.),floor(D/1.7))))*step(.5,mid); col*=1.-.28*pp;'}
+      float pt=hs(vec2(floor(S/${ring ? '310' : '190'}.),3.)); ${real ? 'col*=.95+.10*pt;' : 'col*=.80+.42*pt;'} ${lk.slabs ? 'float cc=smoothstep(.62,.74,vE.w); { vec2 q=vec2(D/3.6+.5,S/5.2), f=abs(fract(q)-.5), w=fwidth(q)*1.2; float g=max(smoothstep(.5-w.x-.006,.5,f.x),smoothstep(.5-w.y-.005,.5,f.y)); float sl=hs(floor(q)); col=mix(col,' + v3([1.06, 1, .88].map(v => v * lk.tone[1])) + '*(.86+.28*big),cc*.62); col*=mix(1.,.86+.22*sl,cc); col=mix(col,col*.50,g*cc*step(.12,ns(uv*.6))); }' : ''} ${ring ? '' : 'float pp=step(.93,hs(vec2(floor(S/7.),floor(D/1.7))))*step(.5,mid); col*=1.-.28*pp;'}
       float wheel=exp(-pow((abs(abs(D-vE.z*${ring ? '1.' : '0.'})-${ring ? '.78' : hw / 2 + 0})-${ring ? '0.' : '.75'})/${ring ? '.42' : '.33'},2.)); col*=1.-${ring ? '.34' : '.13'}*wheel*(.6+.6*mid);
       float ck=smoothstep(.985,1.,ns(uv*vec2(1.3,.6)+ns(uv*3.)*1.5)); col*=1.-.35*ck; float jn=ln(D,0.,.012)*.35*step(.4,big); col*=1.-jn;
       float ed=${hw.toFixed(2)}-abs(D); float wear=smoothstep(.12,.55,ns(uv*vec2(9.,2.2))+.25*mid+.1); vec3 W=vec3(.56,.56,.53),Y=vec3(.50,.30,.030); gW=0.;
-      ${ring ? 'float e1=ln(ed,.22,.065); col=mix(col,W,e1*wear*.9); gW=e1; { vec2 g=vec2((D+4.5)/9.,fract(S/64.)); float cel=floor(S/64.); float on=step(.60,hs(vec2(cel,9.))); vec4 pq=texture2D(tP,vec2(1.-g.x,g.y)); col=mix(col,W*.92,pq.r*on*wear*.72); }' : 'float e1=ln(ed,.24,.055); col=mix(col,W,e1*wear*.88); float c1=max(ln(D,.095,.052),ln(D,-.095,.052)); col=mix(col,Y,c1*wear*.93); gW=max(e1,c1);'}
-      float dirt=smoothstep(.30,.0,ed+ns(uv*vec2(2.,.7))*.28-.1); col=mix(col,vec3(.085,.074,.052),dirt*.75); diffuseColor.rgb=col;`)
+      ${real ? `float e1=ln(ed,.16,.075); col=mix(col,vec3(.62),e1*(.35+.65*wear)*.95); gW=e1; { float ch=step(.5,fract(D/1.2))+step(.5,fract((S-160.)/1.2)); float on=smoothstep(.62,.58,abs(S-160.)); col=mix(col,mix(vec3(.60),vec3(.02),step(.5,abs(ch-1.))),on*.9); float gr=smoothstep(.07,.05,abs(mod(S-100.,8.)-4.))*step(60.,S)*step(S,156.)*step(1.2,abs(D))*step(abs(D),${(hw - 1.4).toFixed(1)}); col=mix(col,vec3(.58),gr*wear*.85); }` : ring ? 'float e1=ln(ed,.22,.065); col=mix(col,W,e1*wear*.9); gW=e1; { vec2 g=vec2((D+4.5)/9.,fract(S/64.)); float cel=floor(S/64.); float on=step(.60,hs(vec2(cel,9.))); vec4 pq=texture2D(tP,vec2(1.-g.x,g.y)); col=mix(col,W*.92,pq.r*on*wear*.72); }' : 'float e1=ln(ed,.24,.055); col=mix(col,W,e1*wear*.88); float c1=max(ln(D,.095,.052),ln(D,-.095,.052)); col=mix(col,Y,c1*wear*.93); gW=max(e1,c1);'}
+      float dirt=smoothstep(.30,.0,ed+ns(uv*vec2(2.,.7))*.28-.1); col=mix(col,${real ? 'col*vec3(1.25,1.1,.85)' : 'vec3(.085,.074,.052)'},dirt*.75); diffuseColor.rgb=col;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(${ring ? '.80-.16*wheel-.12*gW' : '.95-.05*wheel-.04*gW'}+.12*(a.g-.3),.45,1.);`)
       .replace('#include <normal_fragment_maps>', `{ vec3 tn=texture2D(tN,uv*${ring ? '.42' : '.36'}).xyz*2.-1.; float fd=1.-smoothstep(8.,45.,length(vViewPosition)); vec3 T=normalize(dFdx(vViewPosition)*dFdy(vE.y)-dFdy(vViewPosition)*dFdx(vE.y)); vec3 B=cross(normal,T); normal=normalize(normal+(T*tn.y+B*tn.x)*.55*fd); }`);
   }; m.customProgramCacheKey = () => 'road' + tr.name; return m;
@@ -39,9 +41,9 @@ function paintTex() { // fans' chalk and paint, as on the real lap
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 export function buildRoad(tr, ground, tex, line) {
-  tex.paint ??= paintTex(); const G = new THREE.Group(), hw = tr.width / 2, st = 2, rows = Math.floor(tr.length / st) + 1, L = tr.length, p = {}, ring = tr.name === 'ring', S = r => tr.closed && r === rows - 1 ? L - 1e-3 : Math.min(L - .01, r * st);
+  tex.paint ??= paintTex(); const G = new THREE.Group(), hw = tr.width / 2, st = 2, rows = Math.floor(tr.length / st) + 1, L = tr.length, p = {}, ring = tr.name === 'ring', T = s => tr.tone ? (f => { const n = tr.tone.length, i = Math.floor(f), a = tr.tone[i % n], b = tr.tone[(i + 1) % n]; return (a + (b - a) * (f - i)) / 255; })(s / L * tr.tone.length) : 0, S = r => tr.closed && r === rows - 1 ? L - 1e-3 : Math.min(L - .01, r * st);
   const lat = [-1, -.8, -.62, -.4, -.18, 0, .18, .4, .62, .8, 1], ld = s => line ? line[tr.wrap(Math.round(s / tr.step))] : 0;
-  G.add(sweep(rows, lat.length, (r, c, o) => tr.point(S(r), lat[c] * hw, o), (r, c, q) => { q[0] = S(r); q[1] = lat[c] * hw; q[2] = ld(S(r)); }, roadMaterial(tr, tex), { closed: tr.closed }));
+  G.add(sweep(rows, lat.length, (r, c, o) => tr.point(S(r), lat[c] * hw, o), (r, c, q) => { q[0] = S(r); q[1] = lat[c] * hw; q[2] = ld(S(r)); q[3] = T(S(r)); }, roadMaterial(tr, tex), { closed: tr.closed, size: 4 }));
   // verges
   const off = [0, .28, .8, 1.6, 2.8, 4.6, 7, 10, 13.5], vm = vergeMaterial(tr, tex, ground);
   for (const sd of [1, -1]) G.add(sweep(rows, off.length, (r, c, o) => { const s = S(r); tr.point(s, sd * (hw + off[c] - (c ? 0 : .04)), o); if (c < 1) { o.y -= .015; return; } const y0 = o.y; const pr = ground.probe(o.x, o.z), i0 = Math.round(s / tr.step); let di = Math.abs(pr.i - i0); if (tr.closed) di = Math.min(di, tr.n - di); const y = ground.height(o.x, o.z); const e = Math.min(1, off[c] / 1.6); o.y = (y0 - .03) * (1 - e) + y * e - (c === off.length - 1 ? .5 : 0) - (di > 9 || pr.d < hw + off[c] * .55 ? 1.2 : 0); }, (r, c, q) => { q[0] = S(r); q[1] = off[c]; q[2] = 0; }, vm, { flip: sd < 0, closed: tr.closed }));
@@ -50,7 +52,8 @@ export function buildRoad(tr, ground, tex, line) {
     G.add(sweep(n, prof.length, (r, c, w) => { tr.point(Math.min(L - .01, r * rs), sd * (d0 + prof[c][0]), w); w.y = gy[r] + prof[c][1]; }, (r, c, e) => { e[0] = r * rs; e[1] = prof[c][1]; e[2] = c; }, mat, { flip: sd < 0, cast: true, skip: r => !ok[r] || !ok[r + 1] })); return { ok, gy, rs, n, d0, sd }; };
   const inst = (B, geo, mat, every, dy, dd = .12) => { const M = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), w = {}; for (let s = 0; s < L - 1; s += every) { const r = Math.floor(s / B.rs); if (!B.ok[r] || !B.ok[Math.min(B.n - 1, r + 1)]) continue; const f = s / B.rs - r; tr.point(s, B.sd * (B.d0 + dd), w); w.y = B.gy[r] * (1 - f) + B.gy[Math.min(B.n - 1, r + 1)] * f + dy; M.push([w.x, w.y, w.z, w.h]); } for (let k = 0; k < M.length; k += 260) { const pt = M.slice(k, k + 260), im = new THREE.InstancedMesh(geo, mat, pt.length); pt.forEach((v, i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(v[0], v[1], v[2]), q.setFromEuler(e.set(0, v[3], 0)), new THREE.Vector3(1, 1, 1)))); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); } };
   const steel = new THREE.MeshStandardMaterial({ color: 0x8d9296, metalness: .55, roughness: .5, side: THREE.DoubleSide }), postM = new THREE.MeshStandardMaterial({ color: 0x74787a, metalness: .5, roughness: .6 }), beam = (y) => [[.02, y - .155], [-.035, y - .11], [-.035, y - .07], [.02, y - .03], [.02, y + .03], [-.035, y + .07], [-.035, y + .11], [.02, y + .155]];
-  if (ring) {
+  if (tr.look.real) { tr.wall = 4.2; circuitEdge({ tr, ground, G, sweep, rows, S, K, hw, NOISE, fenceMat }); }
+  else if (ring) {
     tr.wall = 4.2; for (const sd of [1, -1]) { for (const y of [.42, .80]) { const B = barrier(sd, hw + 4.1, beam(y), steel, () => true); if (y < .5) { inst(B, new THREE.BoxGeometry(.06, 1.15, .11), postM, 4, .5); B.fence = 1; } }
       const fence = barrier(sd, hw + 5.0, [[0, .2], [0, 3.3]], fenceMat(), (s) => { const i = Math.floor(s / 380); return (i * 7 + (sd > 0 ? 3 : 0)) % 5 < 2; }); inst(fence, new THREE.CylinderGeometry(.035, .035, 3.4, 6), postM, 4, 1.7, 0); }
     // kerbs at apexes and exits
@@ -66,12 +69,12 @@ export function buildRoad(tr, ground, tex, line) {
   }
   return G;
 }
-function vergeMaterial(tr, tex) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .96 }), nm = tr.name; m.onBeforeCompile = s => {
+function vergeMaterial(tr, tex, ground) {
+  const m = new THREE.MeshStandardMaterial({ roughness: .96 }), nm = tr.name, lk = tr.look, real = lk.real, o = ground.o; m.onBeforeCompile = s => { if (real) photoUniforms(s, o, tex);
     Object.assign(s.uniforms, { tG: { value: tex.grass }, tF: { value: tex.forest }, tV: { value: tex.gravel } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aE; varying vec3 vE; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vW=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tG,tF,tV; varying vec3 vE; varying vec3 vW; ${NOISE} vec3 det(sampler2D t,vec2 u){ vec3 a=texture2D(t,u).rgb, b=texture2D(t,u*.23+.37).rgb, m=textureLod(t,vec2(.5),9.).rgb; return mix(a,b,.42)/max(m,vec3(.01)); }`)
-      .replace('#include <map_fragment>', `float n1=ns(vW.xz*.11),n2=ns(vW.xz*.9); vec3 gr=det(tG,vW.xz*.42),gv=det(tV,vW.xz*.55),fo=det(tF,vW.xz*.3); vec3 grass=${nm === 'ring' ? 'vec3(.085,.125,.032)' : nm === 'pike' ? 'vec3(.105,.150,.034)' : 'vec3(.070,.098,.028)'}*(.72+.55*n1+.2*n2); vec3 fl=vec3(.070,.058,.032)*(.7+.6*n1);
-      float gvw=1.-smoothstep(${nm === 'ring' ? '.05,.55' : '.35,1.25'},vE.y+(n2-.5)*.7); vec3 c=grass*gr; ${nm === 'drag' ? 'c=mix(c,fl*fo,smoothstep(1.8,5.5,vE.y+n1*2.));' : ''} c=mix(c,vec3(.135,.122,.100)*gv*(.75+.4*n2),gvw); diffuseColor.rgb=c;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tG,tF,tV; varying vec3 vE; varying vec3 vW; ${NOISE} vec3 det(sampler2D t,vec2 u){ vec3 a=texture2D(t,u).rgb, b=texture2D(t,u*.23+.37).rgb, m=textureLod(t,vec2(.5),9.).rgb; return mix(a,b,.42)/max(m,vec3(.01)); } ${real ? photoGLSL(o) + CIRCUIT_GROUND : ''}`)
+      .replace('#include <map_fragment>', `float n1=ns(vW.xz*.11),n2=ns(vW.xz*.9); vec3 gr=det(tG,vW.xz*.42),gv=det(tV,vW.xz*.55),fo=det(tF,vW.xz*.3); vec3 grass=${v3(lk.grass)}*(.72+.55*n1+.2*n2); vec3 fl=vec3(.070,.058,.032)*(.7+.6*n1);
+      float gvw=1.-smoothstep(${nm === 'ring' ? '.05,.55' : '.35,1.25'},vE.y+(n2-.5)*.7); vec3 c=grass*gr; ${nm === 'drag' ? 'c=mix(c,fl*fo,smoothstep(1.8,5.5,vE.y+n1*2.));' : ''} c=mix(c,vec3(.135,.122,.100)*gv*(.75+.4*n2),gvw); ${real ? `{ vec2 mu=(vW.xz-uO.xy)/uMk; float ba=texture2D(tM,vec2(mu.x,1.-mu.y)).g, gb; c=circuit(ortho(vW.xz)*${v3(lk.oc)},ba,vW.xz,1.,gb); c*=mix(1.,.80,(1.-smoothstep(.0,.5,vE.y))); gvw=ba; }` : ''} diffuseColor.rgb=c;`)
       .replace('#include <normal_fragment_maps>', `{ float b=dot(mix(gr,gv,gvw),vec3(.33)); vec3 dp=dFdx(vViewPosition),dq=dFdy(vViewPosition); vec2 dh=vec2(dFdx(b),dFdy(b))*.008*(1.-smoothstep(12.,50.,length(vViewPosition))); vec3 R1=cross(dq,normal),R2=cross(normal,dp); float D=dot(dp,R1); vec3 G=sign(D)*(dh.x*R1+dh.y*R2); normal=normalize(abs(D)*normal-G); }`)
       .replace('#include <aomap_fragment>', `${nm === 'drag' ? 'reflectedLight.indirectDiffuse*=.72;' : ''}reflectedLight.indirectSpecular*=.3;`);
   }; m.customProgramCacheKey = () => 'verge' + nm; return m;

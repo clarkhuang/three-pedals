@@ -1,13 +1,14 @@
 // Road geometry from OpenStreetMap centrelines + public elevation tiles. No three.js here,
 // so the same code runs headless in tools/validate.mjs.
+import { look } from './looks.js';
 export class Track {
   constructor(j) {
-    this.name = j.name; this.closed = j.closed; this.width = j.width; this.base = j.base; this.names = j.names;
+    this.name = j.name; this.closed = j.closed; this.width = j.width; this.base = j.base; this.names = j.names; const lk = this.look = look(j.name); this.circuit = !!lk.circuit; this.bridges = j.bridges ?? []; this.trees = j.trees ?? []; this.walls = j.walls ?? []; this.tone = j.tone;
     const n = this.n = j.x.length; this.step = j.step; this.length = this.closed ? n * j.step : (n - 1) * j.step;
     this.x = Float32Array.from(j.x, v => v / 20); this.z = Float32Array.from(j.z, v => v / 20); this.y = Float32Array.from(j.y, v => v / 50);
     // the source grid is quantised; a few light passes remove the ripple without cutting corners
     const smooth = (a, passes, w) => { for (let q = 0; q < passes; q++) { const b = a.slice(); for (let i = (this.closed ? 0 : 2); i < n - (this.closed ? 0 : 2); i++) a[i] = b[i] + w * (-b[this.wrap(i - 2)] + 4 * b[this.wrap(i - 1)] - 6 * b[i] + 4 * b[this.wrap(i + 1)] - b[this.wrap(i + 2)]) / 16; } };
-    if (this.closed) { // the elevation tiles leave a small step where the lap joins: spread it over the last 1.2 km
+    if (this.closed && !lk.real) { // the elevation tiles leave a small step where the lap joins: spread it over the last 1.2 km
       const gap = this.y[0] - this.y[n - 1] + (this.y[0] - this.y[1]) * 0.5, w = Math.min(n - 1, 300); for (let q = 0; q <= w; q++) { const e = q / w; this.y[n - 1 - w + q] += gap * e * e * (3 - 2 * e); }
     }
     smooth(this.x, 10, 0.9); smooth(this.z, 10, 0.9); smooth(this.y, 40, 0.9);
@@ -26,8 +27,8 @@ export class Track {
       raw[i] = dh / (2 * this.step); this.kv[i] = (this.g[b] - this.g[a]) / (2 * this.step);
     }
     for (let i = 0; i < n; i++) { let s = 0; for (let k = -2; k <= 2; k++) s += raw[this.wrap(i + k)]; this.k[i] = s / 5; }
-    // superelevation: public roads up to ~7 %, the Ring less, the Karussell bowl much more
-    const kb = this.name === 'ring' ? 1.6 : 3.2, mx = this.name === 'ring' ? 0.045 : 0.07;
+    // superelevation: public roads up to ~7 %, the circuits less, the Karussell bowl much more
+    const [kb, mx] = lk.bank ?? [3.2, 0.07];
     for (let i = 0; i < n; i++) { let s = 0; for (let k = -4; k <= 4; k++) s += raw[this.wrap(i + k)]; this.bank[i] = Math.max(-mx, Math.min(mx, s / 9 * kb)); }
     this.bowls = [];
     if (this.name === 'ring') for (const [nm, deg] of [['Karussell', 0.34], ['Mini-Karussell', 0.20]]) {
@@ -40,7 +41,17 @@ export class Track {
     // spatial hash of centreline points
     this.cell = 40; this.hash = new Map();
     for (let i = 0; i < n; i++) { const k = this.key(this.x[i], this.z[i]); let a = this.hash.get(k); if (!a) this.hash.set(k, a = []); a.push(i); }
+    if (lk.real) this.reach();
   }
+  // distance from the centreline to the mapped wall on each side, for every point of the lap. 60 where the map has none.
+  reach() {
+    const n = this.n, W = this.wl = [new Float32Array(n).fill(60), new Float32Array(n).fill(60)], hw = this.width / 2; // [left, right]
+    for (const w of this.walls) for (let k = 1; k + 3 < w.length; k += 2) {
+      const ax = w[k], az = w[k + 1], bx = w[k + 2], bz = w[k + 3], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
+      for (let q = 0; q <= m; q++) { const x = ax + (bx - ax) * q / m, z = az + (bz - az) * q / m, r = this.nearest(x, z), a = Math.abs(r.d); if (a < hw + .8 || a > 60 || r.dist > a + 3) continue; const L = W[r.d > 0 ? 0 : 1]; for (let e = -1; e <= 1; e++) { const i = this.wrap(r.i + e); if (a < L[i]) L[i] = a; } }
+    }
+  }
+  wallAt(i, left) { return this.wl ? this.wl[left ? 0 : 1][this.wrap(i)] : this.width / 2 + (this.wall ?? 4.2); }
   wrap(i) { const n = this.n; return this.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)); }
   wrapS(s) { const L = this.length; return this.closed ? ((s % L) + L) % L : Math.max(0, Math.min(L, s)); }
   key(x, z) { return Math.floor(x / this.cell) * 73856093 ^ Math.floor(z / this.cell) * 19349663; }

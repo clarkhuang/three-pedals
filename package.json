@@ -1,14 +1,14 @@
 {
   "name": "three-pedals",
   "productName": "Three Pedals",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "A 3D driving game and film that compares three six-speed 911s",
   "type": "module",
   "scripts": {
     "serve": "node dev/serve.mjs",
     "check": "node dev/check.mjs",
-    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/snd.mjs",
+    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/snd.mjs && node dev/keys.mjs && node dev/fulllap.mjs laguna t && node dev/fulllap.mjs sebring g",
     "laps": "node tools/sim/lap.mjs",
     "validate": "node tools/sim/validate.mjs",
     "mac": "bash mac/build.sh"

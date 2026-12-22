@@ -6,6 +6,7 @@
 | Car pictures: `reference/`, `assets/photos`, `cabin_*`, `wheel_*`, `side_*`, `skin_*` | Porsche configurator renders | Porsche; personal use |
 | Road centrelines, buildings | OpenStreetMap | ODbL, credit required |
 | Heights | Mapzen / AWS Terrain Tiles | Open, credit |
+| Heights and walls, Laguna Seca and Sebring | USGS 3DEP lidar; walls, fences, bridges from OpenStreetMap | Public domain; ODbL |
 | Aerial photos, US | USGS National Map | Public domain |
 | Aerial photos, Germany | GeoBasis-DE / LVermGeoRP | dl-de/by-2-0, credit required |
 | Skies, trees, surfaces | Poly Haven, listed in `assets/credits.json` | CC0 |

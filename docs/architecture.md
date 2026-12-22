@@ -9,17 +9,20 @@
 | `physics.js` | `Car` (four-wheel model: tyres, load transfer, turbo lag, clutch, six gears) and `Driver` (AI) |
 | `rail.js` | Cars that follow the racing line for the film and as rivals. Grip is scaled so the S and GT3 match their real Ring laps |
 | `track.js` | Road geometry and racing line. No Three.js, so it also runs in Node |
+| `looks.js` | What makes each road look and behave like itself: kerb and tarmac colours, grass, run-off grip |
+| `circuit.js` | Kerbs, walls, tyre stacks, bridges, boards, grandstands and palms at Laguna Seca and Sebring |
 | `road.js`, `terrain.js`, `flora.js`, `props.js`, `world.js` | Road surface and markings, ground from elevation and aerial photos, trees and grass, buildings and barriers, and the scene that holds them |
 | `carnet.js` | Loads the measured bodies (`body_*.json`, `skin_*.webp`) and builds the mesh |
 | `carskin.js` | Shader code that decides paint, glass, lens or trim at each point of the skin |
 | `carbody.js` | Assembles a car: skin, glass, interior shapes, wheels, paint colours, live reflections |
 | `carparts.js` | Mirrors, arch liners, lip, sills, tailpipes, GT3 wing |
-| `wheels.js` | The three wheel designs, tyres, brakes |
+| `wheelcast.js`, `wheels.js` | Wheel faces and calipers as solid castings, then tyres, discs, centre locks and the assembly |
 | `cabin.js` | Driver's view: Porsche's dashboard picture with live gauges, wheel and mirror |
 | `cameras.js`, `film.js` | Shot types, and the shot list for the film |
 | `post.js` | HDR, haze, motion blur, depth of field, bloom, exposure, colour grade |
 | `audio.js`, `engine-worklet.js` | Sound mix, and the synthesised flat-six |
 | `roi.js`, `evidence.js` | Value model, and every quote, video, lap and source |
+| `controls.js` | Key bindings, presets and the Controls window |
 | `ui.js`, `hud.js`, `input.js`, `photos.js`, `podium.js` | Menus, gauges, controls, photo viewer, podium scene |
 
 `assets/geo/*.json` holds each road's centreline and terrain heights. `ortho_*` are aerial tiles, `mask_*` say what grows where.

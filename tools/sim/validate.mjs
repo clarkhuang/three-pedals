@@ -12,8 +12,9 @@ for (const id of ORDER) {
   const vt = c.mph; c.place(10, 0, 26.82); const zb = c.z; t = 0; while (c.u > 0.3 && t < 9) { c.step(1 / 120, { throttle: 0, brake: 1, steer: 0, raw: true }); t += 1 / 120; }
   console.log(`${CARS[id].name}: 0-60 ${s60?.toFixed(2)} (${CARS[id].sixty})  1/4 ${q?.toFixed(2)}@${vq?.toFixed(0)} (${CARS[id].quarter})  top ${vt.toFixed(0)} (${CARS[id].top})  60-0 ${((c.z - zb) * 3.281).toFixed(0)}ft  shifts ${tr.join(' ')}`);
 }
+const road = process.argv[4] ? load(process.argv[4]) : ring; // node validate.mjs tsg .95 laguna
 if (!process.argv.includes('--nolap')) for (const id of (process.argv[2] || 'tsg').split('')) {
-  const l = raceLine(ring, CARS[id], { torqueAt, grip: +(process.argv[3] || 0.95), brake: 0.92, margin: 1.35 }), c = new Car(CARS[id], ring), d = new Driver(c, l, { pace: 1 }); c.place(0, l.d[0], l.v[0] * 0.95); let t = 0, off = 0, hits = 0, air = 0, whr = {}, ph = 0, vm = 0;
-  while (c.dist < ring.length && t < 640) { c.step(1 / 120, d.drive(1 / 120)); t += 1 / 120; vm = Math.max(vm, c.mph); if (c.off) { off += 1 / 120; whr[ring.sectionAt(c.s) + '@' + Math.round(c.s / 50) * 50] = 1; } if (c.hit > 1 && ph <= 1) hits++; ph = c.hit; air = Math.max(air, c.air); }
+  const l = raceLine(road, CARS[id], { torqueAt, grip: +(process.argv[3] || 0.95), brake: 0.92, margin: 1.35 }), c = new Car(CARS[id], road), d = new Driver(c, l, { pace: 1 }); c.place(0, l.d[0], l.v[0] * 0.95); let t = 0, off = 0, hits = 0, air = 0, whr = {}, ph = 0, vm = 0;
+  while (c.dist < road.length && t < 640) { c.step(1 / 120, d.drive(1 / 120)); t += 1 / 120; vm = Math.max(vm, c.mph); if (c.off) { off += 1 / 120; whr[road.sectionAt(c.s) + '@' + Math.round(c.s / 50) * 50] = 1; } if (c.hit > 1 && ph <= 1) hits++; ph = c.hit; air = Math.max(air, c.air); }
   console.log(`${CARS[id].name}: QSS ${f(l.time)} physics ${f(t)} vmax ${vm | 0} off ${off.toFixed(1)}s hits ${hits} air ${air.toFixed(2)}s`, Object.keys(whr).slice(0, 8).join(' '));
 }

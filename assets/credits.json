@@ -37,6 +37,16 @@
    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
   },
   {
+   "id": "kloofendal_43d_clear_puresky",
+   "type": "hdri",
+   "name": "Kloofendal 43d Clear (Pure Sky)",
+   "authors": [
+    "Greg Zaal"
+   ],
+   "license": "CC0",
+   "url": "https://polyhaven.com/a/kloofendal_43d_clear_puresky"
+  },
+  {
    "id": "clean_asphalt",
    "type": "texture",
    "name": "Clean Asphalt",

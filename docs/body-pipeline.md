@@ -19,6 +19,8 @@ Files are `reference/studio/<car>_<paint>_<view>.jpg`. `van` is the car's own bu
 | 6. Sort paint, glass, lamps and trim; write game files | `python3 export.py t` | `assets/body_t.json`, `assets/skin_t_{a,m,r}.webp` |
 | 7. Look | `bash compare.sh t A fl rl` | `compare_tA.jpg` |
 
+Step 6 also runs `gloss.py`, which makes the smooth directions that paint and glass reflect with. To redo only those: `python3 gloss.py t`.
+
 To change only colours or masks, run 0, 2, 5, 6. To keep a new fit in the repo, run `python3 pack.py`.
 
 Needs `torch numpy scipy opencv-python-headless scikit-image numba trimesh embreex`.
@@ -34,6 +36,8 @@ Outline in each view, agreement of the paint mask between views, shading under f
 - Under the paint, the colour sheet carries fine shading (128 means none). That is where creases and shut lines come from.
 
 ## Parts that are not in the surface
+Wheels: `bash wheels.sh` puts each of Porsche's wheel close-ups, flattened to straight-on, above the game's wheel. Spoke paths in `js/wheelcast.js` are radius, degrees and width from those pictures.
+
 `js/carparts.js`. Its coordinates were read from the renders with `unp.py`, which turns a pixel into metres on a chosen plane.
 
 ## Adding a car

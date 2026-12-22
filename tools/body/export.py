@@ -21,18 +21,20 @@ side=non&(np.abs(N[...,0])>.45)&(y>.86)&(z>-1.35)&(z<.62)
 lb,_=nd.label(side);sd=np.bincount(lb.ravel());sd[0]=0;side=lb==sd.argmax()
 P0,P1=np.array([-.588,1.145]),np.array([-.505,.885]);d=(P1-P0)/np.linalg.norm(P1-P0);bp=np.abs((z-P0[0])*d[1]-(y-P0[1])*d[0])
 g=np.zeros_like(M);g[side&(dist>7)&(bp>.016)]=1
-g[non&up&(z>hd(x)+.012)&(z<cw(x)+.035)&(y>.84)&(dist>9)&~side]=1
+g[non&up&(z>hd(x)+.012)&(z<cw(x)+.075)&(y>.84)&(dist>9)&~side]=1
 g[non&up&(z<rt(x)-.012)&(z>rl(x)+.012)&(y>.9)&(dist>9)&~side]=1
 L=np.zeros_like(M);lamp=non&(z>1.35)&(y>.5)&(y<.86)&(np.abs(x)>.40);tail=non&(z<-1.45)&(y>.66)&(y<.84);roof=non&(y>.84)&(z<1.2)
-L[(lamp|tail|roof|side)&(g<.5)]=.5;L[(z>cw(x)+.035)&up&(z<1.2)&(L<.9)&~side&(np.abs(x)<.72)&(z<1.0)]=0;ref=non&(z<-1.7)&(y>.33)&(y<.46);lum=A.mean(-1);B_,G_,R_=[A[...,i] for i in range(3)];red=(R_>1.7*G_+12)
+L[(lamp|tail|roof|side)&(g<.5)]=.5;L[(z>cw(x)+.075)&up&(z<1.2)&(L<.9)&~side&(np.abs(x)<.72)&(z<1.0)]=0;ref=non&(z<-1.7)&(y>.33)&(y<.46);lum=A.mean(-1);B_,G_,R_=[A[...,i] for i in range(3)];red=(R_>1.7*G_+12)
 L[ref&red]=.5;L[lamp&(lum>150)]=1;L[tail&red&(R_>60)]=1
 # colour outside the paint only: spread the nearest pure trim colour under the paint so edges never pick up blue
 core=nd.binary_erosion(non&(M<.12),iterations=3)&seen;idx=nd.distance_transform_edt(~core,return_distances=False,return_indices=True);F=A[idx[0],idx[1]];w=cv2.GaussianBlur(F.astype(np.float32),(0,0),6);far=np.clip((nd.distance_transform_edt(~core)-6)/20,0,1)[...,None].astype(np.float32);C=np.where(core[...,None],A,F*(1-far)+np.array([15,14,14],np.float32)*far)
 line=(M>.12)&~core # thin gaps keep their own dark line colour
 C[side&(g<.5)]*=.6
+if c!='g':L[non&up&(z<rl(x)+.012)&(z>-1.95)&(y>.84)&(L<.9)]=.12 # the engine grille is satin black, not glass
 # under the paint the colour sheet is free: it carries the fine shading (128 = none)
 dt=np.where(seen,b['T'],1);pm=np.clip((M-.6)/.2,0,1)[...,None];C=C*(1-pm)+(np.clip(dt,.3,1.7)*128)[...,None]*pm
-C[(z>cw(x)+.035)&(np.abs(x)<.74)&(z<1.0)&(y>.8)&non&~side]=(13,12,12);lo=np.clip((.27-y)/.03,0,1)[...,None]*(~(M>.6))[...,None];C=C*(1-lo)+np.array([15,14,14])*lo
+C[(z>cw(x)+.075)&(np.abs(x)<.74)&(z<1.0)&(y>.8)&non&~side]=(13,12,12);lo=np.clip((.27-y)/.03,0,1)[...,None]*(~(M>.6))[...,None];C=C*(1-lo)+np.array([15,14,14])*lo
+lm=C.mean(-1);dk=(y<.36)&(M<.6)&(np.abs(z)>1.55)&~red;C=np.where(dk[...,None],C*np.minimum(1,52/np.maximum(lm,1))[...,None],C) # studio floor that leaked onto the low black trim
 # steady outlines: big edges are redrawn smooth, thin gaps, badges and sensors are left as photographed
 Q=40;Mp=np.pad(M,Q,mode='symmetric')>.5;big=nd.binary_opening(nd.binary_closing(Mp,iterations=4),iterations=4)[Q:-Q,Q:-Q];gs=cv2.GaussianBlur(big.astype(np.float32),(0,0),5,borderType=cv2.BORDER_REFLECT);ed=np.clip((gs-.5)*5+.5,0,1);inn=np.clip((nd.distance_transform_edt(gs>.5)-7)/4,0,1);M=ed*(1-inn)+M*inn;M=np.where(gs<.5,ed,M);g[gs>.42]=0
 mk=np.stack([cv2.GaussianBlur(q.astype(np.float32),(0,0),s) for q,s in((L,1.),(g,1.),(M,.6))],-1)
@@ -54,6 +56,7 @@ bt=np.zeros((256,1512,3),np.float32);bt[:,:256]=ca;bt[:,256:512]=np.stack([cm_*0
 cv2.imwrite(O+f'skin_{c}_r.webp',np.clip(np.vstack([a,m2,bt]),0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90])
 # surface: positions to a tenth of a millimetre, plus ray-traced sky visibility
 Pp=k['P'].numpy();n=k['n'].numpy();fl=np.array([-1,1,1],np.float32);XV=np.concatenate([Pp.reshape(-1,3),Pp.reshape(-1,3)*fl]);NN=np.concatenate([n.reshape(-1,3),n.reshape(-1,3)*fl]);T=transfer(XV,NN,tris(),256)[:H*W,0].reshape(H,W);ao=cv2.GaussianBlur(np.clip(T,0,1),(0,0),1)
-import base64,json
-raw=np.concatenate([np.array([H,W,round(cy*10000),0],np.int16).view(np.uint8),np.round(Pp*10000).astype(np.int16).ravel().view(np.uint8),(ao*255).astype(np.uint8).ravel()]).tobytes();json.dump({'b64':base64.b64encode(raw).decode()},open(O+f'body_{c}.json','w'))
+import base64,json;from gloss import gloss
+g_=cv2.resize(M.astype(np.float32),(W,H),interpolation=cv2.INTER_AREA)>.5;Q_,_=gloss(Pp,n,np.where(g_|(Pp[...,1]>.60),1,3))
+raw=np.concatenate([np.array([H,W,round(cy*10000),0],np.int16).view(np.uint8),np.round(Pp*10000).astype(np.int16).ravel().view(np.uint8),(ao*255).astype(np.uint8).ravel(),np.round(Q_*127).astype(np.int8).ravel().view(np.uint8)]).tobytes();json.dump({'b64':base64.b64encode(raw).decode()},open(O+f'body_{c}.json','w'))
 v=cv2.resize(mk*255,(704,1536),interpolation=3);cv2.imwrite(f'ex_{c}.jpg',np.hstack([v,cv2.resize(C,(704,1536),interpolation=3)]).clip(0,255).astype(np.uint8))

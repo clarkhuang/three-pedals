@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { body as measured } from './carnet.js'; import { REG, VERT, VSET } from './carskin.js'; import { addParts } from './carparts.js'; import { buildWheel } from './wheels.js';
 export const PAINTS = {
-  vanadium: { name: 'Vanadium Grey Metallic', c: [.19, .235, .29], m: .62, r: .42 }, guards: { name: 'Guards Red', c: [.62, .012, .012], m: 0, r: .5 }, white: { name: 'White', c: [.80, .80, .78], m: 0, r: .5 },
+  vanadium: { name: 'Vanadium Grey Metallic', c: [.150, .198, .262], m: .62, r: .42 }, guards: { name: 'Guards Red', c: [.62, .012, .012], m: 0, r: .5 }, white: { name: 'White', c: [.80, .80, .78], m: 0, r: .5 },
   shark: { name: 'Shark Blue', c: [.008, .115, .40], m: 0, r: .5 }, gentian: { name: 'Gentian Blue Metallic', c: [.018, .040, .115], m: .7, r: .35 }, black: { name: 'Jet Black Metallic', c: [.012, .013, .015], m: .6, r: .35 }, yellow: { name: 'Racing Yellow', c: [.83, .53, .01], m: 0, r: .5 },
 };
 export const shared = { cube: { value: null }, cubeOn: { value: 0 }, amb: { value: 1 }, cubeGain: { value: 1 } };
@@ -9,9 +9,10 @@ export const shared = { cube: { value: null }, cubeOn: { value: 0 }, amb: { valu
 export function reflective(m, extra = {}) {
   const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => {
     prev?.call(m, s, r); s.uniforms.uCube = shared.cube; s.uniforms.uCubeOn = shared.cubeOn; s.uniforms.uCG = shared.cubeGain;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform samplerCube uCube; uniform float uCubeOn,uCG;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-    if(uCubeOn>.5){ vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix); float lod=clamp(material.roughness*7.2,0.,6.);
-      radiance=mix(radiance,textureLod(uCube,rv,lod).rgb*uCG,.85);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform samplerCube uCube; uniform float uCubeOn,uCG; float uCubeS;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+    if(uCubeOn>.5){ uCubeS=log2(float(textureSize(uCube,0).x)); vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix); float sp=material.roughness*material.roughness*2., lod=clamp(uCubeS+log2(max(sp,.004))-1.6,0.,uCubeS-2.5); vec3 rc=textureLod(uCube,rv,lod).rgb;
+      if(sp>.06){ vec3 a=normalize(cross(rv,abs(rv.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), b=cross(rv,a); for(int i=0;i<9;i++){ float t=float(i)*2.4, q=sp*sqrt((float(i)+.5)/9.)*1.15; rc+=textureLod(uCube,rv+(a*cos(t)+b*sin(t))*q,lod).rgb; } rc*=.1; } // a satin metal spreads each reflection over tens of degrees
+      radiance=mix(radiance,rc*uCG,.85);
       #ifdef USE_CLEARCOAT
       clearcoatRadiance=textureLod(uCube,inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix),0.).rgb*uCG;
       #endif
@@ -25,7 +26,7 @@ function skinMaterial(tx, u, glass) {
     Object.assign(s.uniforms, u); sheets(s, tx);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${REG}\nuniform vec3 uPaint; uniform vec2 uPM; uniform float uTail,uDrl; vec3 kC,kM; float kPaint,kGloss,kOcc=1.;`)
       .replace('#include <map_fragment>', `skin(kC,kM); kPaint=smoothstep(.30,.72,kM.x); kGloss=max(kPaint,smoothstep(.2,.45,kM.z));
-        ${glass ? 'if(kM.y<.5) discard;' : 'if(kM.y>.5) discard; float gap=mix(.18,1.,smoothstep(.45,.93,kM.x)); kOcc=mix(1.,gap*mix(1.,shade,.8),kPaint); diffuseColor.rgb=mix(kC,uPaint*kOcc,kPaint);'}`)
+        ${glass ? 'if(kM.y<.5) discard;' : 'if(kM.y>.5) discard; float gap=mix(.18,1.,smoothstep(.45,.93,kM.x)); kOcc=mix(1.,gap*mix(1.,shade,.8),kPaint); diffuseColor.rgb=mix(kC*(vL.y<.62?1.9:1.25),uPaint*kOcc,kPaint);'}`)
       .replace('#include <roughnessmap_fragment>', glass ? 'float roughnessFactor=roughness;' : 'float roughnessFactor=mix(mix(.55,.14,kGloss),uPM.y,kPaint);')
       .replace('#include <metalnessmap_fragment>', glass ? 'float metalnessFactor=0.;' : 'float metalnessFactor=uPM.x*kPaint;')
       .replace('#include <emissivemap_fragment>', glass ? '' : 'totalEmissiveRadiance+=kC*smoothstep(.6,.95,kM.z)*(1.-kPaint)*(vL.z>0.?uDrl:uTail);')
@@ -40,7 +41,7 @@ export function buildCar(c) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const P = PAINTS[c.paint];
   const u = { uPaint: { value: new THREE.Color(...P.c) }, uPM: { value: new THREE.Vector2(P.m, P.r) }, uTail: { value: 1.2 }, uDrl: { value: 5 } };
   const std = (o) => reflective(new THREE.MeshPhysicalMaterial({ roughness: .5, metalness: 0, ...o }), { key: 's' + (o.clearcoat ? 1 : 0) });
-  const M = { tyre: {}, rim: std(c.wheel === 'spyder' ? { color: 0x66727f, metalness: .85, roughness: .34 } : c.wheel === 'gt3' ? { color: 0x0c0d0e, metalness: .4, roughness: .42 } : { color: 0x8b8f94, metalness: .92, roughness: .28 }), cap: std({ color: 0x7d8288, metalness: .8, roughness: .4 }), black: std({ color: 0x0b0c0d, roughness: .55 }), gloss: std({ color: 0x070809, roughness: .2, clearcoat: 1 }), steel: new THREE.MeshStandardMaterial({ color: 0x8b8e92, metalness: .8, roughness: .5 }), caliper: std({ color: c.caliper, roughness: .35, clearcoat: 1 }), titan: std({ color: c.id === 's' ? 0xd4d7da : 0x17181a, metalness: 1, roughness: .25 }), dark: new THREE.MeshBasicMaterial({ color: 0x020203 }), carbon: std({ color: 0x15171a, roughness: .35, clearcoat: 1 }) };
+  const M = { tyre: {}, sheet: K.tx.r.image, rim: std(c.wheel === 'spyder' ? { color: 0x64717f, metalness: .88, roughness: .40 } : c.wheel === 'gt3' ? { color: 0x15171a, metalness: .5, roughness: .44 } : { color: 0xc3c6ca, metalness: .95, roughness: .30 }), cap: std({ color: 0x7d8288, metalness: .8, roughness: .4 }), black: std({ color: 0x0b0c0d, roughness: .55 }), gloss: std({ color: 0x070809, roughness: .2, clearcoat: 1 }), steel: new THREE.MeshStandardMaterial({ color: 0x8b8e92, metalness: .8, roughness: .5 }), caliper: std({ color: c.caliper, roughness: .35, clearcoat: 1 }), titan: std({ color: c.id === 's' ? 0xd4d7da : 0x17181a, metalness: 1, roughness: .25 }), dark: new THREE.MeshBasicMaterial({ color: 0x020203 }), carbon: std({ color: 0x15171a, roughness: .35, clearcoat: 1 }) };
   const paint = std({ color: 0xffffff, clearcoat: 1, clearcoatRoughness: .03 }); paint.color = u.uPaint.value; paint.metalness = P.m; paint.roughness = P.r;
   const mk = (geo, mat, x = 0, y = 0, z = 0, p = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m; };
   const shell = mk(K.geo, skinMaterial(K.tx, u, false)); const inner = mk(K.geo, new THREE.MeshBasicMaterial({ color: 0x030304, side: THREE.BackSide })); inner.scale.set(.985, .985, .992); inner.position.y = .004; inner.castShadow = false;

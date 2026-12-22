@@ -9,3 +9,7 @@
 7. **One surface per car plus a paint, glass and lens map**, instead of separate panels. It is light (about 600 KB per car) and paint stays recolourable. The cost: doors and lids cannot open, and deep intakes are painted on rather than hollow.
 8. **Electron for the Mac app.** Same engine as Chrome, works offline, builds from Linux. The cost is a 145 MB download.
 9. **Body files are JSON with base64**, not `.bin`, because the artifact host does not serve `.bin` files to people on a public link.
+10. **Two circuits from survey data, not by eye.** Laguna Seca and Sebring use the mapped centreline, lidar heights and aerial photos, so the Corkscrew's drop is the real one.
+11. **Reflections get their own surface directions.** A mirror finish shows waves a few millimetres high. Smoothing the shape that hard moved the roof, so the shape stays as measured and only the directions used for light are smoothed.
+12. **Wheels are generated from polar measurements** of Porsche's wheel close-ups, with fillets and bevels, in place of separate bars. 19,000 to 27,000 triangles each.
+13. **A key does one job.** Giving a key to a new action takes it from the old one and says so. Escape always opens the menu and cannot be reassigned.

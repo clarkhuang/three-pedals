@@ -8,6 +8,7 @@ vec3 toLin(vec3 c){ return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045
 float shade; // fine creases and gaps, multiplies the paint
 // c: colour where there is no paint. m: x paint, y glass, z lens. Throws away the wheel openings.
 void skin(out vec3 c, out vec3 m){
+  if(vL.z<-1.55&&vL.y<.178) discard; // nobody photographed below the diffuser's edge: end it straight
   vec3 n=normalize(vLN); c=texture2D(kTA,vK).rgb; m=texture2D(kTM,vK).rgb; shade=1.;
   { float g=dot(c,vec3(.333)), s=g<=.0031308?g*12.92:1.055*pow(g,1./2.4)-.055; shade=mix(1.,clamp(s*1.992,.35,1.6),smoothstep(.75,.95,m.x)); }
   // tiles are 1512 x 1768 px: tail colour 756, tail mask 756, then the crest pair 256

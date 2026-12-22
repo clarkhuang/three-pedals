@@ -39,3 +39,13 @@ In order, in their own words, with what each one led to. Add new requests at the
 10. > https://youtu.be/RU914eq_qmM a good video to digest to see GT3 and T together.
 
    Linked in the game. The page could not be read, so nothing is based on it yet.
+
+11. > I created the private three-pedals repo, push everything https://github.com/clarkhuang/three-pedals
+
+   Pushed. The repo turned out to be public; the owner answered:
+
+12. > keep public it's fine
+
+13. > The game is good... let's improve it.. allow setting the keys for steering, acceleration, brake, and shifting (with reasonable presets). Let's add more tracks... Laguna Seca and Sebring. Take another pass at 3D model improvements.
+
+   Version 1.3.0: Controls window with four presets, two circuits from survey data, satin paint, smoother reflections, new wheels and brakes.

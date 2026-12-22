@@ -1,6 +1,6 @@
-# Status: version 1.2.0
+# Status: version 1.3.0
 
-Works: film, three roads, three cars, ten cameras, keyboard, touch and gamepad, podium with adjustable costs, photo viewer, Mac app for Apple Silicon.
+Works: film, five roads (two country roads, the Nürburgring, Laguna Seca, Sebring), three cars, ten cameras, keyboard with your own keys and four presets, touch and gamepad, podium with adjustable costs, photo viewer, Mac app for Apple Silicon.
 
 ## Not verified
 - Speed and smoothness on a real graphics card. All testing used software rendering.
@@ -9,7 +9,10 @@ Works: film, three roads, three cars, ten cameras, keyboard, touch and gamepad, 
 - The film from start to finish in one sitting. Its shots and the podium were checked separately.
 
 ## Known limits
-- Reflections on the doors and front bumper are slightly wavier than the real panels.
+- Reflections use their own smoothed surface directions (`tools/body/gloss.py`). Close to the edges of the windows you can still see small steps.
+- Laguna Seca and Sebring lap times are simulated with the grip that matches the Ring laps. No published lap of these exact cars was found there; the result card says so and gives a logged GT3 lap for scale.
+- Sebring measures 5,866 m here against an official 3.74 miles (6,019 m). The mapped line follows the rubber visible in the aerial photo, so it was kept.
+- Barriers on the two circuits come from the map. Where the map has none, there is none in the game. Tyre walls, corner boards, crowds and palms are placed by rule, not surveyed.
 - Front intakes and the diffuser are flat pictures on the surface.
 - The right side of each car is a mirror of the left.
 - No published Ring lap exists for this Carrera T; its time is an estimate.
