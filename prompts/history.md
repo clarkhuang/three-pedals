@@ -285,3 +285,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 81. > A user has asked for "drifting" support.. build this out for easy mode (enable Power Drifting) and a way for advanced mode users to naturally drift based on steering angle and gas/brake usage... only enough drifting for true high performance "at the limit" racing on these real tracks.
 
 82. > did you give me this latest build for my iPhone on TestFlight?
+
+83. > Make both builds
+
+(Mac 2.0.0 build 9 and iPhone 2.0.0 (3), the first with drifting. The owner also asked to add a tester to External Testers; the name is left out here.)
