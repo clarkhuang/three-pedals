@@ -8,8 +8,8 @@
 #if !TARGET_OS_IPHONE
 #import <IOKit/IOKitLib.h>
 #endif
-// megapixels shown, the level, and ms per picture on an M4 Pro (20 cores) as a fixed part and a part per megapixel. Measured in December 2026: level 1 and 2 on Big Sur with the lighter cars, the finer ones on Sebring and the Ring before those. Level 0 is level 1 less about a third of what shadows cost there, not yet timed
-static const struct { double mp; int level; double fix, per; } LADDER[Pace::TOP + 1] = { { .9, 0, 2.6, 1.36 }, { 1.4, 0, 2.6, 1.36 }, { 2.1, 0, 2.6, 1.36 }, { 2.1, 1, 3.2, 1.36 }, { 2.1, 2, 3.4, 1.43 }, { 2.8, 3, 4, 2.2 }, { 4.5, 3, 4, 2.2 }, { 4.5, 4, 4, 2.8 }, { 5, 5, 4, 3.3 }, { 9, 5, 4, 3.3 } };
+// megapixels shown, the level, and ms per picture on an M4 Pro (20 cores) as a fixed part and a part per megapixel. Measured in December 2026: level 1 and 2 on Big Sur with the lighter cars, the finer ones on Sebring and the Ring before those. Level 0 and 1 are for the open roads: under the trees of the Karussell the fixed part is 1.8 to 2.7 ms more
+static const struct { double mp; int level; double fix, per; } LADDER[Pace::TOP + 1] = { { .9, 0, 2.9, 1.4 }, { 1.4, 0, 2.9, 1.4 }, { 2.1, 0, 2.9, 1.4 }, { 2.1, 1, 3.4, 1.4 }, { 2.1, 2, 3.6, 1.45 }, { 2.8, 3, 4, 2.2 }, { 4.5, 3, 4, 2.2 }, { 4.5, 4, 4, 2.8 }, { 5, 5, 4, 3.3 }, { 9, 5, 4, 3.3 } };
 #if TARGET_OS_IPHONE
 static const int FLOOR = 1, START = 1, LAST = 4; // ray tracing takes 700 MB more, which a phone cannot spare
 #else
