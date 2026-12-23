@@ -6,11 +6,11 @@ struct Value {
   let r: [String: Worth], order: [String]
   var first: String { order[0] }
   subscript(_ id: String) -> Worth { r[id]! }
-  init(_ a: Assume, _ d: UIData = Res.ui) {
+  init(_ a: Assume, _ d: UIData = Res.ui, price: (CarInfo) -> Double = { $0.price }) {
     var r: [String: Worth] = [:]
     for c in d.cars {
-      let q = d.roi.score[c.id]!, road = d.roi.crit.reduce(0) { $0 + q[$1.k]! * $1.w }, f = a.track / 100, xp = road * (1 - f) + q["trk"]! * f, g = c.id == "g"
-      let paid = c.price + (g ? a.markup * 1000 : 0), kept = g ? c.price * a.keep / 100 : c.price * (1 - 0.111 * a.years / 5), loss = paid - kept, cap = paid * a.money / 100 * a.years, run = a.run[c.id]! * a.years, cost = max(8000, loss + cap + run)
+      let list = price(c), q = d.roi.score[c.id]!, road = d.roi.crit.reduce(0) { $0 + q[$1.k]! * $1.w }, f = a.track / 100, xp = road * (1 - f) + q["trk"]! * f, g = c.id == "g"
+      let paid = list + (g ? a.markup * 1000 : 0), kept = g ? list * a.keep / 100 : list * (1 - 0.111 * a.years / 5), loss = paid - kept, cap = paid * a.money / 100 * a.years, run = a.run[c.id]! * a.years, cost = max(8000, loss + cap + run)
       r[c.id] = Worth(id: c.id, xp: xp, road: road, paid: paid, kept: kept, loss: loss, cap: cap, run: run, cost: cost, perYear: cost / a.years, roi: xp / (cost / 10000))
     }
     self.r = r; order = d.order.enumerated().sorted { (r[$0.element]!.roi, -$0.offset) > (r[$1.element]!.roi, -$1.offset) }.map(\.element)

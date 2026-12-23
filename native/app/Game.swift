@@ -12,7 +12,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   let ui = Res.ui; let keys = Bindings(); @ObservationIgnored let input: Input
   // what the player chose
   var pick = Store.get("pick", Pick.self) ?? Pick() { didSet { Store.set("pick", pick) } }
-  var paint: [String: Int]; var satin: [String: Bool]      // starts from the owner's builds at every launch
+  var paint: [String: Int]; var satin: [String: Bool]; private(set) var loaded: Set<String> = [] // starts from the owner's builds at every launch. loaded: the cars shown fully optioned, whose colours are kept apart under "t+"
   var volume = Store.get("sound", Float.self) ?? 0.8 { didSet { tp_volume(volume); Store.set("sound", volume) } }
   var quality = Store.get("picture", Int32.self) ?? 0 { didSet { tp_quality(quality); Store.set("picture", quality) } }
   var assume = Res.ui.roi.def                          // the sliders on the comparison page
@@ -29,7 +29,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   struct PhotoAt: Equatable { var car: String, i = 0 }
 
   init() {
-    input = Input(keys); paint = Dictionary(uniqueKeysWithValues: Res.ui.cars.map { c in (c.id, Res.ui.paints.firstIndex { $0.id == c.paint } ?? 0) }); satin = Dictionary(uniqueKeysWithValues: Res.ui.order.map { ($0, true) })
+    input = Input(keys); let at = { (p: String) in Res.ui.paints.firstIndex { $0.id == p } ?? 0 }; paint = Dictionary(uniqueKeysWithValues: Res.ui.cars.flatMap { [($0.id, at($0.paint)), ($0.id + "+", at($0.loaded.paint))] }); satin = Dictionary(uniqueKeysWithValues: Res.ui.order.flatMap { [($0, true), ($0 + "+", false)] })
     #if os(iOS)
     touch = true
     #else
@@ -39,7 +39,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     input.key = { [unowned self] in down($0) }
   }
   var picked: CarInfo { ui.car(pick.car) }; var start: StartInfo { ui.starts.first { $0.id == pick.road }! }; var roadInfo: RoadInfo { ui.roads[road] }; var carInfo: CarInfo { ui.cars[car] }
-  var value: Value { Value(assume) }; private var order: [Int32] { value.order.map { Int32(ui.index($0)) } }
+  var value: Value { Value(assume, price: price) }; private var order: [Int32] { value.order.map { Int32(ui.index($0)) } }
   var driving: Bool { mode == .drive }; var covered: Bool { compare || photos != nil }
 
   // ---------------------------------------------------------------- once a frame
@@ -104,8 +104,12 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   func shift(_ d: Int32) { tp_shift(d); if easy { setEasy(false) } } // a shift key takes over at once
   func set(lift: Bool? = nil, psm: Bool? = nil) { if let lift { pick.lift = lift }; if let psm { pick.psm = psm }; tp_assist(pick.psm ? 1 : 0, pick.lift ? 1 : 0) }
   func look(_ c: Int) { if c < Int(TP_CAM_FILM) { q.camI = Int32(c) }; tp_camera(Int32(c)); camera = c }
-  func set(paint p: Int? = nil, satin s: Bool? = nil) { let c = pick.car; if let p { paint[c] = p }; if let s { satin[c] = s }; sendPaint(c) }
-  private func sendPaint(_ c: String) { tp_paint(Int32(ui.index(c)), Int32(paint[c]!), satin[c]! ? 1 : 0) }
+  func set(paint p: Int? = nil, satin s: Bool? = nil) { let c = pick.car, k = key(c); if let p { paint[k] = p }; if let s { satin[k] = s }; sendPaint(c) }
+  private func key(_ c: String) -> String { loaded.contains(c) ? c + "+" : c }
+  var paintNow: Int { paint[key(pick.car)]! }; var satinNow: Bool { satin[key(pick.car)]! }; var full: Bool { loaded.contains(pick.car) }
+  func price(_ c: CarInfo) -> Double { loaded.contains(c.id) ? c.loaded.price : c.price }
+  func set(full on: Bool, _ car: String? = nil) { let c = car ?? pick.car; if on { loaded.insert(c) } else { loaded.remove(c) }; sendPaint(c) }
+  private func sendPaint(_ c: String) { let k = key(c); tp_paint(Int32(ui.index(c)), Int32(paint[k]!), satin[k]! ? 1 : 0, loaded.contains(c) ? 1 : 0) }
   private func cover() { if mode == .home || mode == .podium { tp_pause(covered ? 1 : 0) } } // nothing to draw behind a full page
   func closeCompare() { compare = false; if mode == .podium { podium() } } // the sliders may have changed who stands where
   func stir() { q.stirT = 2.6; if !stirred { stirred = true } }

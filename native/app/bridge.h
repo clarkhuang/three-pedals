@@ -87,7 +87,7 @@ void tp_assist(int32_t stability, int32_t liftBrake);
 void tp_camera(int32_t cam);
 
 // how things look and sound
-void tp_paint(int32_t car, int32_t paint, int32_t satin);       // sent for all three at the start, then on every change
+void tp_paint(int32_t car, int32_t paint, int32_t satin, int32_t build); // sent for all three at the start, then on every change. build: 0 the owner's car, 1 the fully optioned one
 void tp_volume(float v);                                        // 0..1
 void tp_quality(int32_t q);                                     // 0 automatic, 1 smoother, 2 sharper
 void tp_calm(int32_t on);                                       // Reduce Motion is on: no camera shake, orbiting or motion blur

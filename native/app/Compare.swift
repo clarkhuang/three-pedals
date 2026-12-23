@@ -16,7 +16,8 @@ struct ComparePage: View { let g: Game; @Environment(\.screen) private var s
 
   private var builds: some View { VStack(alignment: .leading, spacing: 0) { head("The three builds"); trio { c in VStack(alignment: .leading, spacing: 10) {
     Button { g.photos = .init(car: c.id) } label: { Pic("photos/\(c.id)0.webp").aspectRatio(16.0 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) }.buttonStyle(Bare()).accessibilityLabel("\(c.name), open the photos")
-    HStack { Text(c.name).font(.text(18, .semibold)); Spacer(); Out("Open it on porsche.com", ui.photos.links[c.id]!, 14) } } } } }
+    HStack { Text(c.name).font(.text(18, .semibold)); Spacer(); Out("Open it on porsche.com", ui.photos.links[c.id]!, 14) }
+    let on = g.loaded.contains(c.id); Button { g.set(full: !on, c.id) } label: { Text(on ? "Comparing it fully optioned, \(usd(c.loaded.price))" : "Comparing your build, \(usd(c.price))") }.buttonStyle(Flat(on: on, h: 36, pad: 13, size: 14)).help("Switch between your build and the fully optioned car") } } } }
 
   private var scores: some View { VStack(alignment: .leading, spacing: 0) { head("How each car scored to drive", "My scores out of 10, set from the reviews, tests and owner comments below. They are judgement, not measurement.")
     Table3(g: g, rows: ui.roi.crit.map { k in let v = ui.order.map { ui.roi.score[$0]![k.k]! }; return .init(k.n, "\(Int((k.w * 100).rounded()))%", v.map(one), v.map { $0 == v.max() }) } + [{ let v = ui.order.map { ui.roi.score[$0]!["trk"]! }; return .init("On track", "weighted by the slider", v.map(one), v.map { $0 == v.max() }) }()]) } }
@@ -24,8 +25,8 @@ struct ComparePage: View { let g: Game; @Environment(\.screen) private var s
 
   private var numbers: some View { func row(_ n: String, _ best: String?, _ f: (CarInfo) -> String) -> Table3.Row { .init(n, "", ui.cars.map(f), ui.order.map { $0 == best }) }
     return VStack(alignment: .leading, spacing: 0) { head("The numbers"); Table3(g: g, rows: [
-      row("Price as built", "t") { usd($0.price) }, row("Engine", nil) { $0.turbo ? "3.0 L twin turbo" : "4.0 L, no turbos" }, row("Power", "g") { "\($0.hp) hp" }, row("Torque", nil) { "\($0.tq) lb-ft at \($0.tqRpm) rpm" }, row("Redline", "g") { big($0.redline) + " rpm" }, row("Weight", "g") { big(Double($0.lb)) + " lb" }, row("0-60 mph", "g") { $0.sixty.formatted() + " s" }, row("Top speed", "g") { "\($0.top) mph" }, row("Top of second gear", nil) { "\($0.second) mph" }, row("Nürburgring", "g") { ui.laps[$0.id]!.t ?? "about 7:45*" }])
-      mut("* \(ui.laps["t"]!.n) S: \(ui.laps["s"]!.n) GT3: \(ui.laps["g"]!.n)", 14).padding(.top, 14) } }
+      row("Price as built", ui.cars.min { g.price($0) < g.price($1) }!.id) { usd(g.price($0)) + (g.loaded.contains($0.id) ? "†" : "") }, row("Engine", nil) { $0.turbo ? "3.0 L twin turbo" : "4.0 L, no turbos" }, row("Power", "g") { "\($0.hp) hp" }, row("Torque", nil) { "\($0.tq) lb-ft at \($0.tqRpm) rpm" }, row("Redline", "g") { big($0.redline) + " rpm" }, row("Weight", "g") { big(Double($0.lb)) + " lb" }, row("0-60 mph", "g") { $0.sixty.formatted() + " s" }, row("Top speed", "g") { "\($0.top) mph" }, row("Top of second gear", nil) { "\($0.second) mph" }, row("Nürburgring", "g") { ui.laps[$0.id]!.t ?? "about 7:45*" }])
+      mut("* \(ui.laps["t"]!.n) S: \(ui.laps["s"]!.n) GT3: \(ui.laps["g"]!.n)", 14).padding(.top, 14); if !g.loaded.isEmpty { mut("† The fully optioned car, priced in Porsche’s US configurator on December 23, 2026. Its other figures here are those of your build: Porsche gives none for it.", 14).padding(.top, 8) } } }
 
   private var words: some View { VStack(alignment: .leading, spacing: 0) { head("What reviewers wrote")
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), alignment: .leading, spacing: 14) { ForEach(ui.quotes.indices, id: \.self) { i in let q = ui.quotes[i]

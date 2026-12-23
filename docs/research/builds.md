@@ -25,3 +25,5 @@ Compared by eye with the native game's home screen, 23 December 2026.
 4. **Wheels.** Thin metal spokes over drilled discs with a visible caliper. Ours read as a pale or dark blur.
 5. **Nose of the S and T.** Slatted intakes with depth, and on the S upright blades. Ours are flatter.
 6. **Light.** Theirs has one hard sun and clear shadows. Ours is backlit and low in contrast on the home screen.
+
+In build 6: these three are in the game as "Fully optioned". Discs, wheels, headlight strips and cover, and gloss paint were corrected against these pictures, and the lettering on tyres, caps and calipers, which 2.0 had mirrored, now reads the right way. Still open from this list: 2 (creases), 5 (intakes) and 6 (light). The interiors are not changed: the seats, steering wheel, clock and dials of these builds are listed in the game but not shown.

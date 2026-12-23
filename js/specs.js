@@ -37,6 +37,16 @@ export const CARS = {
     paint: 'vanadium', film: true, wheel: 'gt3', caliper: 0xc01820, wing: true, tips: 'centre', roofGlass: false, tyres: '255/35 ZR20 · 315/30 ZR21 Michelin Cup 2',
   },
 };
+// The same three cars with nearly every option, as Porsche's US configurator priced them on 23 December 2026: docs/research/builds.md.
+// They look and cost different. They drive the same: Porsche gives no separate figures for them.
+export const LOADED = {
+  t: { price: 193370, paint: 'black', film: false, wheel: 'cs', rim: { color: 0x24427e, metalness: .6, roughness: .32, clearcoat: 1 }, face: { color: 0xc9cdd2, metalness: .95, roughness: .34 }, caliper: 0x17181a, tip: 0x8f8a84,
+    has: ['T Exterior Package in Gentian Blue', 'Carrera S wheels in blue', 'Front axle lift', 'Titanium tailpipes', 'Glass roof', 'Dark HD-Matrix headlights', 'Porsche Design Subsecond Clock', 'Burmester sound', 'Night vision'] },
+  s: { price: 217600, paint: 'ice', film: false, wheel: 'gts', caliper: 0xe8b800, ceramic: true, tip: 0x17181a,
+    has: ['Carrera GTS wheels', 'Ceramic brakes, yellow calipers', 'Front axle lift', 'Sport exhaust, black tips', 'Glass roof', 'Dark HD-Matrix headlights', 'Race-Tex and carbon steering wheel', 'Burmester sound', 'Night vision'] },
+  g: { price: 321020, paint: 'vanadium', film: false, wheel: 'mag', rim: { color: 0xa89274, metalness: .7, roughness: .38 }, caliper: 0xe8b800, ceramic: true, carbon: true, tip: 0x8f8a84,
+    has: ['Weissach Package', 'Forged magnesium wheels', 'Ceramic brakes, yellow calipers', 'Folding bucket seats', 'Front axle lift', 'Titanium tailpipes', 'Dark HD-Matrix headlights', 'BOSE sound'] },
+};
 export const ORDER = ['t', 's', 'g'];
 
 export function torqueAt(car, rpm) {

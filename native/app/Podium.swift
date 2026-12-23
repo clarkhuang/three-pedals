@@ -30,13 +30,17 @@ struct ResultPanel: View { let g: Game, o: Outcome; @Environment(\.screen) priva
 }
 
 struct PodiumPage: View { let g: Game; @Environment(\.screen) private var s
-  private static let why = ["t": "It asks you to shift, it plays at speeds you can use, and it costs the least to own.", "s": "More shove than the T for not much more money, with the same six-speed.", "g": "The best thing here to drive, bought at a price that lets it hold its value."]
+  // what is said has to stay true for the version of each car that was picked, and for the sliders
+  private func why(_ v: Value, _ id: String) -> String { let c = { (k: String) in v[k].cost }; switch id {
+    case "t": return "It asks you to shift, it plays at speeds you can use, and it costs \(c("t") <= min(c("s"), c("g")) ? "the least" : "little") to own."
+    case "s": return "More shove than the T\(c("s") < c("t") * 1.15 ? " for not much more money" : ""), with the same six-speed."
+    default: return "The best thing here to drive, bought at a price that lets it hold its value." } }
   var body: some View { let v = g.value, w = g.ui.car(v.first)
     ZStack(alignment: .bottom) {
       LinearGradient(stops: [.init(color: .clear, location: s.tall ? 0.3 : 0.36), .init(color: .black.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
       VStack(alignment: .leading, spacing: s.low ? 8 : 14) {
         Text("\(w.name) takes it").font(.wide(s.phone ? (s.low ? 26 : 30) : 54, .heavy)).tracking(-0.8).lineLimit(1).minimumScaleFactor(0.7)
-        Text("\(Self.why[w.id]!) The finishing order is driving experience per dollar. On raw pace the GT3 is quickest.").font(.text(s.phone ? 14 : 17)).foregroundStyle(Ink.hi.opacity(0.85)).frame(maxWidth: 760, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+        Text("\(why(v, w.id)) The finishing order is driving experience per dollar. On raw pace the GT3 is quickest.").font(.text(s.phone ? 14 : 17)).foregroundStyle(Ink.hi.opacity(0.85)).frame(maxWidth: 760, alignment: .leading).fixedSize(horizontal: false, vertical: true)
         if s.tall && s.phone { VStack(spacing: 6) { places(v) } } else { HStack(spacing: 10) { places(v) } }
         let go = Button { g.drive(w.id) } label: { Text("Drive the \(w.name)") }
         if s.tall && s.phone { VStack(spacing: 8) { go.buttonStyle(Go(h: 54, size: 18, wide: true)); HStack(spacing: 8) { more(true) } } } else { HStack(spacing: 10) { go.buttonStyle(Go(h: s.low ? 44 : 52, size: s.low ? 15 : 18)); more(false) } }

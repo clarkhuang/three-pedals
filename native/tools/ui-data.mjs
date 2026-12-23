@@ -9,7 +9,7 @@ const ROAD = ['bigsur', 'drag', 'ring', 'laguna', 'sebring', 'vir', 'roadamerica
 const lin = v => Math.min(1, Math.pow(v, 1 / 2.2));
 const out = {
   order: S.ORDER,
-  cars: S.ORDER.map(id => { const { torque, ...c } = S.CARS[id]; return { ...c, second: Math.round(c.redline / 9.549 / (c.ratios[1] * c.final) * c.Rr * 2.23694), torque: torque.map(p => p.map(v => +v.toFixed(1))) }; }),
+  cars: S.ORDER.map(id => { const { torque, ...c } = S.CARS[id]; const { price, paint, has } = S.LOADED[id]; return { ...c, loaded: { price, paint, has }, second: Math.round(c.redline / 9.549 / (c.ratios[1] * c.final) * c.Rr * 2.23694), torque: torque.map(p => p.map(v => +v.toFixed(1))) }; }),
   paints: Object.entries(PA).map(([id, p]) => ({ id, name: p.name, rgb: p.c.map(v => +lin(v).toFixed(4)) })), // as the swatches show them; the index is the paint number in bridge.h
   roads: ROAD.map(id => { // the index is the road number in bridge.h
     const t = new T.Track(JSON.parse(fs.readFileSync(`${R}/assets/geo/${id}.json`))), n = t.n, k = Math.max(1, Math.round(n / 420)), line = []; for (let i = 0; i < n; i += k) line.push(Math.round(t.x[i]), Math.round(t.z[i])); if (!t.closed) line.push(Math.round(t.x[n - 1]), Math.round(t.z[n - 1]));

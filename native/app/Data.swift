@@ -2,7 +2,8 @@
 import SwiftUI
 import ImageIO
 
-struct CarInfo: Decodable { let id, name, full, badge, engine, tqRpm, paint: String, hp, tq, lb, top, second: Int, redline, sixty, price: Double, turbo: Bool }
+struct CarInfo: Decodable { let id, name, full, badge, engine, tqRpm, paint: String, hp, tq, lb, top, second: Int, redline, sixty, price: Double, turbo: Bool, loaded: LoadedInfo }
+struct LoadedInfo: Decodable { let price: Double, paint: String, has: [String] } // the same car with nearly every option
 struct PaintInfo: Decodable { let id, name: String, rgb: [Double]; var color: Color { Color(red: rgb[0], green: rgb[1], blue: rgb[2]) } }
 struct RoadInfo: Decodable {
   let id, name, `where`, kind: String, circuit, closed, mapped: Bool, length, miles: Double, sections: [Section], line: [Double]

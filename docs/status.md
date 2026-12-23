@@ -10,7 +10,7 @@ Not verified in 2.0:
 - A controller, resizing the window, and finishing a full lap.
 - Other Macs in numbers. The owner says build 5 runs "pretty well" on their M1 MacBook Pro, and build 4 drove Big Sur there unattended for five minutes. Speed was measured on an M4 Pro only; about 50 pictures a second on an M1 is an estimate.
 
-Known limits in 2.0: the Mac app is about 1 GB unpacked (a 298 MB zip), needs up to 3.9 GB of memory while a road loads, and is not notarised. Scrub above Big Sur looks painted from close by, tree line colours are judged by eye, and the mirror glass is grainy.
+Known limits in 2.0: the Mac app is about 1 GB unpacked (a 298 MB zip), needs up to 3.9 GB of memory while a road loads, and is not notarised. Scrub above Big Sur looks painted from close by, tree line colours are judged by eye, and the mirror glass is grainy. The fully optioned cars show their paint, stripes, wheels, brakes, tailpipes and carbon; their glass roof, seats, steering wheel and clocks are listed but not modelled.
 
 # Version 1.5.0
 
