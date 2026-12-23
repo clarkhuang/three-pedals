@@ -209,3 +209,19 @@ In order, in their own words, with what each one led to. Add new requests at the
    > dynamic would be really cool
 
    Became `native/src/pace.*`.
+
+57. > testing 2.0.0 on my iPhone now via TestFlight... takes a while to load, maybe something to optimize for later.
+
+   For later; noted in `docs/status.md`.
+
+58. > i Have iPhone 17... it's been loading like 2 minutes
+
+    > It took about two minutes to load, but it did load. I started playing it, and then it crashed.
+
+    Two faults: slow loading, and a crash while driving. First step: `native/bake.sh` makes the pictures ready for the graphics chip beforehand.
+
+59. > can we keep the last v1.5 as what testers use and let ME (internal tester) test 2.0.0 better?
+
+    Yes: 2.0.0 builds go to Internal Testers only.
+
+60. > From my first look at the graphics, I don't know if they're any better than the previous version, so keep working on that to make it better.

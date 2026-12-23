@@ -3,7 +3,7 @@
 Native Mac and iPhone apps on Wicked Engine (`docs/native-engine.md`). All seven roads, three cars, Easy and Manual, the film and the podium run on the Mac.
 
 Not verified in 2.0:
-- **A real iPhone.** Only the iPhone code running on a Mac, where it needs about 2.5 GB.
+- **Speed, heat and memory on a real iPhone.** The owner started 2.0.0 (1) on theirs from TestFlight on 23 December 2026 and found it slow to load. Load time is not measured or tuned yet. On a Mac the iPhone code needs about 2.5 GB.
 - **Sound by ear.** Its numbers match 1.x (`native/tools/check-sound.mjs`); nobody has listened yet.
 - The window as a person sees it. It was built with the screen locked: pictures and menus were saved from inside the app and looked at.
 - A controller, resizing the window, and finishing a full lap.

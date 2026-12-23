@@ -42,7 +42,7 @@ static void sleepy(bool on) { if (game) tp_volume(on ? 0 : .8f); }
 // --stats: what a real iPhone has to answer, in log.txt and the console every 5 seconds
 static void tell(double now) {
 	static double last = now, prev = now, worst = 0; static int n = 0; worst = std::max(worst, now - prev); prev = now; n++; if (now - last < 5) return; task_vm_info_data_t t; mach_msg_type_number_t k = TASK_VM_INFO_COUNT; task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&t, &k); malloc_statistics_t m; malloc_zone_statistics(nullptr, &m);
-	wilog("STATS %.1f frames a second, slowest %.1f ms, app memory %llu MB, left before iOS stops it %zu MB, Metal %lu MB, C++ and Swift %zu MB in use of %zu, heat %ld, drawn at %ux%u", n / (now - last), worst * 1000, t.phys_footprint >> 20, os_proc_available_memory() >> 20, (unsigned long)(MTLCreateSystemDefaultDevice().currentAllocatedSize >> 20), m.size_in_use >> 20, m.size_allocated >> 20, (long)NSProcessInfo.processInfo.thermalState, path().GetInternalResolution().x, path().GetInternalResolution().y); last = now; n = 0; worst = 0;
+	wilog("STATS %.1f frames a second, slowest %.1f ms, app memory %llu MB, at most %lld MB, left before iOS stops it %zu MB, Metal %lu MB, C++ and Swift %zu MB in use of %zu, heat %ld, drawn at %ux%u", n / (now - last), worst * 1000, t.phys_footprint >> 20, t.ledger_phys_footprint_peak >> 20, os_proc_available_memory() >> 20, (unsigned long)(MTLCreateSystemDefaultDevice().currentAllocatedSize >> 20), m.size_in_use >> 20, m.size_allocated >> 20, (long)NSProcessInfo.processInfo.thermalState, path().GetInternalResolution().x, path().GetInternalResolution().y); last = now; n = 0; worst = 0;
 }
 
 @interface TPView : UIView @end

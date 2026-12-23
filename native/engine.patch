@@ -698,7 +698,7 @@ index 76dff33..b74a12a 100644
  	device->PushConstants(&postprocess, sizeof(postprocess), cmd);
  
 diff --git a/WickedEngine/wiResourceManager.cpp b/WickedEngine/wiResourceManager.cpp
-index 2480a9e..76e611a 100644
+index 2480a9e..0f5f849 100644
 --- a/WickedEngine/wiResourceManager.cpp
 +++ b/WickedEngine/wiResourceManager.cpp
 @@ -942,9 +942,9 @@ namespace wi
@@ -713,6 +713,42 @@ index 2480a9e..76e611a 100644
  							{
  								// Schedule additional task to compress into BC format and replace resource texture:
  								Texture uncompressed_src = std::move(resource->texture);
+@@ -1045,6 +1045,11 @@ namespace wi
+ 			size_t container_fileoffset
+ 		)
+ 		{
++			// [three-pedals] a picture made ready beforehand (robot.cpp, bake) loads in place of the png or jpg: nothing to unpack or squeeze
++			if (filedata == nullptr && container_filename.empty() && !name.ends_with(".dds") && !GetDevice()->CheckCapability(GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED))
++			{
++				const std::string ready = name + ".dds"; if (wi::helper::FileExists(ready) && (!wi::helper::FileExists(name) || wi::helper::FileTimestamp(ready) >= wi::helper::FileTimestamp(name))) return Load(ready, flags & ~Flags::STREAMING);
++			}
+ 			locker.lock();
+ 			wi::allocator::shared_ptr<ResourceInternal> resource = resources[name].lock();
+ 
+@@ -1189,6 +1194,10 @@ namespace wi
+ 			return Resource();
+ 		}
+ 
++		void ForEachTexture(void (*fn)(const std::string& name, const wi::graphics::Texture& texture))
++		{
++			wi::vector<std::pair<std::string, Texture>> all; locker.lock(); for (auto& [name, weak] : resources) if (auto r = weak.lock()) if (r->texture.IsValid()) all.push_back({ name, r->texture }); locker.unlock(); for (auto& [name, texture] : all) fn(name, texture);
++		}
+ 		bool Contains(const std::string& name)
+ 		{
+ 			bool result = false;
+diff --git a/WickedEngine/wiResourceManager.h b/WickedEngine/wiResourceManager.h
+index fa19ff3..1eac9d3 100644
+--- a/WickedEngine/wiResourceManager.h
++++ b/WickedEngine/wiResourceManager.h
+@@ -98,6 +98,8 @@ namespace wi
+ 		);
+ 		// Check if a resource is currently loaded
+ 		bool Contains(const std::string& name);
++		// [three-pedals] every picture now loaded, by file name
++		void ForEachTexture(void (*fn)(const std::string& name, const wi::graphics::Texture& texture));
+ 		// Invalidate all resources
+ 		void Clear();
+ 
 diff --git a/WickedEngine/wiScene.cpp b/WickedEngine/wiScene.cpp
 index 025d8ea..2f08de4 100644
 --- a/WickedEngine/wiScene.cpp
