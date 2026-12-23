@@ -493,37 +493,50 @@ index 5ae4149..d686858 100644
  		std::string driverDescription;
  		ValidationMode validationMode = ValidationMode::Disabled;
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.cpp b/WickedEngine/wiGraphicsDevice_Metal.cpp
-index b61d384..2c46a23 100644
+index b61d384..b6e4938 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.cpp
 +++ b/WickedEngine/wiGraphicsDevice_Metal.cpp
-@@ -1614,7 +1614,9 @@ using namespace metal_internal;
+@@ -23,6 +23,12 @@ __asm__(".linker_option \"-framework\", \"VideoToolbox\"");
+ 
+ #include "Utility/h264.h"
+ 
++// [three-pedals] how many graphics programs were built, and the time that took on all threads together
++#include <atomic>
++#include <chrono>
++static std::atomic<int> built_n{ 0 }; static std::atomic<long long> built_us{ 0 }; void tp_built(int& n, double& s) { n = built_n; s = built_us * 1e-6; }
++struct Building { std::chrono::steady_clock::time_point t = std::chrono::steady_clock::now(); ~Building() { built_us += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t).count(); built_n++; } };
++
+ namespace wi::graphics
+ {
+ 
+@@ -1614,9 +1620,10 @@ using namespace metal_internal;
  		adapterName = device->name()->cString(NS::UTF8StringEncoding);
  		
  		textureUlongAtomics =
 +#ifndef PLATFORM_IOS // [three-pedals] A15 and A16 have these only on a Mac (Metal feature set tables, note 7)
  			device->supportsFamily(MTL::GPUFamilyApple8) |
+-			device->supportsFamily(MTL::GPUFamilyApple9) |
+-			device->supportsFamily(MTL::GPUFamilyMac2)
 +#endif // PLATFORM_IOS
- 			device->supportsFamily(MTL::GPUFamilyApple9) |
- 			device->supportsFamily(MTL::GPUFamilyMac2)
++			device->supportsFamily(MTL::GPUFamilyApple9) // [three-pedals] was "or Mac2", which the M1 is too, and it stops the app over them
  		;
-@@ -1638,7 +1640,16 @@ using namespace metal_internal;
+ 		
+ 		capabilities |= GraphicsDeviceCapability::SAMPLER_MINMAX;
+@@ -1638,7 +1645,12 @@ using namespace metal_internal;
  		{
  			capabilities |= GraphicsDeviceCapability::CACHE_COHERENT_UMA;
  		}
+-		if (device->supportsRaytracing())
 +		if (!device->supportsBCTextureCompression() || getenv("WI_NOBC")) // [three-pedals] WI_NOBC=1 shows on a Mac what an A14 to A16 iPhone draws
 +		{
 +			capabilities |= GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED;
 +		}
-+#ifdef PLATFORM_IOS
-+		// [three-pedals] Older iPhones say yes to supportsRaytracing() but trace in software, and can't build from GPU addresses as we do below: Apple9 is the A17 Pro
++		// [three-pedals] Older chips say yes to supportsRaytracing() but trace in software, and can't build from GPU addresses as we do below: Apple9 is the A17 Pro and the M3
 +		if (device->supportsRaytracing() && device->supportsFamily(MTL::GPUFamilyApple9))
-+#else
- 		if (device->supportsRaytracing())
-+#endif // PLATFORM_IOS
  		{
  			capabilities |= GraphicsDeviceCapability::RAYTRACING;
  			TOPLEVEL_ACCELERATION_STRUCTURE_INSTANCE_SIZE = sizeof(MTL::IndirectAccelerationStructureInstanceDescriptor);
-@@ -1783,6 +1794,7 @@ using namespace metal_internal;
+@@ -1783,6 +1795,7 @@ using namespace metal_internal;
  		}
  		
  		queues[QUEUE_GRAPHICS].queue = NS::TransferPtr(device->newMTL4CommandQueue());
@@ -531,7 +544,7 @@ index b61d384..2c46a23 100644
  		queues[QUEUE_GRAPHICS].queue->addResidencySet(allocationhandler->residency_set.get());
  		queues[QUEUE_COMPUTE].queue = NS::TransferPtr(device->newMTL4CommandQueue());
  		queues[QUEUE_COMPUTE].queue->addResidencySet(allocationhandler->residency_set.get());
-@@ -1862,7 +1874,9 @@ using namespace metal_internal;
+@@ -1862,7 +1875,9 @@ using namespace metal_internal;
  		
  		CGSize size = {(CGFloat)desc->width, (CGFloat)desc->height};
  		internal_state->layer->setDrawableSize(size);
@@ -541,7 +554,7 @@ index b61d384..2c46a23 100644
  		internal_state->layer->setPixelFormat(_ConvertPixelFormat(desc->format));
  
  		if (window != nullptr)
-@@ -1950,6 +1964,9 @@ using namespace metal_internal;
+@@ -1950,6 +1965,9 @@ using namespace metal_internal;
  			heap_desc->setResourceOptions(resource_options);
  			heap_desc->setSize(sizealign.size);
  			heap_desc->setType(MTL::HeapTypePlacement);
@@ -551,7 +564,7 @@ index b61d384..2c46a23 100644
  			heap_desc->setMaxCompatiblePlacementSparsePageSize(sparse_page_size);
  			NS::SharedPtr<MTL::Heap> heap = NS::TransferPtr(device->newHeap(heap_desc.get()));
  			internal_state->buffer = NS::TransferPtr(heap->newBuffer(desc->size, resource_options, 0));
-@@ -2079,6 +2096,9 @@ using namespace metal_internal;
+@@ -2079,6 +2097,9 @@ using namespace metal_internal;
  			heap_desc->setResourceOptions(descriptor->resourceOptions());
  			heap_desc->setSize(sizealign.size);
  			heap_desc->setType(MTL::HeapTypePlacement);
@@ -561,6 +574,27 @@ index b61d384..2c46a23 100644
  			heap_desc->setMaxCompatiblePlacementSparsePageSize(sparse_page_size);
  			NS::SharedPtr<MTL::Heap> heap = NS::TransferPtr(device->newHeap(heap_desc.get()));
  			internal_state->texture = NS::TransferPtr(heap->newTexture(descriptor.get(), 0));
+@@ -2306,7 +2327,7 @@ using namespace metal_internal;
+ 		if (stage == ShaderStage::CS)
+ 		{
+ 			error = nullptr;
+-			internal_state->compute_pipeline = NS::TransferPtr(device->newComputePipelineState(internal_state->function.get(), &error));
++			{ Building clock; internal_state->compute_pipeline = NS::TransferPtr(device->newComputePipelineState(internal_state->function.get(), &error)); }
+ 			if (error != nullptr)
+ 			{
+ 				NS::String* errDesc = error->localizedDescription();
+@@ -2720,9 +2741,9 @@ using namespace metal_internal;
+ 			MTL::AutoreleasedRenderPipelineReflection* reflection = nullptr;
+ 			NS::Error* error = nullptr;
+ 			if (internal_state->descriptor.get() != nullptr)
+-				internal_state->render_pipeline = NS::TransferPtr(device->newRenderPipelineState(internal_state->descriptor.get(), &error));
++				{ Building clock; internal_state->render_pipeline = NS::TransferPtr(device->newRenderPipelineState(internal_state->descriptor.get(), &error)); }
+ 			else
+-				internal_state->render_pipeline = NS::TransferPtr(device->newRenderPipelineState(internal_state->ms_descriptor.get(), MTL::PipelineOptionNone, reflection, &error));
++				{ Building clock; internal_state->render_pipeline = NS::TransferPtr(device->newRenderPipelineState(internal_state->ms_descriptor.get(), MTL::PipelineOptionNone, reflection, &error)); }
+ 			if (error != nullptr)
+ 			{
+ 				NS::String* errDesc = error->localizedDescription();
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.h b/WickedEngine/wiGraphicsDevice_Metal.h
 index 9104db9..0689ba8 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.h
@@ -644,10 +678,58 @@ index 4a6fdc5..e1fb560 100644
  		const wi::Canvas& canvas,
  		float x,
 diff --git a/WickedEngine/wiRenderer.cpp b/WickedEngine/wiRenderer.cpp
-index 76dff33..b74a12a 100644
+index 76dff33..6ea2e9f 100644
 --- a/WickedEngine/wiRenderer.cpp
 +++ b/WickedEngine/wiRenderer.cpp
-@@ -5506,6 +5506,7 @@ void UpdateRenderData(
+@@ -1928,9 +1928,11 @@ void LoadShaders()
+ 	for (uint32_t renderPass = 0; renderPass < RENDERPASS_COUNT; ++renderPass)
+ 	{
+ 		const uint32_t materialtype_differentiation = renderPass == RENDERPASS_MAIN ? MaterialComponent::SHADERTYPE_COUNT : 1; // only RENDERPASS_MAIN needs to handle different material shader types
++		if (renderPass == RENDERPASS_VOXELIZE || renderPass == RENDERPASS_RAINBLOCKER) continue; // [three-pedals] only what the game draws: some 70 programs in place of 5000, which kept a phone loading for two minutes. DrawInstances logs what is missed
+ 		for (uint32_t shaderType = 0; shaderType < materialtype_differentiation; ++shaderType)
+ 		{
+-			for (uint32_t mesh_shader = 0; mesh_shader <= (device->CheckCapability(GraphicsDeviceCapability::MESH_SHADER) ? 1u : 0u); ++mesh_shader)
++			if (shaderType != MaterialComponent::SHADERTYPE_PBR && shaderType != MaterialComponent::SHADERTYPE_CARTOON && shaderType != MaterialComponent::SHADERTYPE_UNLIT && shaderType != MaterialComponent::SHADERTYPE_PBR_CLEARCOAT) continue;
++			for (uint32_t mesh_shader = 0; mesh_shader <= (IsMeshShaderAllowed() ? 1u : 0u); ++mesh_shader)
+ 			{
+ 				wi::jobsystem::Execute(object_pso_job_ctx, [=](wi::jobsystem::JobArgs args) {
+ 					for (uint32_t blendMode = 0; blendMode < BLENDMODE_COUNT; ++blendMode)
+@@ -1939,7 +1941,7 @@ void LoadShaders()
+ 						{
+ 							for (uint32_t tessellation = 0; tessellation <= 1; ++tessellation)
+ 							{
+-								if (tessellation && renderPass > RENDERPASS_PREPASS_DEPTHONLY)
++								if (tessellation || blendMode > BLENDMODE_ALPHA || cullMode > 2 || (blendMode == BLENDMODE_OPAQUE && cullMode == (uint32_t)CullMode::FRONT))
+ 									continue;
+ 								for (uint32_t alphatest = 0; alphatest <= 1; ++alphatest)
+ 								{
+@@ -2130,7 +2132,7 @@ void LoadShaders()
+ 											renderpass_info.rt_formats[0] = renderPass == RENDERPASS_MAIN ? format_rendertarget_main : format_idbuffer;
+ 										}
+ 										renderpass_info.ds_format = format_depthbuffer_main;
+-										constexpr uint32_t msaa_support[] = { 1,2,4,8 };
++										constexpr uint32_t msaa_support[] = { 1 };
+ 										for (uint32_t msaa : msaa_support)
+ 										{
+ 											variant.bits.sample_count = msaa;
+@@ -2152,7 +2154,7 @@ void LoadShaders()
+ 										renderpass_info.ds_format = format_depthbuffer_envprobe;
+ #ifdef __APPLE__
+ 										// Note: Apple doesn't necessarily support all MSAA smaple counts, so try to create for all possible ones:
+-										constexpr uint32_t msaa_support[] = { 1,2,4,8 };
++										constexpr uint32_t msaa_support[] = { 1 };
+ #else
+ 										constexpr uint32_t msaa_support[] = { 1,EnvironmentProbeComponent::envmapMSAASampleCount };
+ #endif // __APPLE__
+@@ -3327,6 +3329,7 @@ void RenderMeshes(
+ 					variant.bits.mesh_shader = meshShaderRequested;
+ 
+ 					pso = GetObjectPSO(variant);
++					if (pso == nullptr && !wi::jobsystem::IsBusy(object_pso_job_ctx)) { static std::mutex m; static wi::unordered_set<uint32_t> said; std::scoped_lock l(m); if (said.insert(variant.value).second) wilog("MISSING program: pass %d shader %d blend %d cull %d alphatest %d samples %d", (int)renderPass, (int)variant.bits.shadertype, (int)variant.bits.blendmode, (int)variant.bits.cullmode, (int)variant.bits.alphatest, (int)variant.bits.sample_count); } // [three-pedals]
+ 
+ 					if ((filterMask & FILTER_TRANSPARENT) && variant.bits.cullmode == (uint32_t)CullMode::NONE)
+ 					{
+@@ -5506,6 +5509,7 @@ void UpdateRenderData(
  			push.slice_offset = impostor.textureIndex * impostorCaptureAngles * 3;
  			push.radius = sphere.radius;
  			push.center = sphere.center;
@@ -655,7 +737,7 @@ index 76dff33..b74a12a 100644
  			device->PushConstants(&push, sizeof(push), cmd);
  			device->Dispatch((push.count + 63u) / 64u, 1, 1, cmd);
  		}
-@@ -9815,7 +9816,7 @@ void RefreshImpostors(const Scene& scene, CommandList cmd)
+@@ -9815,7 +9819,7 @@ void RefreshImpostors(const Scene& scene, CommandList cmd)
  	device->EventBegin("Impostor Refresh", cmd);
  
  	Viewport viewport;
@@ -664,7 +746,7 @@ index 76dff33..b74a12a 100644
  	device->BindViewports(1, &viewport, cmd);
  
  	BindCommonResources(cmd);
-@@ -10748,6 +10749,23 @@ void GenerateMipChain(const Texture& texture, MIPGENFILTER filter, CommandList c
+@@ -10748,6 +10752,23 @@ void GenerateMipChain(const Texture& texture, MIPGENFILTER filter, CommandList c
  
  void BlockCompress(const Texture& texture_src, const Texture& texture_bc, CommandList cmd, uint32_t dst_slice_offset)
  {
@@ -688,7 +770,7 @@ index 76dff33..b74a12a 100644
  	const uint32_t block_size = GetFormatBlockSize(texture_bc.desc.format);
  	TextureDesc desc;
  	desc.width = std::max(1u, (texture_bc.desc.width + block_size - 1) / block_size);
-@@ -13858,7 +13876,7 @@ void Postprocess_RTAO(
+@@ -13858,7 +13879,7 @@ void Postprocess_RTAO(
  	rtao_range = range;
  	rtao_power = power;
  	postprocess.params0.w = (float)res.frame;

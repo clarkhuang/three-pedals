@@ -23,6 +23,7 @@ app() { k=$1; A=$B/ios/$k/ThreePedals.app; C=$A; M=$A; o=$O/obj-$k; mkdir -p $o;
   xcrun -sdk $K clang++ -target $T -isysroot $S ${x[@]+"${x[@]}"} "${objs[@]}" $L/libWickedEngine_iOS.a "${fw[@]}" -Wl,-dead_strip -o $M/ThreePedals
   mkdir -p $C/shaders $C/data/roads; rsync -a --delete $B/ios-shaders/ $C/shaders/metal/; roads=${ROADS:-$(ls $B/roads | xargs)}; for d in $C/data/roads/*; do has "$roads" "$(basename "$d")" || rm -rf "$d"; done; for r in $roads; do rsync -a --delete $B/roads/$r $C/data/roads/; done; for d in cars trees tex cabin data; do rsync -a --delete $B/$d $C/data/; done
   for f in $C/data/cars/*.png; do [ $(sips -g pixelWidth $f | awk 'END{print $2}') -le 2048 ] || sips -Z 2048 $f >/dev/null; done # a quarter of the memory: the car's pictures are the biggest thing a phone has to hold
+  node native/half.mjs $C/data/cars/*.dds; touch $C/data/cars/*.dds # after the pictures they stand for, or they count as stale
   rsync -aL --delete $B/ui/res/assets $C/data/; I=$([ $k = cat ] && echo $A/Contents/Info.plist || echo $A/Info.plist); cp native/ios/Info.plist $I; pl() { plutil -replace "$1" "-$2" "$3" $I; }; pl CFBundleShortVersionString string ${VERSION:-2.0.0}; pl CFBundleVersion string ${N:-1}
   if [ $k = cat ]; then plutil -remove LSRequiresIPhoneOS $I; pl LSMinimumSystemVersion string 26.0; pl CFBundleIdentifier string io.github.clarkhuang.threepedals.try; codesign -s - -f $A 2>&1 | tail -1; else
     # what Xcode would have added, which App Store Connect asks for

@@ -1,6 +1,9 @@
 #include "stage.h"
 #include "wiTextureHelper.h"
 #include <map>
+#include <chrono>
+void tp_built(int& n, double& s); // the engine: graphics programs built so far, and seconds spent on them on all threads
+static void mark(const char* what) { static const auto t0 = std::chrono::steady_clock::now(); int n; double s; tp_built(n, s); wilog("LOAD %s at %.1f s, %d programs built in %.1f s of work", what, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), n, s); }
 using namespace wi::ecs; using namespace wi::scene;
 // light and picture size, from quickest to finest. q: 1 without ray tracing, 2 with. up: FSR2's own steps (0 quality .. 3 ultra performance)
 static std::map<std::string, float> tuned; float tune(const char* n, float usual) { if (tuned.empty()) return usual; auto i = tuned.find(n); return i == tuned.end() ? usual : i->second; } void retune(const std::string& n, float v) { tuned[n] = v; }
@@ -20,7 +23,7 @@ void Road::load(const std::string& data, const std::string& name, const tp::Cars
 	}
 	pack.bin = {}; wi::unordered_set<Entity> set; S.FindAllEntities(set); all.assign(set.begin(), set.end()); ok = true; pr = .95f;
 }
-void Stage::setup(const std::string& d) { data = d; setMSAASampleCount(1); lot = std::make_unique<Scene>(); boot = std::thread([this] { cars.load(data + "/data/cars.json"); const char* ID[] = { "t", "s", "g" }; for (int i = 0; i < 3; i++) { car[i].load(*lot, data, ID[i]); progress = .1f * (i + 1); } parked = true; }); }
+void Stage::setup(const std::string& d) { mark("start"); data = d; setMSAASampleCount(1); lot = std::make_unique<Scene>(); boot = std::thread([this] { cars.load(data + "/data/cars.json"); const char* ID[] = { "t", "s", "g" }; for (int i = 0; i < 3; i++) { car[i].load(*lot, data, ID[i]); progress = .1f * (i + 1); } mark("cars read"); parked = true; }); }
 bool Stage::built() {
 	if (!lot) return true; if (!parked) return false; boot.join(); Scene& S = *scene; S.Merge(*lot); lot.reset(); cabin.load(data);
 	probe = S.Entity_CreateEnvironmentProbe("probe", XMFLOAT3(0, 0, 0)); EnvironmentProbeComponent& P = *S.probes.GetComponent(probe); P.resolution = 256; P.SetRealTime(true); P.realtime_update_interval = .5f; S.transforms.GetComponent(probe)->scale_local = XMFLOAT3(400, 200, 400); return true;
@@ -28,7 +31,7 @@ bool Stage::built() {
 void Stage::drop() { if (!road) return; endPodium(); for (Entity e : road->all) scene->Entity_Remove(e, false); road.reset(); }
 void Stage::want(const std::string& r) { asked = r; bad.clear(); if (road && road->id == r) return; if (job.joinable() && !done) return; if (job.joinable()) job.join(); coming.reset(); done = false; drop(); fresh = 14; progress = 0; coming = std::make_unique<Road>(); job = std::thread([this, r] { coming->load(data, r, cars, levels < 2 ? 60 : 90, progress); done = true; }); }
 bool Stage::here(const std::string& r) {
-	if (done && job.joinable()) { job.join(); done = false; if (coming->id != asked) { coming.reset(); want(asked); return false; } if (!coming->ok) { bad = asked; coming.reset(); return false; } drop(); scene->Merge(coming->scene); road = std::move(coming); fresh = 14; setExposure(road->expo); }
+	if (done && job.joinable()) { job.join(); done = false; if (coming->id != asked) { coming.reset(); want(asked); return false; } if (!coming->ok) { bad = asked; coming.reset(); return false; } drop(); scene->Merge(coming->scene); road = std::move(coming); fresh = 14; setExposure(road->expo); mark("road in"); }
 	return road && road->id == r;
 }
 void Stage::level(int l) {
@@ -37,7 +40,7 @@ void Stage::level(int l) {
 	setBloomEnabled(true); setBloomThreshold(3); setMotionBlurEnabled(true); setDepthOfFieldEnabled(l > 0); setEyeAdaptionEnabled(true); setEyeAdaptionKey(.27f); setEyeAdaptionRate(1.5f); setLightShaftsEnabled(false); setSharpenFilterEnabled(true); setSharpenFilterAmount(.2f); setTonemap(wi::renderer::Tonemap::ACES); setFSR2Enabled(true); setFSR2Preset((FSR2_Preset)LEVELS[l].up); setFSR2Sharpness(.3f); wilog("picture level %d, ray tracing %d", l, rt);
 }
 void Stage::Update(float dt) {
-	Scene& S = *scene; if (lot) { RenderPath3D::Update(dt); return; } if (fresh > 0 && road && !job.joinable() && !wi::renderer::IsPipelineCreationActive()) fresh--; const bool cut = look.cut || fresh > 0; const int f = look.focus; bool on[3] = {}; for (const View& v : look.cars) { car[v.car].pose(S, v); on[v.car] = !(look.inside && v.car == f); } for (int i = 0; i < 3; i++) car[i].show(S, on[i]);
+	Scene& S = *scene; if (lot) { RenderPath3D::Update(dt); return; } if (fresh > 0 && road && !job.joinable() && !wi::renderer::IsPipelineCreationActive() && !--fresh) mark("ready"); const bool cut = look.cut || fresh > 0; const int f = look.focus; bool on[3] = {}; for (const View& v : look.cars) { car[v.car].pose(S, v); on[v.car] = !(look.inside && v.car == f); } for (int i = 0; i < 3; i++) car[i].show(S, on[i]);
 	const View* st = nullptr; for (const View& v : look.cars) if (v.car == f) st = &v; if (st) { TransformComponent& T = *S.transforms.GetComponent(probe); T.translation_local = XMFLOAT3((float)-st->x, (float)st->y + 3, (float)st->z); T.SetDirty(); if (look.cut) S.probes.GetComponent(probe)->SetDirty(); }
 	if (road && S.weathers.GetCount()) { WeatherComponent& W = S.weathers[0]; W.tp[6] = XMFLOAT4(st ? (float)st->s : 0, road->track.closed ? (float)road->track.length : 1e9f, (float)look.flow, (float)std::fmod(look.time, 61)); for (Entity e : road->lines) S.objects.GetComponent(e)->SetRenderable(look.guide); }
 	camera->Eye = xyz(rig.pos); camera->At = xyz(rig.fwd); camera->Up = xyz(rig.up); camera->fov = (float)rig.fov; camera->zNearP = (float)rig.near; camera->zFarP = 12000; camera->shift = XMFLOAT2((float)rig.shiftX, (float)rig.shiftY); camera->focal_length = (float)rig.fo; camera->aperture_size = (float)rig.ap * tune("dof", .4f) * GetPhysicalHeight() / getDepthOfFieldStrength(); camera->SetDirty(); camera->UpdateCamera();
