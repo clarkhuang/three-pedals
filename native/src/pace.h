@@ -3,7 +3,7 @@
 #include <cstdint>
 struct Pace {
 	struct Step { int level; float size; }; // level: LEVELS in stage.cpp. size: share of the view's pixels across that are drawn; the rest is stretched, and the screens on top stay sharp
-	static constexpr int TOP = 8;
+	static constexpr int TOP = 9;
 	double power = 1, view = 3.7; int now = -1, want = 0, mode = 0; char chip[96] = ""; double took = 0, shown = 0, clock = 0; // the last second's average: ms on the chip, ms between pictures; seconds played
 	void begin(double megapixels); // reads the chip, picks the first step
 	void prefer(int quality, bool restart = true); // 0 automatic, 1 smoother, 2 sharper

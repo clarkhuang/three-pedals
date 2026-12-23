@@ -8,12 +8,12 @@
 #if !TARGET_OS_IPHONE
 #import <IOKit/IOKitLib.h>
 #endif
-// megapixels shown, the level, and ms per picture on an M4 Pro (20 cores) as a fixed part and a part per megapixel. Measured in December 2026: the first four on Big Sur with the lighter cars, the others on Sebring and the Ring before those
-static const struct { double mp; int level; double fix, per; } LADDER[Pace::TOP + 1] = { { .9, 0, 3.2, 1.36 }, { 1.4, 0, 3.2, 1.36 }, { 2.1, 0, 3.2, 1.36 }, { 2.1, 1, 3.4, 1.43 }, { 2.8, 2, 4, 2.2 }, { 4.5, 2, 4, 2.2 }, { 4.5, 3, 4, 2.8 }, { 5, 4, 4, 3.3 }, { 9, 4, 4, 3.3 } };
+// megapixels shown, the level, and ms per picture on an M4 Pro (20 cores) as a fixed part and a part per megapixel. Measured in December 2026: level 1 and 2 on Big Sur with the lighter cars, the finer ones on Sebring and the Ring before those. Level 0 is level 1 less about a third of what shadows cost there, not yet timed
+static const struct { double mp; int level; double fix, per; } LADDER[Pace::TOP + 1] = { { .9, 0, 2.6, 1.36 }, { 1.4, 0, 2.6, 1.36 }, { 2.1, 0, 2.6, 1.36 }, { 2.1, 1, 3.2, 1.36 }, { 2.1, 2, 3.4, 1.43 }, { 2.8, 3, 4, 2.2 }, { 4.5, 3, 4, 2.2 }, { 4.5, 4, 4, 2.8 }, { 5, 5, 4, 3.3 }, { 9, 5, 4, 3.3 } };
 #if TARGET_OS_IPHONE
-static const int FLOOR = 1, LAST = 3; // ray tracing takes 700 MB more, which a phone cannot spare
+static const int FLOOR = 1, START = 1, LAST = 4; // ray tracing takes 700 MB more, which a phone cannot spare
 #else
-static const int FLOOR = 2, LAST = Pace::TOP; // below 2.1 megapixels little time is saved and a Mac's screen shows the blur, so only "smoother" goes there
+static const int FLOOR = 0, START = 3, LAST = Pace::TOP; // below 2.1 megapixels a Mac's screen shows the blur, so the guess never starts there. A Mac that turns out too slow lightens its shadows first, then goes there: a stutter is worse
 #endif
 void Pace::begin(double mp) {
 	view = mp; id<MTLDevice> d = MTLCreateSystemDefaultDevice(); const char* s = d.name.UTF8String; strncpy(chip, s ? s : "", sizeof chip - 1); int cores = 0, gen = 0;
@@ -27,9 +27,9 @@ void Pace::begin(double mp) {
 	prefer(0);
 }
 Pace::Step Pace::step(int i) const { return { LADDER[i].level, (float)std::min(1., std::sqrt(LADDER[i].mp / view)) }; }
-double Pace::guess(int i) const { const double rays = LADDER[i].level > 1 && power < .5 ? 1.25 : 1; return (LADDER[i].fix + LADDER[i].per * std::min(view, LADDER[i].mp)) * rays / power; }
+double Pace::guess(int i) const { const double rays = LADDER[i].level > 2 && power < .5 ? 1.25 : 1; return (LADDER[i].fix + LADDER[i].per * std::min(view, LADDER[i].mp)) * rays / power; }
 bool Pace::same(int a, int b) const { const Step x = step(a), y = step(b); return x.level == y.level && std::fabs(x.size - y.size) < .02f; }
-void Pace::prefer(int q, bool again) { mode = q; if (!again) return; const int low = q == 1 ? 0 : FLOOR; want = low; for (int i = low + 1; i <= LAST; i++) if (guess(i) < budget() * .9) want = i; while (want > low && same(want, want - 1)) want--; for (double& b : barred) b = 0; for (double& w : wait) w = 45; sum = walls = n = calm = 0; }
+void Pace::prefer(int q, bool again) { mode = q; if (!again) return; const int low = q == 1 ? 0 : START; want = low; for (int i = low + 1; i <= LAST; i++) if (guess(i) < budget() * .9) want = i; while (want > low && same(want, want - 1)) want--; for (double& b : barred) b = 0; for (double& w : wait) w = 45; sum = walls = n = calm = 0; }
 bool Pace::frame(double ms, double wall) {
 	ms = std::min(ms, wall * 1.02) * slower; // pictures overlap on the chip when it is behind
 	if (wall > 90 && ms < wall * .5) return false; // a hitch, with the chip idle
