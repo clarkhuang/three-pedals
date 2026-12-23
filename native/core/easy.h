@@ -1,0 +1,17 @@
+// js/easy.js: who works the pedals.
+#pragma once
+#include "physics.h"
+namespace tp {
+// the closest car ahead
+struct Ahead { double gap = 0, lat = 0, v = 0; };
+class Easy {
+public:
+	Car& k; const Track& tr; Line line, push; double flow = .5, clean = 0, t = 0, stuck = 0, hot = 0;
+	// line: the road's own racing line. prof: this car's speed profile on this road (rail.h)
+	Easy(Car& car, const Line& line, const Line& prof);
+	// inp: what the player gave. Returns pedals plus the player's steering with a light hand on it
+	Input drive(double dt, const Input& inp, const Ahead* near = nullptr);
+};
+// Manual with brake-on-lift. prof is the car's own limit on this road
+Input lift(const Car& k, const Input& inp, const Line& prof);
+}

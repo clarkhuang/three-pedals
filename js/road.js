@@ -42,7 +42,7 @@ export function roadMaterial(tr, tex) {
       .replace('#include <normal_fragment_maps>', `{ vec3 tn=texture2D(tN,uv*${ring ? '.62' : '.50'}).xyz*2.-1.; float fd=1.-smoothstep(8.,45.,length(vViewPosition)); vec3 T=normalize(dFdx(vViewPosition)*dFdy(vE.y)-dFdy(vViewPosition)*dFdx(vE.y)); vec3 B=cross(normal,T); normal=normalize(normal+(T*tn.y+B*tn.x)*.55*fd); }`);
   }; m.customProgramCacheKey = () => 'road' + tr.name; return m;
 }
-function paintTex() { // fans' chalk and paint, as on the real lap
+export function paintTex() { // fans' chalk and paint, as on the real lap
   const c = document.createElement('canvas'); c.width = 512; c.height = 2048; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 2048); g.fillStyle = '#fff'; g.textAlign = 'center'; const T = ['EIFEL', 'RING', '♥', 'NOS', '911', 'GO!', 'KALLE', '24h', 'ADENAU', 'MSC', 'BERGWERK', 'TOM + JANA', '20.832', 'VOLLGAS'];
   for (let i = 0; i < 9; i++) { g.save(); g.translate(150 + Math.random() * 220, 130 + i * 215); g.rotate((Math.random() - .5) * .35); g.scale(1, 1.6); g.font = `${Math.random() > .5 ? 'bold' : ''} ${44 + Math.random() * 46}px "Comic Sans MS","Marker Felt",cursive`; g.globalAlpha = .55 + Math.random() * .45; g.fillText(T[(i * 5 + 2) % T.length], 0, 0); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;

@@ -5,6 +5,9 @@ Read this first. It is the only instruction file; `CLAUDE.md` imports it.
 ## What the owner wants
 A game that helps them choose which 911 to buy, and feels like an action film while doing it. Realism comes first: real specs, real roads, believable sound, cars that look like the photos. Their requests are in `prompts/history.md`, word for word. Read them before a big change.
 
+## Two games in one repo
+2.0 is native: `native/`, C++ and SwiftUI on Wicked Engine, for Mac and iPhone. Start at `docs/native-engine.md`. The JavaScript below is 1.x: no longer shipped, but still the source of the roads, cars, specs and numbers that `native/export.sh` packs.
+
 ## Shape of the code
 - No bundler, no framework. `index.html` loads `js/main.js` as a module; Three.js 0.170.0 comes from a CDN import map, and from a local copy in the Mac app.
 - `js/main.js` owns the loop and the modes (home, film, drive, podium). `docs/architecture.md` has one line on every module.

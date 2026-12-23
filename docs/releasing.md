@@ -2,7 +2,17 @@
 
 Bump `version` in `package.json`, then `npm test`.
 
+## 2.0, the native apps
+```bash
+N=4 bash native/pack.sh                 # build/native/mac/Three Pedals.app, standalone, signed with the Developer ID. N is the build number
+bash native/ios/build.sh engine phone mac && bash native/ios/build.sh shaders && bash native/ios/build.sh archive 2
+mv build/native/ios/ThreePedals-2.0.0-2.xcarchive build/ios/ && node tools/ios/asc.mjs upload 2
+```
+`asc.mjs` takes the version from `package.json`. The Mac app is not notarised, so a copy that arrives over the network is blocked on first launch until it is allowed in Privacy & Security. Everything below is 1.x.
+
 ## Web version (Claude artifact)
+Dropped by the owner on 23 December 2026: 1.5.0 is the last version there. The steps stay for reference.
+
 The page is the artifact "Three pedals": <https://claude.ai/artifact/MrcmRmBvvnVn98E9b2Wdai>, private to the owner. It is made of `index.html`, `css/`, `js/` and `assets/` only. List its files first, then update the ones that changed and remove any the game no longer uses. Leave out `mac/`, `dev/`, `tools/`, `reference/`.
 
 Any static web host works too: serve those same four.

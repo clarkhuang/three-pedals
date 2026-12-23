@@ -1,0 +1,898 @@
+diff --git a/WickedEngine/offlineshadercompiler.cpp b/WickedEngine/offlineshadercompiler.cpp
+index edc1f81..ecefea6 100644
+--- a/WickedEngine/offlineshadercompiler.cpp
++++ b/WickedEngine/offlineshadercompiler.cpp
+@@ -602,6 +602,19 @@ int main(int argc, char* argv[])
+ 	shaders.back().permutations.emplace_back().defines = { "ADVANCED" };
+ 	shaders.back().permutations.emplace_back().defines = { "ADVANCED", "DEBUG" };
+ 
++	// [three-pedals] our own shaders, "nameVS namePS nameCS" in WI_EXTRA: the last two letters are the stage
++	if (const char* extra = getenv("WI_EXTRA"))
++	{
++		std::string list = std::string(extra) + " ";
++		for (size_t p = 0, e; (e = list.find(' ', p)) != std::string::npos; p = e + 1)
++		{
++			if (e - p < 3)
++				continue;
++			const std::string stage = list.substr(e - 2, 2);
++			shaders.push_back({ list.substr(p, e - p), stage == "VS" ? wi::graphics::ShaderStage::VS : stage == "PS" ? wi::graphics::ShaderStage::PS : wi::graphics::ShaderStage::CS });
++		}
++	}
++
+ 	// Simplify permutation iteration:
+ 	for (auto& shader : shaders)
+ 	{
+@@ -611,7 +624,7 @@ int main(int argc, char* argv[])
+ 		}
+ 	}
+ 
+-	wi::jobsystem::Initialize();
++	wi::jobsystem::Initialize(getenv("WI_JOBS") ? (uint32_t)atoi(getenv("WI_JOBS")) : ~0u); // [three-pedals]
+ 	wi::jobsystem::context ctx;
+ 
+ 	static std::string SHADERSOURCEPATH = wi::renderer::GetShaderSourcePath();
+diff --git a/WickedEngine/shaders/ShaderInterop_Renderer.h b/WickedEngine/shaders/ShaderInterop_Renderer.h
+index ca09059..51473cf 100644
+--- a/WickedEngine/shaders/ShaderInterop_Renderer.h
++++ b/WickedEngine/shaders/ShaderInterop_Renderer.h
+@@ -1290,7 +1290,7 @@ static const uint TILED_CULLING_GRANULARITY = TILED_CULLING_BLOCKSIZE / TILED_CU
+ static const uint VISIBILITY_BLOCKSIZE = 8;
+ static const uint VISIBILITY_TILED_CULLING_GRANULARITY = TILED_CULLING_BLOCKSIZE / VISIBILITY_BLOCKSIZE;
+ 
+-static const int impostorCaptureAngles = 36;
++static const int impostorCaptureAngles = 12;
+ 
+ // These option bits can be read from options constant buffer value:
+ enum FRAME_OPTIONS
+@@ -1710,7 +1710,7 @@ struct ImpostorPreparePush
+ 	float radius;			// static impostors only: mesh bounding sphere radius
+ 
+ 	float3 center;			// static impostors only: mesh bounding sphere center in mesh space
+-	uint padding;
++	float swap;				// static impostors only: nearer than this a real tree stands in its place
+ };
+ 
+ struct WetmapPush
+diff --git a/WickedEngine/shaders/ShaderInterop_Weather.h b/WickedEngine/shaders/ShaderInterop_Weather.h
+index 45a3ea5..a746bac 100644
+--- a/WickedEngine/shaders/ShaderInterop_Weather.h
++++ b/WickedEngine/shaders/ShaderInterop_Weather.h
+@@ -384,6 +384,7 @@ struct alignas(16) ShaderWeather
+ 	ShaderOcean ocean;
+ 	AtmosphereParameters atmosphere;
+ 	VolumetricCloudParameters volumetric_clouds;
++	float4 tp[8]; // Three Pedals: skylight from +x, -x, +y, -y, +z, -z
+ };
+ 
+ #endif // WI_SHADERINTEROP_WEATHER_H
+diff --git a/WickedEngine/shaders/bloomseparateCS.hlsl b/WickedEngine/shaders/bloomseparateCS.hlsl
+index 3abc0b0..3007a7a 100644
+--- a/WickedEngine/shaders/bloomseparateCS.hlsl
++++ b/WickedEngine/shaders/bloomseparateCS.hlsl
+@@ -9,7 +9,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ {
+ 	const float2 uv = DTid.xy + 0.5;
+ 
+-	half3 color = 0;
++	float3 color = 0; // Three Pedals: four sun glints summed in half precision become infinite, and one such pixel turned the whole picture black
+ 
+ 	Texture2D<half4> texture_input = bindless_textures_half4[descriptor_index(bloom.texture_input)];
+ 	color += texture_input.SampleLevel(sampler_linear_clamp, (uv + float2(-0.5, -0.5)) * bloom.resolution_rcp, 0).rgb;
+@@ -29,8 +29,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ 	
+ 	color *= exposure;
+ 
+-	color = min(color, 10); // clamp upper limit: avoid incredibly large values to overly dominate bloom (high speculars were causing problems)
+-	color = max(color - bloom.threshold, 0);
++	{ float l = max(color.r, max(color.g, color.b)); color *= min(l, 20 * exposure) / (l + 1e-4); } // Three Pedals: the whole picture blooms, as light does in a lens
+ 
+ 	bindless_rwtextures[descriptor_index(bloom.texture_output)][DTid.xy] = float4(color, 1);
+ }
+diff --git a/WickedEngine/shaders/fogHF.hlsli b/WickedEngine/shaders/fogHF.hlsli
+index 990d4a0..74c4386 100644
+--- a/WickedEngine/shaders/fogHF.hlsli
++++ b/WickedEngine/shaders/fogHF.hlsli
+@@ -2,6 +2,7 @@
+ #define WI_FOG_HF
+ #include "globals.hlsli"
+ #include "skyAtmosphere.hlsli"
++#include "tpAir.hlsli"
+ 
+ // [-0.999; 0.999] Describes how the lighting is destributed across sky
+ #define FOG_INSCATTERING_PHASE_G 0.6
+@@ -57,6 +58,7 @@ inline half GetFogAmount(float distance, float3 O, float3 V)
+ 
+ inline half4 GetFog(float distance, float3 O, float3 V)
+ {
++	return tpHaze(distance, O, V);
+ 	half3 fogColor = 0;
+ 	
+ 	if ((GetFrame().options & OPTION_BIT_REALISTIC_SKY) && (GetFrame().options & OPTION_BIT_OVERRIDE_FOG_COLOR) == 0)
+diff --git a/WickedEngine/shaders/hairparticleHF.hlsli b/WickedEngine/shaders/hairparticleHF.hlsli
+index 4261bf8..f8f1cf2 100644
+--- a/WickedEngine/shaders/hairparticleHF.hlsli
++++ b/WickedEngine/shaders/hairparticleHF.hlsli
+@@ -7,6 +7,10 @@
+ #define HairGetGeometry() (load_geometry(HairGetInstance().geometryOffset))
+ #define HairGetMaterial() (load_material(HairGetGeometry().materialIndex))
+ 
++// far off, a tuft's thin blades average away and leave only its dark foot: thicken them by how small the picture is drawn
++inline half tpTuftLod(in ShaderMaterial m, float2 uv) { return max(0, bindless_textures[descriptor_index(m.textures[BASECOLORMAP].texture_descriptor)].CalculateLevelOfDetail(sampler_linear_clamp, uv)); }
++inline half tpTuft(in ShaderMaterial m, float2 uv, half a) { return saturate(a * (1 + .30 * tpTuftLod(m, uv))); }
++
+ struct VertexToPixel
+ {
+ 	precise float4 pos : SV_POSITION;
+diff --git a/WickedEngine/shaders/hairparticlePS.hlsl b/WickedEngine/shaders/hairparticlePS.hlsl
+index 4dc121c..7c70c7e 100644
+--- a/WickedEngine/shaders/hairparticlePS.hlsl
++++ b/WickedEngine/shaders/hairparticlePS.hlsl
+@@ -4,6 +4,7 @@
+ #include "globals.hlsli"
+ #include "shadingHF.hlsli"
+ #include "hairparticleHF.hlsli"
++#include "tpSurface.hlsli"
+ 
+ struct HairShadowPush
+ {
+@@ -28,6 +29,7 @@ float4 main(VertexToPixel input) : SV_Target
+ 		color = material.textures[BASECOLORMAP].Sample(sampler_linear_wrap, input.tex.xyxy);
+ 	}
+ 	color *= material.GetBaseColor();
++	if ((material.userdata.x & 255) == 12) tpTurf(material, input.GetPos3D(), input.tex, tpTuftLod(material, input.tex), color);
+ 
+ 	float3 V = input.GetViewVector();
+ 	float dist = length(V);
+diff --git a/WickedEngine/shaders/hairparticlePS_prepass.hlsl b/WickedEngine/shaders/hairparticlePS_prepass.hlsl
+index b32d074..775b7e8 100644
+--- a/WickedEngine/shaders/hairparticlePS_prepass.hlsl
++++ b/WickedEngine/shaders/hairparticlePS_prepass.hlsl
+@@ -16,7 +16,7 @@ uint main(VertexToPixel input, out uint coverage : SV_Coverage) : SV_Target
+ 	[branch]
+ 	if (material.textures[BASECOLORMAP].IsValid())
+ 	{
+-		alpha = material.textures[BASECOLORMAP].Sample(sampler_linear_clamp, input.tex.xyxy).a;
++		alpha = tpTuft(material, input.tex, material.textures[BASECOLORMAP].Sample(sampler_linear_clamp, input.tex.xyxy).a);
+ 	}
+ 	
+ 	coverage = AlphaToCoverage(alpha, material.GetAlphaTest(), input.GetDither(), input.pos);
+diff --git a/WickedEngine/shaders/hairparticlePS_prepass_depthonly.hlsl b/WickedEngine/shaders/hairparticlePS_prepass_depthonly.hlsl
+index f73f420..ca23fa9 100644
+--- a/WickedEngine/shaders/hairparticlePS_prepass_depthonly.hlsl
++++ b/WickedEngine/shaders/hairparticlePS_prepass_depthonly.hlsl
+@@ -12,7 +12,7 @@ void main(VertexToPixel input, out uint coverage : SV_Coverage)
+ 	[branch]
+ 	if (material.textures[BASECOLORMAP].IsValid())
+ 	{
+-		alpha = material.textures[BASECOLORMAP].Sample(sampler_linear_clamp, input.tex.xyxy).a;
++		alpha = tpTuft(material, input.tex, material.textures[BASECOLORMAP].Sample(sampler_linear_clamp, input.tex.xyxy).a);
+ 	}
+ 
+ 	coverage = AlphaToCoverage(alpha, material.GetAlphaTest(), input.GetDither(), input.pos);
+diff --git a/WickedEngine/shaders/impostor_prepareCS.hlsl b/WickedEngine/shaders/impostor_prepareCS.hlsl
+index d5d3248..4bff7ad 100644
+--- a/WickedEngine/shaders/impostor_prepareCS.hlsl
++++ b/WickedEngine/shaders/impostor_prepareCS.hlsl
+@@ -46,7 +46,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ 		center = position + float3(offset.x * c + offset.z * s, offset.y, -offset.x * s + offset.z * c);
+ 		radius = push.radius * scale;
+ 		sliceOffset = push.slice_offset;
+-		fadeDistance = 0; // never swapped in by distance, its creator removes it when it is replaced with a real object
++		fadeDistance = push.swap;
+ 		color = ~0u;
+ 	}
+ 	else
+@@ -70,7 +70,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ 	sphere.center = center;
+ 	sphere.radius = radius;
+ 
+-	const bool visible = sliceOffset >= 0 && !distance_culled && GetCamera().frustum.intersects(sphere);
++	const bool visible = push.static_impostors >= 0 && sliceOffset >= 0 && !distance_culled && GetCamera().frustum.intersects(sphere);
+ 
+ 	// Optimization: reduce to 1 atomic operation per wave
+ 	const uint waveAppendCount = WaveActiveCountBits(visible);
+diff --git a/WickedEngine/shaders/lightingHF.hlsli b/WickedEngine/shaders/lightingHF.hlsli
+index d656c89..0b3da23 100644
+--- a/WickedEngine/shaders/lightingHF.hlsli
++++ b/WickedEngine/shaders/lightingHF.hlsli
+@@ -512,6 +512,9 @@ inline void light_rect(in ShaderEntity light, in Surface surface, inout Lighting
+ inline half3 GetAmbient(in float3 N)
+ {
+ 	half3 ambient = 0;
++#if 1 // Three Pedals: measured skylight by direction
++	{ const float3 q = N * N; return q.x * GetWeather().tp[N.x < 0 ? 1 : 0].rgb + q.y * GetWeather().tp[N.y < 0 ? 3 : 2].rgb + q.z * GetWeather().tp[N.z < 0 ? 5 : 4].rgb; }
++#endif
+ 
+ 	[branch]
+ 	if (GetScene().globalprobe >= 0)
+diff --git a/WickedEngine/shaders/luminancePass2CS.hlsl b/WickedEngine/shaders/luminancePass2CS.hlsl
+index 39ff00f..3fde3ee 100644
+--- a/WickedEngine/shaders/luminancePass2CS.hlsl
++++ b/WickedEngine/shaders/luminancePass2CS.hlsl
+@@ -34,7 +34,7 @@ void main(uint groupIndex : SV_GroupIndex)
+ 		float luminanceLastFrame = luminance_histogram.Load<float>(LUMINANCE_BUFFER_OFFSET_LUMINANCE);
+ 		float adaptedLuminance = luminanceLastFrame + (weightedAverageLuminance - luminanceLastFrame) * (1 - exp(-max(GetFrame().delta_time, 0.01) * luminance_adaptionrate));
+ 		luminance_histogram.Store<float>(LUMINANCE_BUFFER_OFFSET_LUMINANCE, adaptedLuminance);
+-		luminance_histogram.Store<float>(LUMINANCE_BUFFER_OFFSET_EXPOSURE, luminance_eyeadaptionkey / max(adaptedLuminance, 0.0001));
++		luminance_histogram.Store<float>(LUMINANCE_BUFFER_OFFSET_EXPOSURE, clamp(luminance_eyeadaptionkey / (adaptedLuminance + 0.03), 0.62, 2.6));
+ 	}
+ 
+ 	luminance_histogram.Store(LUMINANCE_BUFFER_OFFSET_HISTOGRAM + groupIndex * 4, 0); // clear histogram for next frame
+diff --git a/WickedEngine/shaders/motionblurCS.hlsl b/WickedEngine/shaders/motionblurCS.hlsl
+index 89e5549..8e8e1b5 100644
+--- a/WickedEngine/shaders/motionblurCS.hlsl
++++ b/WickedEngine/shaders/motionblurCS.hlsl
+@@ -63,66 +63,7 @@ void main(uint3 Gid : SV_GroupID, uint3 GTid : SV_GroupThreadID)
+ 
+ #else
+ 
+-	const float strength = motionblur_strength;
+-
+-	const float2 neighborhood_velocity = neighborhoodmax[(pixel + (dither((float2)pixel) - 0.5f) * 16) / MOTIONBLUR_TILESIZE] * strength; // dither to reduce tile artifact
+-	const float neighborhood_velocity_magnitude = length(neighborhood_velocity);
+-	const float4 center_color = input[pixel];
+-
+-	const float2 center_velocity = texture_velocity.SampleLevel(sampler_point_clamp, uv, 0).xy * strength;
+-	const float center_velocity_magnitude = length(center_velocity);
+-	const float center_depth = texture_lineardepth.SampleLevel(sampler_point_clamp, uv, 0);
+-
+-	float seed = 12345;
+-	const float random_direction = blue_noise(pixel).x;
+-
+-#ifdef MOTIONBLUR_CHEAP
+-	const float2 sampling_direction = center_velocity * random_direction * postprocess.resolution_rcp;
+-#else
+-	const float2 sampling_direction = neighborhood_velocity * random_direction * postprocess.resolution_rcp;
+-#endif // MOTIONBLUR_CHEAP
+-
+-	const float range = 7.5f;
+-	float4 sum = 0;
+-	float numSampling = 0;
+-	float2 uv2 = uv - range * sampling_direction;
+-	[unroll]
+-	for (float i = -range; i <= range; i += 2.0f)
+-	{
+-		uv2 = GetCamera().clamp_uv_to_scissor(uv2);
+-		const float depth1 = texture_lineardepth.SampleLevel(sampler_point_clamp, uv2, 0);
+-		const float2 velocity1 = texture_velocity.SampleLevel(sampler_point_clamp, uv2, 0).xy;
+-		const float velocity_magnitude1 = length(velocity1);
+-		const float3 color1 = input.SampleLevel(sampler_point_clamp, uv2, 0).rgb;
+-		uv2 += sampling_direction;
+-		uv2 = GetCamera().clamp_uv_to_scissor(uv2);
+-		const float depth2 = texture_lineardepth.SampleLevel(sampler_point_clamp, uv2, 0);
+-		const float2 velocity2 = texture_velocity.SampleLevel(sampler_point_clamp, uv2, 0).xy;
+-		const float velocity_magnitude2 = length(velocity2);
+-		const float3 color2 = input.SampleLevel(sampler_point_clamp, uv2, 0).rgb;
+-		uv2 += sampling_direction;
+-		uv2 = GetCamera().clamp_uv_to_scissor(uv2);
+-
+-#ifdef MOTIONBLUR_CHEAP
+-		sum += float4(color1, 1);
+-		sum += float4(color2, 1);
+-#else
+-		float weight1 = SampleWeight(center_depth, depth1, neighborhood_velocity_magnitude, center_velocity_magnitude, velocity_magnitude1, 1000, GetCamera().z_far);
+-		float weight2 = SampleWeight(center_depth, depth2, neighborhood_velocity_magnitude, center_velocity_magnitude, velocity_magnitude2, 1000, GetCamera().z_far);
+-		
+-		bool2 mirror = bool2(depth1 > depth2, velocity_magnitude2 > velocity_magnitude1);
+-		weight1 = all(mirror) ? weight2 : weight1;
+-		weight2 = any(mirror) ? weight2 : weight1;
+-
+-		sum += weight1 * float4(color1, 1);
+-		sum += weight2 * float4(color2, 1);
+-#endif // MOTIONBLUR_CHEAP
+-
+-		numSampling += 2;
+-	}
+-	sum /= numSampling;
+-
+-	color.rgb = sum.rgb + (1 - sum.w) * center_color.rgb;
++	#include "tpBlur.hlsli" // [three-pedals]
+ 	color.a = center_color.a;
+ 
+ 	//color = float4(sum.www, 1);
+diff --git a/WickedEngine/shaders/objectHF.hlsli b/WickedEngine/shaders/objectHF.hlsli
+index b124e5f..54723f8 100644
+--- a/WickedEngine/shaders/objectHF.hlsli
++++ b/WickedEngine/shaders/objectHF.hlsli
+@@ -513,6 +513,9 @@ PixelInput main(VertexInput input)
+ 
+ 
+ #ifdef OBJECTSHADER_COMPILE_PS
++#ifdef TPSURFACE
++#include "tpSurface.hlsli"
++#endif // TPSURFACE
+ 
+ // Possible switches:
+ //	PREPASS				-	assemble object shader for depth prepass rendering
+@@ -803,6 +806,10 @@ float4 main(PixelInput input, in bool is_frontface : SV_IsFrontFace APPEND_COVER
+ #endif // OBJECTSHADER_USE_UVSETS
+ 
+ 
++#ifdef TPSURFACE
++	tpSurface(surface, surfaceMap, material, uvsets, input.color, dist);
++#endif // TPSURFACE
++
+ 	surface.create(material, surface.baseColor, surfaceMap, specularMap);
+ 	
+ 	
+@@ -1022,7 +1029,13 @@ float4 main(PixelInput input, in bool is_frontface : SV_IsFrontFace APPEND_COVER
+ 	if (camera.texture_ssr_index >= 0)
+ 	{
+ 		half4 ssr = bindless_textures_half4[descriptor_index(camera.texture_ssr_index)].SampleLevel(sampler_linear_clamp, ScreenCoord, 0);
++#ifdef CLEARCOAT
++		// the traced ray left from the coat, so it gets the coat's strength; the paint below keeps its own soft reflection
++		Surface under = surface; under.clearcoat.F = 0;
++		lighting.indirect.specular = lerp(lighting.indirect.specular, EnvironmentReflection_Global(under) * (1 - surface.clearcoat.F) + ssr.rgb * surface.clearcoat.F, ssr.a);
++#else
+ 		lighting.indirect.specular = lerp(lighting.indirect.specular, ssr.rgb * surface.F, ssr.a);
++#endif // CLEARCOAT
+ 	}
+ 	[branch]
+ 	if (camera.texture_ssgi_index >= 0)
+diff --git a/WickedEngine/shaders/skyHF.hlsli b/WickedEngine/shaders/skyHF.hlsli
+index 2a882b6..72de60c 100644
+--- a/WickedEngine/shaders/skyHF.hlsli
++++ b/WickedEngine/shaders/skyHF.hlsli
+@@ -1,6 +1,7 @@
+ #ifndef WI_SKY_HF
+ #define WI_SKY_HF
+ #include "globals.hlsli"
++#include "tpAir.hlsli"
+ #include "skyAtmosphere.hlsli"
+ #include "fogHF.hlsli"
+ 
+@@ -160,8 +161,9 @@ float3 GetDynamicSkyColor(in float3 V, bool sun_enabled = true, bool dark_enable
+ 	return GetDynamicSkyColor(float2(0.0f, 0.0f), V, sun_enabled, dark_enabled, stationary, highQuality, perPixelNoise, receiveShadow, clouds_enabled);
+ }
+ 
+-float3 GetStaticSkyColor(in float3 V, bool clouds_enabled = true)
++float3 GetStaticSkyColor(in float3 V, bool clouds_enabled = true, bool disc = false)
+ {
++	const float3 V0 = V;
+ 	ShaderWeather weather = GetWeather();
+ 	float2x2 rot = float2x2(
+ 		weather.sky_rotation_cos, -weather.sky_rotation_sin,
+@@ -172,7 +174,7 @@ float3 GetStaticSkyColor(in float3 V, bool clouds_enabled = true)
+ 	float3 sky = 0;
+ 	if (GetFrame().options & OPTION_BIT_STATIC_SKY_SPHEREMAP)
+ 	{
+-		float2 uv = (float2(-atan2(V.z, V.x) / PI, -V.y) + 1.0) * 0.5;
++		float2 uv = (float2(-atan2(V.z, V.x) / PI, -asin(clamp(V.y, 0.006, 1.0)) / (PI * 0.5)) + 1.0) * 0.5;
+ 		sky = bindless_textures[descriptor_index(GetScene().globalenvmap)].SampleLevel(sampler_linear_clamp, uv, 0).rgb;
+ 	}
+ 	else
+@@ -180,7 +182,7 @@ float3 GetStaticSkyColor(in float3 V, bool clouds_enabled = true)
+ 		sky = bindless_cubemaps[descriptor_index(GetScene().globalenvmap)].SampleLevel(sampler_linear_clamp, V, 0).rgb;
+ 	}
+ 	
+-	sky *= GetWeather().sky_exposure;
++	sky = tpSky(sky * GetWeather().sky_exposure, V0, disc);
+ 
+ 	if (clouds_enabled && V.y > 0 && GetScene().texture_cloudmap >= 0)
+ 	{
+diff --git a/WickedEngine/shaders/skyPS_static.hlsl b/WickedEngine/shaders/skyPS_static.hlsl
+index 386afa3..4f44a30 100644
+--- a/WickedEngine/shaders/skyPS_static.hlsl
++++ b/WickedEngine/shaders/skyPS_static.hlsl
+@@ -10,7 +10,7 @@ float4 main(float4 pos : SV_Position) : SV_Target
+ {
+ 	const float3 V = normalize(-GetCamera().screen_to_view(pos));
+ 
+-	float4 color = float4(GetStaticSkyColor(V, push.clouds_enabled), 1);
++	float4 color = float4(GetStaticSkyColor(V, push.clouds_enabled, true), 1);
+ 
+ 	color = saturateMediump(color);
+ 	return color;
+diff --git a/WickedEngine/shaders/tonemapCS.hlsl b/WickedEngine/shaders/tonemapCS.hlsl
+index e6ddd6c..b7fa115 100644
+--- a/WickedEngine/shaders/tonemapCS.hlsl
++++ b/WickedEngine/shaders/tonemapCS.hlsl
+@@ -44,6 +44,8 @@ half3 ACESFitted(half3 color)
+ 	return color;
+ }
+ 
++#include "tpGrade.hlsli"
++
+ // Uchimura tone mapping from Gran Turismo 7
+ // Reference: "Driving Toward Reality: Physically Based Tone Mapping and Perceptual Fidelity in Gran Turismo 7"
+ // https://www.desmos.com/calculator/gslcdxvipg
+@@ -133,16 +135,15 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ 		exposure *= bindless_buffers[descriptor_index(tonemap_push.buffer_input_luminance)].Load<float>(LUMINANCE_BUFFER_OFFSET_EXPOSURE);
+ 	}
+ 	
++	const float3 raw = result.rgb;
+ 	result.rgb *= exposure;
+ 
+ 	[branch]
+ 	if (tonemap_push.texture_bloom >= 0)
+ 	{
+ 		Texture2D<half4> texture_bloom = bindless_textures_half4[descriptor_index(tonemap_push.texture_bloom)];
+-		half3 bloom = texture_bloom.SampleLevel(sampler_linear_clamp, uv, 1.5).rgb;
+-		bloom += texture_bloom.SampleLevel(sampler_linear_clamp, uv, 3.5).rgb;
+-		bloom += texture_bloom.SampleLevel(sampler_linear_clamp, uv, 4.5).rgb;
+-		bloom /= 3.0;
++		float2 bd; texture_bloom.GetDimensions(bd.x, bd.y); float3 bloom = 0; float bw = .040; // Three Pedals: six sizes of soft light, as in 1.x
++		for (int bi = 0; bi < 6; bi++) { const float2 bp = .5 * exp2(bi) / bd; bloom += bw * .25 * (texture_bloom.SampleLevel(sampler_linear_clamp, uv + bp, bi).rgb + texture_bloom.SampleLevel(sampler_linear_clamp, uv - bp, bi).rgb + texture_bloom.SampleLevel(sampler_linear_clamp, uv + bp * float2(1, -1), bi).rgb + texture_bloom.SampleLevel(sampler_linear_clamp, uv + bp * float2(-1, 1), bi).rgb); bw *= .85; }
+ 		result.rgb += bloom;
+ 	}
+ 
+@@ -151,7 +152,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ 	{
+ 		if (flags & TONEMAP_FLAG_ACES)
+ 		{
+-			result.rgb = ACESFitted(result.rgb);
++			result.rgb = GetWeather().tp[7].w > 0 ? pow(saturate(raw.rgb / GetWeather().tp[7].w), 1.0 / 2.2) : tpGrade(result.rgb, uv, tonemap_push.resolution_rcp);
+ 		}
+ 		else if (flags & TONEMAP_FLAG_UCHIMURA)
+ 		{
+diff --git a/WickedEngine/shaders/visibility_shadeCS.hlsl b/WickedEngine/shaders/visibility_shadeCS.hlsl
+index 5a484b8..eb77f18 100644
+--- a/WickedEngine/shaders/visibility_shadeCS.hlsl
++++ b/WickedEngine/shaders/visibility_shadeCS.hlsl
+@@ -98,7 +98,13 @@ void main(uint Gid : SV_GroupID, uint groupIndex : SV_GroupIndex)
+ 	if (camera.texture_ssr_index >= 0)
+ 	{
+ 		half4 ssr = bindless_textures_half4[descriptor_index(camera.texture_ssr_index)].SampleLevel(sampler_linear_clamp, surface.screenUV, 0);
++#ifdef CLEARCOAT
++		// the traced ray left from the coat, so it gets the coat's strength; the paint below keeps its own soft reflection
++		Surface under = surface; under.clearcoat.F = 0;
++		lighting.indirect.specular = lerp(lighting.indirect.specular, EnvironmentReflection_Global(under) * (1 - surface.clearcoat.F) + ssr.rgb * surface.clearcoat.F, ssr.a);
++#else
+ 		lighting.indirect.specular = lerp(lighting.indirect.specular, ssr.rgb * surface.F, ssr.a);
++#endif // CLEARCOAT
+ 	}
+ 	[branch]
+ 	if (camera.texture_ssgi_index >= 0)
+diff --git a/WickedEngine/wiAppleHelper.mm b/WickedEngine/wiAppleHelper.mm
+index 3c796b1..8f51797 100644
+--- a/WickedEngine/wiAppleHelper.mm
++++ b/WickedEngine/wiAppleHelper.mm
+@@ -54,8 +54,9 @@ void SetMetalLayerToWindow(void* _window, void* _layer)
+ 	CAMetalLayer* layer = (__bridge CAMetalLayer*)_layer;
+ 	if (!layer)
+ 		return;
+-	window.contentView.wantsLayer = true;
+-	window.contentView.layer = layer;
++	NSView* host = window.contentView.subviews.firstObject ?: window.contentView; // [three-pedals] a bare view at the back, with the screens over it
++	host.wantsLayer = true;
++	host.layer = layer;
+ }
+ 
+ void* GetViewFromWindow(void* handle)
+diff --git a/WickedEngine/wiGraphics.h b/WickedEngine/wiGraphics.h
+index 4dedc4e..f24d61e 100644
+--- a/WickedEngine/wiGraphics.h
++++ b/WickedEngine/wiGraphics.h
+@@ -450,6 +450,7 @@ namespace wi::graphics
+ 		VIDEO_DECODE_H265 = 1 << 21,
+ 		R9G9B9E5_SHAREDEXP_RENDERABLE = 1 << 22, // indicates supporting R9G9B9E5_SHAREDEXP format for rendering to
+ 		COPY_BETWEEN_DIFFERENT_IMAGE_ASPECTS_NOT_SUPPORTED = 1 << 23, // indicates that CopyTexture src and dst ImageAspect must match
++		BLOCK_COMPRESSION_NOT_SUPPORTED = 1 << 24, // [three-pedals] BC formats can't be used: iPhones before the A17 Pro
+ 
+ 		// Compat:
+ 		GENERIC_SPARSE_TILE_POOL = ALIASING_GENERIC,
+diff --git a/WickedEngine/wiGraphicsDevice.h b/WickedEngine/wiGraphicsDevice.h
+index 5ae4149..d686858 100644
+--- a/WickedEngine/wiGraphicsDevice.h
++++ b/WickedEngine/wiGraphicsDevice.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <atomic>
+ #include "CommonInclude.h"
+ #include "wiGraphics.h"
+ #include "wiPlatform.h"
+@@ -79,6 +80,10 @@ namespace wi::graphics
+ 		uint32_t VARIABLE_RATE_SHADING_TILE_SIZE = 0;
+ 		uint32_t vendorId = 0;
+ 		uint32_t deviceId = 0;
++	public:
++		uint64_t TakeGPUNanoseconds() { return gpu_busy.exchange(0); } // [three-pedals] what the graphics queue has worked since the last call
++	protected:
++		std::atomic<uint64_t> gpu_busy{ 0 };
+ 		std::string adapterName;
+ 		std::string driverDescription;
+ 		ValidationMode validationMode = ValidationMode::Disabled;
+diff --git a/WickedEngine/wiGraphicsDevice_Metal.cpp b/WickedEngine/wiGraphicsDevice_Metal.cpp
+index b61d384..2c46a23 100644
+--- a/WickedEngine/wiGraphicsDevice_Metal.cpp
++++ b/WickedEngine/wiGraphicsDevice_Metal.cpp
+@@ -1614,7 +1614,9 @@ using namespace metal_internal;
+ 		adapterName = device->name()->cString(NS::UTF8StringEncoding);
+ 		
+ 		textureUlongAtomics =
++#ifndef PLATFORM_IOS // [three-pedals] A15 and A16 have these only on a Mac (Metal feature set tables, note 7)
+ 			device->supportsFamily(MTL::GPUFamilyApple8) |
++#endif // PLATFORM_IOS
+ 			device->supportsFamily(MTL::GPUFamilyApple9) |
+ 			device->supportsFamily(MTL::GPUFamilyMac2)
+ 		;
+@@ -1638,7 +1640,16 @@ using namespace metal_internal;
+ 		{
+ 			capabilities |= GraphicsDeviceCapability::CACHE_COHERENT_UMA;
+ 		}
++		if (!device->supportsBCTextureCompression() || getenv("WI_NOBC")) // [three-pedals] WI_NOBC=1 shows on a Mac what an A14 to A16 iPhone draws
++		{
++			capabilities |= GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED;
++		}
++#ifdef PLATFORM_IOS
++		// [three-pedals] Older iPhones say yes to supportsRaytracing() but trace in software, and can't build from GPU addresses as we do below: Apple9 is the A17 Pro
++		if (device->supportsRaytracing() && device->supportsFamily(MTL::GPUFamilyApple9))
++#else
+ 		if (device->supportsRaytracing())
++#endif // PLATFORM_IOS
+ 		{
+ 			capabilities |= GraphicsDeviceCapability::RAYTRACING;
+ 			TOPLEVEL_ACCELERATION_STRUCTURE_INSTANCE_SIZE = sizeof(MTL::IndirectAccelerationStructureInstanceDescriptor);
+@@ -1783,6 +1794,7 @@ using namespace metal_internal;
+ 		}
+ 		
+ 		queues[QUEUE_GRAPHICS].queue = NS::TransferPtr(device->newMTL4CommandQueue());
++		queues[QUEUE_GRAPHICS].busy = &gpu_busy; // [three-pedals]
+ 		queues[QUEUE_GRAPHICS].queue->addResidencySet(allocationhandler->residency_set.get());
+ 		queues[QUEUE_COMPUTE].queue = NS::TransferPtr(device->newMTL4CommandQueue());
+ 		queues[QUEUE_COMPUTE].queue->addResidencySet(allocationhandler->residency_set.get());
+@@ -1862,7 +1874,9 @@ using namespace metal_internal;
+ 		
+ 		CGSize size = {(CGFloat)desc->width, (CGFloat)desc->height};
+ 		internal_state->layer->setDrawableSize(size);
++#ifndef PLATFORM_IOS // [three-pedals] macOS only: on an iPhone the display link sets the pace
+ 		internal_state->layer->setDisplaySyncEnabled(desc->vsync);
++#endif // PLATFORM_IOS
+ 		internal_state->layer->setPixelFormat(_ConvertPixelFormat(desc->format));
+ 
+ 		if (window != nullptr)
+@@ -1950,6 +1964,9 @@ using namespace metal_internal;
+ 			heap_desc->setResourceOptions(resource_options);
+ 			heap_desc->setSize(sizealign.size);
+ 			heap_desc->setType(MTL::HeapTypePlacement);
++#ifdef PLATFORM_IOS
++			if (device->supportsFamily(MTL::GPUFamilyApple8)) // [three-pedals] the A14 has no placement sparse
++#endif // PLATFORM_IOS
+ 			heap_desc->setMaxCompatiblePlacementSparsePageSize(sparse_page_size);
+ 			NS::SharedPtr<MTL::Heap> heap = NS::TransferPtr(device->newHeap(heap_desc.get()));
+ 			internal_state->buffer = NS::TransferPtr(heap->newBuffer(desc->size, resource_options, 0));
+@@ -2079,6 +2096,9 @@ using namespace metal_internal;
+ 			heap_desc->setResourceOptions(descriptor->resourceOptions());
+ 			heap_desc->setSize(sizealign.size);
+ 			heap_desc->setType(MTL::HeapTypePlacement);
++#ifdef PLATFORM_IOS
++			if (device->supportsFamily(MTL::GPUFamilyApple8)) // [three-pedals] the A14 has no placement sparse
++#endif // PLATFORM_IOS
+ 			heap_desc->setMaxCompatiblePlacementSparsePageSize(sparse_page_size);
+ 			NS::SharedPtr<MTL::Heap> heap = NS::TransferPtr(device->newHeap(heap_desc.get()));
+ 			internal_state->texture = NS::TransferPtr(heap->newTexture(descriptor.get(), 0));
+diff --git a/WickedEngine/wiGraphicsDevice_Metal.h b/WickedEngine/wiGraphicsDevice_Metal.h
+index 9104db9..0689ba8 100644
+--- a/WickedEngine/wiGraphicsDevice_Metal.h
++++ b/WickedEngine/wiGraphicsDevice_Metal.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ #ifdef __APPLE__
++#include <atomic>
+ #include "CommonInclude.h"
+ #include "wiPlatform.h"
+ #include "wiAllocator.h"
+@@ -90,9 +91,15 @@ namespace wi::graphics
+ 					return;
+ 				if (submit_cmds.empty())
+ 					return;
+-				queue->commit(submit_cmds.data(), submit_cmds.size());
++				if (busy == nullptr) queue->commit(submit_cmds.data(), submit_cmds.size()); else
++				{	// [three-pedals] how long the graphics chip worked, for the game's choice of picture quality
++					NS::SharedPtr<MTL4::CommitOptions> options = NS::TransferPtr(MTL4::CommitOptions::alloc()->init()); std::atomic<uint64_t>* to = busy;
++					options->addFeedbackHandler([to](MTL4::CommitFeedback* f) { const double s = f->GPUEndTime() - f->GPUStartTime(); if (s > 0 && s < 1) to->fetch_add(uint64_t(s * 1e9)); });
++					queue->commit(submit_cmds.data(), submit_cmds.size(), options.get());
++				}
+ 				submit_cmds.clear();
+ 			}
++			std::atomic<uint64_t>* busy = nullptr; // nanoseconds
+ 		} queues[QUEUE_COUNT];
+ 		
+ 		uint64_t frame_fence_values[BUFFERCOUNT] = {};
+diff --git a/WickedEngine/wiHairParticle.cpp b/WickedEngine/wiHairParticle.cpp
+index 48944ff..8e5ca74 100644
+--- a/WickedEngine/wiHairParticle.cpp
++++ b/WickedEngine/wiHairParticle.cpp
+@@ -613,7 +613,7 @@ namespace wi
+ 
+ 	void HairParticleSystem::Draw(const MaterialComponent& material, wi::enums::RENDERPASS renderPass, CommandList cmd, uint16_t camera_mask) const
+ 	{
+-		if (strandCount == 0 || !constantBuffer.IsValid())
++		if (strandCount == 0 || !constantBuffer.IsValid() || !generalBuffer.IsValid())
+ 		{
+ 			return;
+ 		}
+diff --git a/WickedEngine/wiProfiler.cpp b/WickedEngine/wiProfiler.cpp
+index ca684da..bf2d1e2 100644
+--- a/WickedEngine/wiProfiler.cpp
++++ b/WickedEngine/wiProfiler.cpp
+@@ -1,4 +1,6 @@
+ #include "wiProfiler.h"
++#include <algorithm>
++#include <vector>
+ #include "wiGraphicsDevice.h"
+ #include "wiFont.h"
+ #include "wiImage.h"
+@@ -655,6 +657,10 @@ namespace wi::profiler
+ 	ListColumn list_columns[3];
+ 	size_t hovered_hash = 0;
+ 
++	std::string Report()
++	{
++		std::string r; for (int g = 0; g < 2; g++) { std::vector<std::pair<float, std::string>> v; for (auto& it : ranges) if (it.second.in_use && it.second.IsCPURange() == !!g) v.push_back({ it.second.time, it.second.name }); std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first > b.first; }); r += g ? "\nCPU" : "GPU"; for (size_t i = 0; i < v.size() && i < 22; i++) { char b[160]; snprintf(b, 160, " | %s %.2f", v[i].second.c_str(), v[i].first); r += b; } } return r;
++	}
+ 	void DrawData(
+ 		const wi::Canvas& canvas,
+ 		float x,
+diff --git a/WickedEngine/wiProfiler.h b/WickedEngine/wiProfiler.h
+index 4a6fdc5..e1fb560 100644
+--- a/WickedEngine/wiProfiler.h
++++ b/WickedEngine/wiProfiler.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <string>
+ #include "wiGraphicsDevice.h"
+ #include "wiCanvas.h"
+ #include "wiColor.h"
+@@ -59,6 +60,8 @@ namespace wi::profiler
+ 	};
+ 
+ 	// Renders the Profiling results to the (x,y) screen coordinate:
++	// every range as text, longest first (Three Pedals)
++	std::string Report();
+ 	void DrawData(
+ 		const wi::Canvas& canvas,
+ 		float x,
+diff --git a/WickedEngine/wiRenderer.cpp b/WickedEngine/wiRenderer.cpp
+index 76dff33..b74a12a 100644
+--- a/WickedEngine/wiRenderer.cpp
++++ b/WickedEngine/wiRenderer.cpp
+@@ -5506,6 +5506,7 @@ void UpdateRenderData(
+ 			push.slice_offset = impostor.textureIndex * impostorCaptureAngles * 3;
+ 			push.radius = sphere.radius;
+ 			push.center = sphere.center;
++			push.swap = impostor.swapInDistance;
+ 			device->PushConstants(&push, sizeof(push), cmd);
+ 			device->Dispatch((push.count + 63u) / 64u, 1, 1, cmd);
+ 		}
+@@ -9815,7 +9816,7 @@ void RefreshImpostors(const Scene& scene, CommandList cmd)
+ 	device->EventBegin("Impostor Refresh", cmd);
+ 
+ 	Viewport viewport;
+-	viewport.width = viewport.height = (float)scene.impostorTextureDim;
++	viewport.width = viewport.height = (float)scene.impostorArray.desc.width; // [three-pedals] smaller without block compression
+ 	device->BindViewports(1, &viewport, cmd);
+ 
+ 	BindCommonResources(cmd);
+@@ -10748,6 +10749,23 @@ void GenerateMipChain(const Texture& texture, MIPGENFILTER filter, CommandList c
+ 
+ void BlockCompress(const Texture& texture_src, const Texture& texture_bc, CommandList cmd, uint32_t dst_slice_offset)
+ {
++	if (!IsFormatBlockCompressed(texture_bc.desc.format)) // [three-pedals] the device has no BC formats: both sides are the same plain format, so only copy
++	{
++		device->EventBegin("BlockCompress - copy", cmd);
++		GPUBarrier barriers[] = {
++			GPUBarrier::Image(&texture_src, texture_src.desc.layout, ResourceState::COPY_SRC),
++			GPUBarrier::Image(&texture_bc, texture_bc.desc.layout, ResourceState::COPY_DST),
++		};
++		device->Barrier(barriers, arraysize(barriers), cmd);
++		device->CopyTexture(&texture_bc, 0, 0, 0, 0, dst_slice_offset, &texture_src, 0, 0, cmd);
++		for (int i = 0; i < arraysize(barriers); ++i)
++		{
++			std::swap(barriers[i].image.layout_before, barriers[i].image.layout_after);
++		}
++		device->Barrier(barriers, arraysize(barriers), cmd);
++		device->EventEnd(cmd);
++		return;
++	}
+ 	const uint32_t block_size = GetFormatBlockSize(texture_bc.desc.format);
+ 	TextureDesc desc;
+ 	desc.width = std::max(1u, (texture_bc.desc.width + block_size - 1) / block_size);
+@@ -13858,7 +13876,7 @@ void Postprocess_RTAO(
+ 	rtao_range = range;
+ 	rtao_power = power;
+ 	postprocess.params0.w = (float)res.frame;
+-	uint8_t instanceInclusionMask = 0xFF;
++	uint8_t instanceInclusionMask = raytracing_inclusion_mask_reflection; // not the painted line, which is hidden from reflections too
+ 	std::memcpy(&postprocess.params1.x, &instanceInclusionMask, sizeof(instanceInclusionMask));
+ 	device->PushConstants(&postprocess, sizeof(postprocess), cmd);
+ 
+diff --git a/WickedEngine/wiResourceManager.cpp b/WickedEngine/wiResourceManager.cpp
+index 2480a9e..76e611a 100644
+--- a/WickedEngine/wiResourceManager.cpp
++++ b/WickedEngine/wiResourceManager.cpp
+@@ -942,9 +942,9 @@ namespace wi
+ 								);
+ 							}
+ 
+-							wi::renderer::AddDeferredMIPGen(resource->texture, true);
++							wi::renderer::AddDeferredMIPGen(resource->texture, name.find("fence") == std::string::npos);
+ 
+-							if (has_flag(flags, Flags::IMPORT_BLOCK_COMPRESSED))
++							if (has_flag(flags, Flags::IMPORT_BLOCK_COMPRESSED) && !device->CheckCapability(GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED)) // [three-pedals] else stays uncompressed
+ 							{
+ 								// Schedule additional task to compress into BC format and replace resource texture:
+ 								Texture uncompressed_src = std::move(resource->texture);
+diff --git a/WickedEngine/wiScene.cpp b/WickedEngine/wiScene.cpp
+index 025d8ea..2f08de4 100644
+--- a/WickedEngine/wiScene.cpp
++++ b/WickedEngine/wiScene.cpp
+@@ -907,6 +907,7 @@ namespace wi::scene
+ 		shaderscene.weather.ocean.patch_size_rcp = 1.0f / weather.oceanParameters.patch_length;
+ 		shaderscene.weather.ocean.texture_displacementmap = device->GetDescriptorIndex(ocean.getDisplacementMap(), SubresourceType::SRV);
+ 		shaderscene.weather.ocean.texture_gradientmap = device->GetDescriptorIndex(ocean.getGradientMap(), SubresourceType::SRV);
++		std::memcpy(shaderscene.weather.tp, weather.tp, sizeof(weather.tp));
+ 		shaderscene.weather.stars = weather.stars;
+ 		XMStoreFloat4(&shaderscene.weather.stars_rotation, XMQuaternionNormalize(XMQuaternionInverse(XMLoadFloat4(&weather.stars_rotation_quaternion))));
+ 		shaderscene.weather.rain_amount = weather.rain_amount;
+@@ -4490,8 +4491,10 @@ namespace wi::scene
+ 			GraphicsDevice* device = wi::graphics::GetDevice();
+ 
+ 			TextureDesc desc;
+-			desc.width = impostorTextureDim;
+-			desc.height = impostorTextureDim;
++			// [three-pedals] without block compression the array is plain RGBA at half the size, which takes the same memory
++			const bool nobc = device->CheckCapability(GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED);
++			desc.width = nobc ? impostorTextureDim / 2 : impostorTextureDim;
++			desc.height = desc.width;
+ 
+ 			desc.sample_count = 8;
+ 			desc.bind_flags = BindFlag::DEPTH_STENCIL;
+@@ -4508,7 +4511,7 @@ namespace wi::scene
+ 			desc.format = Format::R8G8B8A8_UNORM;
+ 			device->CreateTexture(&desc, nullptr, &impostorRenderTarget_Albedo_MSAA);
+ 			device->SetName(&impostorRenderTarget_Albedo_MSAA, "impostorRenderTarget_Albedo_MSAA");
+-			desc.format = Format::R11G11B10_FLOAT;
++			desc.format = nobc ? Format::R8G8B8A8_UNORM : Format::R11G11B10_FLOAT;
+ 			device->CreateTexture(&desc, nullptr, &impostorRenderTarget_Normal_MSAA);
+ 			device->SetName(&impostorRenderTarget_Normal_MSAA, "impostorRenderTarget_Normal_MSAA");
+ 			desc.format = Format::R8G8B8A8_UNORM;
+@@ -4523,14 +4526,14 @@ namespace wi::scene
+ 			desc.format = Format::R8G8B8A8_UNORM;
+ 			device->CreateTexture(&desc, nullptr, &impostorRenderTarget_Albedo);
+ 			device->SetName(&impostorRenderTarget_Albedo, "impostorRenderTarget_Albedo");
+-			desc.format = Format::R11G11B10_FLOAT;
++			desc.format = nobc ? Format::R8G8B8A8_UNORM : Format::R11G11B10_FLOAT;
+ 			device->CreateTexture(&desc, nullptr, &impostorRenderTarget_Normal);
+ 			device->SetName(&impostorRenderTarget_Normal, "impostorRenderTarget_Normal");
+ 			desc.format = Format::R8G8B8A8_UNORM;
+ 			device->CreateTexture(&desc, nullptr, &impostorRenderTarget_Surface);
+ 			device->SetName(&impostorRenderTarget_Surface, "impostorRenderTarget_Surface");
+ 
+-			desc.format = Format::BC3_UNORM;
++			desc.format = nobc ? Format::R8G8B8A8_UNORM : Format::BC3_UNORM;
+ 			desc.bind_flags = BindFlag::SHADER_RESOURCE;
+ 			desc.layout = ResourceState::SHADER_RESOURCE;
+ 			desc.misc_flags = ResourceMiscFlag::NONE;
+@@ -4540,7 +4543,7 @@ namespace wi::scene
+ 
+ 			std::string info;
+ 			info += "Created impostor array with " + std::to_string(maxImpostorCount) + " max impostors";
+-			info += "\n\tResolution (width * height * angles * properties * capacity) = " + std::to_string(impostorTextureDim) + " * " + std::to_string(impostorTextureDim) + " * " + std::to_string(impostorCaptureAngles) + " * 3 * " + std::to_string(maxImpostorCount);
++			info += "\n\tResolution (width * height * angles * properties * capacity) = " + std::to_string(desc.width) + " * " + std::to_string(desc.height) + " * " + std::to_string(impostorCaptureAngles) + " * 3 * " + std::to_string(maxImpostorCount);
+ 			info += "\n\tRender Sample count = " + std::to_string(impostorRenderTarget_Albedo_MSAA.desc.sample_count);
+ 			info += "\n\tRender Format Albedo = ";
+ 			info += GetFormatString(impostorRenderTarget_Albedo.desc.format);
+@@ -5299,7 +5302,7 @@ namespace wi::scene
+ 			const size_t instanceIndex = objects.GetCount() + args.jobIndex;
+ 			std::memcpy(instanceArrayMapped + instanceIndex, &inst, sizeof(inst));
+ 
+-			if (TLAS_instancesMapped != nullptr)
++			if (TLAS_instancesMapped != nullptr && materials.GetComponent(entity) != nullptr && materials.GetComponent(entity)->IsCastingShadow()) // grass that casts no shadow is left out of the ray traced world
+ 			{
+ 				if (!hair.BLAS.IsValid())
+ 				{
+diff --git a/WickedEngine/wiScene.h b/WickedEngine/wiScene.h
+index 45c6b59..5448b51 100644
+--- a/WickedEngine/wiScene.h
++++ b/WickedEngine/wiScene.h
+@@ -230,8 +230,8 @@ namespace wi::scene
+ 		EnvironmentProbeComponent global_dynamic_probe; // when no envprobes are placed, this will be the fallback
+ 
+ 		// Impostor state:
+-		static constexpr uint32_t maxImpostorCount = 8;
+-		static constexpr uint32_t impostorTextureDim = 128;
++		static constexpr uint32_t maxImpostorCount = 16;
++		static constexpr uint32_t impostorTextureDim = 256;
+ 		wi::graphics::Texture impostorDepthStencil;
+ 		wi::graphics::Texture impostorRenderTarget_Albedo_MSAA;
+ 		wi::graphics::Texture impostorRenderTarget_Normal_MSAA;
+diff --git a/WickedEngine/wiScene_Components.cpp b/WickedEngine/wiScene_Components.cpp
+index 4a1273b..d35fdff 100644
+--- a/WickedEngine/wiScene_Components.cpp
++++ b/WickedEngine/wiScene_Components.cpp
+@@ -2341,7 +2341,7 @@ namespace wi::scene
+ 		desc.height = resolution;
+ 		desc.width = resolution;
+ 		desc.usage = Usage::DEFAULT;
+-		desc.format = Format::BC6H_UF16;
++		desc.format = device->CheckCapability(GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED) ? wi::renderer::format_rendertarget_envprobe : Format::BC6H_UF16; // [three-pedals]
+ 		desc.sample_count = 1; // Note that this texture is always non-MSAA, even if probe is rendered as MSAA, because this contains resolved result
+ 		desc.bind_flags = BindFlag::SHADER_RESOURCE;
+ 		desc.mip_levels = GetMipCount(resolution, resolution, 1, 16);
+@@ -2701,7 +2701,7 @@ namespace wi::scene
+ 				P = XMMatrixPerspectiveFovLH(fov, width / height, zFarP, zNearP); // reverse zbuffer!
+ 			}
+ 
+-			P = P * XMMatrixTranslation(jitter.x, jitter.y, 0);
++			P = P * XMMatrixTranslation(jitter.x + shift.x, jitter.y + shift.y, 0);
+ 
+ 			XMStoreFloat4x4(&Projection, P);
+ 		}
+diff --git a/WickedEngine/wiScene_Components.h b/WickedEngine/wiScene_Components.h
+index 5dd8ea9..1ab9b67 100644
+--- a/WickedEngine/wiScene_Components.h
++++ b/WickedEngine/wiScene_Components.h
+@@ -165,7 +165,7 @@ namespace wi::scene
+ 			{"PARALLAXOCCLUSIONMAPPING"}, // SHADERTYPE_PBR_PARALLAXOCCLUSIONMAPPING,
+ 			{"ANISOTROPIC"}, // SHADERTYPE_PBR_ANISOTROPIC,
+ 			{"WATER"}, // SHADERTYPE_WATER,
+-			{"CARTOON"}, // SHADERTYPE_CARTOON,
++			{"TPSURFACE"}, // SHADERTYPE_CARTOON, taken over by Three Pedals for roads
+ 			{"UNLIT"}, // SHADERTYPE_UNLIT,
+ 			{"SHEEN"}, // SHADERTYPE_PBR_CLOTH,
+ 			{"CLEARCOAT"}, // SHADERTYPE_PBR_CLEARCOAT,
+@@ -1535,6 +1535,7 @@ namespace wi::scene
+ 		XMFLOAT4X4 InvView, InvProjection, InvVP;
+ 		XMFLOAT3X3 rotationMatrix;
+ 		XMFLOAT2 jitter;
++		XMFLOAT2 shift = XMFLOAT2(0, 0); // [three-pedals] off-centre lens, in halves of the picture
+ 		float padding = 0;
+ 		XMFLOAT4 clipPlane = XMFLOAT4(0, 0, 0, 0); // default: no clip plane
+ 		XMFLOAT4 clipPlaneOriginal = XMFLOAT4(0, 0, 0, 0); // not reversed clip plane
+@@ -1964,6 +1965,7 @@ namespace wi::scene
+ 		float fogDensity = 0;
+ 		float fogHeightStart = 1;
+ 		float fogHeightEnd = 3;
++		XMFLOAT4 tp[8] = {}; // Three Pedals: see ShaderWeather
+ 		XMFLOAT3 windDirection = XMFLOAT3(0, 0, 0);
+ 		float windRandomness = 5;
+ 		float windWaveSize = 1;
+diff --git a/WickedEngine/wiShaderCompiler.cpp b/WickedEngine/wiShaderCompiler.cpp
+index 5535a85..220e0c3 100644
+--- a/WickedEngine/wiShaderCompiler.cpp
++++ b/WickedEngine/wiShaderCompiler.cpp
+@@ -717,6 +717,11 @@ namespace wi::shadercompiler
+ 					
+ 					IRCompiler* pCompiler = IRCompilerCreate();
+ 					IRCompilerSetMinimumGPUFamily(pCompiler, IRGPUFamilyMetal3);
++					if (const char* ios = getenv("WI_METAL_IOS")) // [three-pedals] iOS version, set by native/ios/build.sh for the offline compiler
++					{
++						LINK_IR(IRCompilerSetMinimumDeploymentTarget)
++						IRCompilerSetMinimumDeploymentTarget(pCompiler, IROperatingSystem_iOS, ios);
++					}
+ 					IRCompilerSetCompatibilityFlags(pCompiler, IRCompatibilityFlags(IRCompatibilityFlagBoundsCheck | IRCompatibilityFlagPositionInvariance | IRCompatibilityFlagTextureMinLODClamp | IRCompatibilityFlagSamplerLODBias));
+ 					IRCompilerSetValidationFlags(pCompiler, IRCompilerValidationFlagAll);
+ 					IRCompilerSetEntryPointName(pCompiler, input.entrypoint.c_str());
+diff --git a/WickedEngine/wiTextureHelper.cpp b/WickedEngine/wiTextureHelper.cpp
+index 8a7d706..9861377 100644
+--- a/WickedEngine/wiTextureHelper.cpp
++++ b/WickedEngine/wiTextureHelper.cpp
+@@ -170,6 +170,27 @@ namespace wi::texturehelper
+ 				initdata[mip].row_pitch = num_blocks_x * data_stride;
+ 				src += num_blocks_x * num_blocks_y * data_stride;
+ 			}
++			wi::vector<uint8_t> rg[7];
++			if (device->CheckCapability(GraphicsDeviceCapability::BLOCK_COMPRESSION_NOT_SUPPORTED)) // [three-pedals] unpack to two plain channels
++			{
++				desc.format = Format::R8G8_UNORM;
++				for (uint32_t mip = 0; mip < desc.mip_levels; ++mip)
++				{
++					const uint32_t w = std::max(1u, desc.width >> mip), h = std::max(1u, desc.height >> mip);
++					rg[mip].resize(w * h * 2);
++					for (uint32_t i = 0; i < w * h * 2; ++i)
++					{
++						const uint32_t x = i / 2 % w, y = i / 2 / w, bit = (y % 4 * 4 + x % 4) * 3;
++						const uint8_t* b = (const uint8_t*)initdata[mip].data_ptr + (y / block_size * std::max(1u, w / block_size) + x / block_size) * data_stride + i % 2 * 8;
++						uint64_t bits = 0;
++						std::memcpy(&bits, b + 2, 6);
++						const int k = (bits >> bit) & 7, n = b[0] > b[1] ? 7 : 5;
++						rg[mip][i] = uint8_t(k < 2 ? b[k] : k > n ? (k == 7) * 255 : ((n + 1 - k) * b[0] + (k - 1) * b[1]) / n);
++					}
++					initdata[mip].data_ptr = rg[mip].data();
++					initdata[mip].row_pitch = w * 2;
++				}
++			}
+ 			device->CreateTexture(&desc, initdata, &helperTextures[HELPERTEXTURE_WATERRIPPLE]);
+ 			device->SetName(&helperTextures[HELPERTEXTURE_WATERRIPPLE], "HELPERTEXTURE_WATERRIPPLE");
+ 		}

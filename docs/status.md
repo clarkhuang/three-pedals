@@ -1,4 +1,18 @@
-# Status: version 1.5.0
+# Status: version 2.0.0, first cut
+
+Native Mac and iPhone apps on Wicked Engine (`docs/native-engine.md`). All seven roads, three cars, Easy and Manual, the film and the podium run on the Mac.
+
+Not verified in 2.0:
+- **A real iPhone.** Only the iPhone code running on a Mac, where it needs about 2.5 GB.
+- **Sound by ear.** Its numbers match 1.x (`native/tools/check-sound.mjs`); nobody has listened yet.
+- The window as a person sees it. It was built with the screen locked: pictures and menus were saved from inside the app and looked at.
+- A controller, resizing the window, and finishing a full lap.
+- Other Macs. Speed was measured on an M4 Pro only, 11 to 15 ms of work a picture; slower chips were imitated.
+
+Known limits in 2.0: the Mac app is 593 MB and not notarised. Scrub above Big Sur looks painted from close by, tree line colours are judged by eye, and the mirror glass is grainy.
+
+# Version 1.5.0
+
 
 Works: the film (one full Nürburgring lap, 8 minutes), seven roads (Highway 1 at Big Sur, Tail of the Dragon, the Nürburgring, Laguna Seca, Sebring, VIR, Road America), three cars, Easy (you steer; gas and brake override) and full Manual with an optional brake-on-lift, switched while driving, a glass pull-down menu, ten cameras, keyboard with your own keys and four presets, touch (slide to steer) and gamepad, reverse and reset, podium with adjustable costs, photo viewer, Mac app for Apple Silicon, iPhone and iPad app (simulator only so far).
 

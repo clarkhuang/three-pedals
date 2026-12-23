@@ -183,3 +183,29 @@ In order, in their own words, with what each one led to. Add new requests at the
 47. > iOS app is good. The menu while you are playing needs better UX treatment. It needs to be out of the way (not in middle of screen) and in a glass/see-through type of interface - probalby up top or something that's obvious to swipe/click to get the menu/navigation controls
 
 48. > alright work hard and get this all done, all new iOS, macOS, web builds of this new version. Tighten up the application / navigation UI throughout so it's easier to use - look at other driving type games if you need to ... grand theft auto as the perfection. Or Gran Turismo. Do another sharpening round of all the graphics, cars, scenary, backgrounds, to make them as high resolution and realistic to the highways or race tracks as possible. When in easy mode, do allow for acceleration and brake overrides though... easy mode should maybe be just a toggle during gameplay? Think through the best user experience so a user can just start and click play and get hang of it, but then switch into more manual/advanced controls on the fly.
+
+49. > Let's diverge from the web version (drop it) and only focus on iOS and macOS silicon builds where you can take advantage of their processors and gpus to use more advanced graphics engine. Pick the best open source rendering engine for this type of driving game (again use gram turismo and grand theft auto as the standard) for realisticness of scenes/tracks and cars.  Next version should be a big upgrade in 3D modeling and graphics capabilities.
+
+   Researched on 23 December 2026; the choice and plan are in `docs/native-engine.md`.
+
+50. > Clean up some disk space. Get rid of some open source models if needed
+
+51. > Yes we started this in [another project] by mistake so anything there related to the game can be removed. Let's start with wicked engine and Sebring
+
+   Nothing of the game was found there.
+
+52. > I'm sure wicked engine will be better than whatever you did natively so just run enough of a test for you to compare yourself and if it looks promising proceed with the full rewrite of both iOS and macOS apps
+
+53. > Remember this needs to be much better looking that previous without the engine so that is the goal you need to always keep in mind.
+
+54. > Like a real movie. Fast and the Furious style car chases. Another goal to eventually get to iteratively
+
+   Standing goal; the order of work is at the end of `docs/native-engine.md`.
+
+55. > download the finished first cut of new updates to my Mac desktop version (install to my Applications locally on [my other MacBook] as well as the local computer you are running on.
+
+56. > love the hardware check to change quality
+
+   > dynamic would be really cool
+
+   Became `native/src/pace.*`.

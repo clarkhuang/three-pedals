@@ -1,5 +1,5 @@
 // App Store Connect without a browser or an unlocked Mac: upload a build, see builds and testers, hand a build to a TestFlight group.
-// usage: node tools/ios/asc.mjs status | upload N | give N "Group name" | review N | expire N (for good)
+// usage: node tools/ios/asc.mjs status | upload N | give N "Group name" | review N | expire N (for good) | invite email First Last (to External Testers)
 // The key is on the owner's Mac only: ~/.appstoreconnect/three-pedals.json {"key","issuer"} and private_keys/AuthKey_<key>.p8 beside it.
 import { readFileSync, rmSync } from 'node:fs'; import { homedir } from 'node:os'; import { createPrivateKey, sign } from 'node:crypto'; import { spawnSync } from 'node:child_process';
 const D = homedir() + '/.appstoreconnect/', { key, issuer } = JSON.parse(readFileSync(D + 'three-pedals.json')), P8 = `${D}private_keys/AuthKey_${key}.p8`, BUNDLE = 'io.github.clarkhuang.threepedals';
@@ -17,6 +17,7 @@ if (cmd === 'upload') {
 const a = await app();
 if (cmd === 'status') { console.table((await builds(a)).map(({ id, ...b }) => b)); for (const g of (await api(`betaGroups?filter[app]=${a}`)).data) console.log(`${g.attributes.name} (${g.attributes.isInternalGroup ? 'inside' : 'outside'}):`, (await api(`betaGroups/${g.id}/betaTesters?limit=200`)).data.map(t => `${t.attributes.firstName} ${t.attributes.lastName}`).join(', ') || 'nobody'); }
 else if (cmd === 'give') { const g = (await api(`betaGroups?filter[app]=${a}`)).data.find(g => g.attributes.name === group); if (!g) throw new Error('no group ' + group); await api(`betaGroups/${g.id}/relationships/builds`, { data: [{ type: 'builds', id: (await pick(a)).id }] }); console.log(`${V} (${N}) given to ${group}`); }
+else if (cmd === 'invite') { const [email, firstName, lastName] = process.argv.slice(3), g = (await api(`betaGroups?filter[app]=${a}`)).data.find(g => g.attributes.name === 'External Testers'); await api('betaTesters', { data: { type: 'betaTesters', attributes: { email, firstName, lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: g.id }] } } } }); console.log(`${firstName} ${lastName} invited to External Testers`); }
 else if (cmd === 'review') { const r = await api('betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: (await pick(a)).id } } } } }); console.log(`${V} (${N}) sent for TestFlight review:`, r.data.attributes.betaReviewState); }
 else if (cmd === 'expire') { await api(`builds/${(await pick(a)).id}`, { data: { type: 'builds', id: (await pick(a)).id, attributes: { expired: true } } }, 'PATCH'); console.log(`${V} (${N}) expired`); }
-else throw new Error('status | upload N | give N "Group name" | review N | expire N');
+else throw new Error('status | upload N | give N "Group name" | review N | expire N | invite email First Last');
