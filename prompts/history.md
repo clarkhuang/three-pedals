@@ -249,3 +249,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 68. > you rewrote all cars and scenes using the 3D engine right?
 
     Partly. The drawing is new; the car shapes and road layouts are still the 1.x ones.
+
+69. > https://www.porsche.com/usa/models/911/configure/ use the porsche configurator site via web browser on my chrome to create latest GT3, Carerra S MT, and Carrera T specs with all the bells and whistles to then grab images, review the 360 views, etc. to get a best representation of the car. Also look at each car full tecnical specs, gear ratios on the manual, and relevant performance features that give us the most realistic simulator. Also just get as much info on these world reknown race tracks to fill in more detail.
+
+    Specs and tracks: `docs/research/`. The configurator is still to do.
