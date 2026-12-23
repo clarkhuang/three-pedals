@@ -15,7 +15,7 @@ extern "C" void* tp_screens(const char* root); extern "C" void tp_tick(double dt
 #if TARGET_OS_SIMULATOR // two names the simulator's Metal does not have, so that the app links. It has no Metal 4 either, so the engine stops the app as it starts
 extern "C" { extern NSString* const MTLIOErrorDomain; extern NSString* const MTLTensorDomain; NSString* const MTLIOErrorDomain = nil; NSString* const MTLTensorDomain = nil; }
 #endif
-static bool stats = false;
+static bool stats = !TARGET_OS_MACCATALYST; // always on a real iPhone, while 2.0 is only tested by the owner
 #ifdef TP_PROOF
 static Proof app;
 static void begin(int c, char** v, const std::string& data) { // no shot ever ends here, so the picture stays up. Any launch options replace these
@@ -32,7 +32,7 @@ struct App : wi::Application { Game play; std::string data; void Initialize() ov
 static App app; static Robot robot;
 static void begin(int c, char** v, const std::string& data) { app.data = data; for (int i = 1; i < c; i++) { std::string a = v[i]; if (a == "--play") robot.read(v[++i]); else if (a == "--out") robot.out = v[++i]; } app.play.fixed = robot.active(); app.play.automatic = !robot.active(); }
 static bool screensUp = false;
-static void frame() { if (!robot.active()) { if (screensUp) tp_tick(-1); if (!app.play.covered()) { if (game) app.play.fit(app); app.Run(); } return; } if (game) robot.before(app.play); app.Run(); if (game) robot.after(app.play); }
+static void frame() { if (!robot.active()) { if (screensUp) tp_tick(-1); if (!app.play.covered()) { if (game) app.play.fit(app); app.Run(); } return; } if (game) { robot.before(app.play); if (app.play.automatic) app.play.fit(app); } app.Run(); if (game) robot.after(app.play); }
 static wi::RenderPath3D& path() { return app.play; }
 static UIViewController* screens() { if (!game || robot.active()) return nil; screensUp = true; return (__bridge_transfer UIViewController*)tp_screens(app.data.c_str()); }
 static void sized() { if (game) app.play.fit(app, true); else app.SetWindow(app.window); } // they ask the game at once, so it has to exist
@@ -81,12 +81,20 @@ static void tell(double now) {
 
 @interface TPDelegate : UIResponder <UIApplicationDelegate> @end
 @implementation TPDelegate
+- (void)applicationDidReceiveMemoryWarning:(UIApplication*)a { wilog("iOS warns about memory: %zu MB left", os_proc_available_memory() >> 20); }
 - (UISceneConfiguration*)application:(UIApplication*)a configurationForConnectingSceneSession:(UISceneSession*)s options:(UISceneConnectionOptions*)o { UISceneConfiguration* c = [[UISceneConfiguration alloc] initWithName:nil sessionRole:s.role]; c.delegateClass = TPScene.class; return c; }
 @end
 
 int main(int c, char** v) {
 	@autoreleasepool {
-		NSString* logs = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject; logs = [logs stringByAppendingPathComponent:@"ThreePedals"]; [NSFileManager.defaultManager createDirectoryAtPath:logs withIntermediateDirectories:YES attributes:nil error:nil]; wi::backlog::SetLogFile(std::string(logs.UTF8String) + "/log.txt"); // the engine's usual place is inside the app, which can't be written
+		NSFileManager* fm = NSFileManager.defaultManager;
+#if TARGET_OS_MACCATALYST
+		NSString* logs = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"ThreePedals"];
+#else
+		NSString* logs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject; // Files app, On My iPhone, Three Pedals. The run before this one is kept, since iOS leaves no report when it closes an app for memory
+		[fm removeItemAtPath:[logs stringByAppendingPathComponent:@"log-before.txt"] error:nil]; [fm moveItemAtPath:[logs stringByAppendingPathComponent:@"log.txt"] toPath:[logs stringByAppendingPathComponent:@"log-before.txt"] error:nil];
+#endif
+		[fm createDirectoryAtPath:logs withIntermediateDirectories:YES attributes:nil error:nil]; wi::backlog::SetLogFile(std::string(logs.UTF8String) + "/log.txt"); // the engine's usual place is inside the app, which can't be written
 		app.allow_hdr = false; for (int i = 1; i < c; i++) if (!strcmp(v[i], "--stats")) stats = true; begin(c, v, std::string(NSBundle.mainBundle.resourcePath.UTF8String) + "/data"); return UIApplicationMain(c, v, nil, NSStringFromClass(TPDelegate.class));
 	}
 }

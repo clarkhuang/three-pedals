@@ -271,3 +271,13 @@ In order, in their own words, with what each one led to. Add new requests at the
 74. > There is slight lag on the M1 chip but I think it's just not powerful enough, this is a 6 year old macbook
 
 75. > The Kaurosol is awesome, just like I remember it in real life when I drove Nurburgring last year in a porsche! Still very choppy and not self correcting on my M1. I'll see how it works on M4 later when I get to office and restart that machine, then we can proceed with building the iOS version to TestFlight. Anything else we can do now?
+
+76. > i just restarted the M1 with new OS update, but not the M4 yet.
+
+77. > alright the system has been restarted (this M4 system). Continue with what you had planned
+
+78. > it's so much better on this M4!
+
+79. > are you pushing this code to github regularly?
+
+80. > Push after this build

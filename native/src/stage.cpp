@@ -1,6 +1,9 @@
 #include "stage.h"
 #include "wiTextureHelper.h"
 #include <map>
+#include <set>
+#include <malloc/malloc.h>
+#include <TargetConditionals.h>
 #include <chrono>
 void tp_built(int& n, double& s); // the engine: graphics programs built so far, and seconds spent on them on all threads
 static void mark(const char* what) { static const auto t0 = std::chrono::steady_clock::now(); int n; double s; tp_built(n, s); wilog("LOAD %s at %.1f s, %d programs built in %.1f s of work", what, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), n, s); }
@@ -21,17 +24,19 @@ void Road::load(const std::string& data, const std::string& name, const tp::Cars
 		for (uint32_t r = 0; r + 1 < n; r++) { const uint32_t o = r * 2; for (uint32_t i : { o, o + 1, o + 2, o + 1, o + 3, o + 2 }) M.indices.push_back(i); } MeshComponent::MeshSubset sub; sub.materialID = painted; sub.indexCount = (uint32_t)M.indices.size(); M.subsets.push_back(sub); M.SetDoubleSided(true); M.SetQuantizedPositionsDisabled(true); M.CreateRenderData();
 		Entity e = S.Entity_CreateObject("line"); ObjectComponent& O = *S.objects.GetComponent(e); O.meshID = me; O.SetCastShadow(false); O.SetNotVisibleInReflections(true); O.SetRenderable(false); lines.push_back(e);
 	}
-	pack.bin = {}; wi::unordered_set<Entity> set; S.FindAllEntities(set); all.assign(set.begin(), set.end()); ok = true; pr = .95f;
+	pack.close(); forest.pack.close(); wi::unordered_set<Entity> set; S.FindAllEntities(set); all.assign(set.begin(), set.end()); ok = true; pr = .95f;
 }
 void Stage::setup(const std::string& d) { mark("start"); data = d; setMSAASampleCount(1); lot = std::make_unique<Scene>(); boot = std::thread([this] { cars.load(data + "/data/cars.json"); const char* ID[] = { "t", "s", "g" }; for (int i = 0; i < 3; i++) { car[i].load(*lot, data, ID[i]); progress = .1f * (i + 1); } { size_t f[3] = {}; for (size_t i = 0; i < lot->meshes.GetCount(); i++) for (uint32_t l = 0; l < 3; l++) { const auto& M = lot->meshes[i]; f[l] += M.subsets.empty() ? 0 : M.subsets[std::min<size_t>(l, M.subsets_per_lod ? M.subsets.size() - 1 : 0)].indexCount / 3; } wilog("cars: %d triangles, %d, %d", (int)f[0], (int)f[1], (int)f[2]); } mark("cars read"); parked = true; }); }
+// after a load: give the memory it needed on the way back to the system, and on a phone the models' second copies too
+static void tidy(Scene& S) { if (TARGET_OS_IPHONE) { std::set<Entity> grown; for (size_t i = 0; i < S.hairs.GetCount(); i++) grown.insert(S.hairs[i].meshID); /* grass grows out of the ground's triangles as you drive */ for (size_t i = 0; i < S.meshes.GetCount(); i++) if (!grown.count(S.meshes.GetEntity(i))) S.meshes[i].DropSource(); } wilog("given back: %zu MB", malloc_zone_pressure_relief(nullptr, 0) >> 20); }
 bool Stage::built() {
-	if (!lot) return true; if (!parked) return false; boot.join(); Scene& S = *scene; S.Merge(*lot); lot.reset(); cabin.load(data);
+	if (!lot) return true; if (!parked) return false; boot.join(); Scene& S = *scene; S.Merge(*lot); lot.reset(); cabin.load(data); tidy(S);
 	probe = S.Entity_CreateEnvironmentProbe("probe", XMFLOAT3(0, 0, 0)); EnvironmentProbeComponent& P = *S.probes.GetComponent(probe); P.resolution = 256; P.SetRealTime(true); P.realtime_update_interval = .5f; S.transforms.GetComponent(probe)->scale_local = XMFLOAT3(400, 200, 400); return true;
 }
 void Stage::drop() { if (!road) return; endPodium(); for (Entity e : road->all) scene->Entity_Remove(e, false); road.reset(); }
 void Stage::want(const std::string& r) { asked = r; bad.clear(); if (road && road->id == r) return; if (job.joinable() && !done) return; if (job.joinable()) job.join(); coming.reset(); done = false; drop(); fresh = 14; progress = 0; coming = std::make_unique<Road>(); job = std::thread([this, r] { coming->load(data, r, cars, levels < 3 ? 60 : 90, progress); done = true; }); }
 bool Stage::here(const std::string& r) {
-	if (done && job.joinable()) { job.join(); done = false; if (coming->id != asked) { coming.reset(); want(asked); return false; } if (!coming->ok) { bad = asked; coming.reset(); return false; } drop(); scene->Merge(coming->scene); road = std::move(coming); fresh = 14; setExposure(road->expo); mark("road in"); }
+	if (done && job.joinable()) { job.join(); done = false; if (coming->id != asked) { coming.reset(); want(asked); return false; } if (!coming->ok) { bad = asked; coming.reset(); return false; } drop(); scene->Merge(coming->scene); road = std::move(coming); fresh = 14; setExposure(road->expo); tidy(*scene); mark("road in"); }
 	return road && road->id == r;
 }
 void Stage::level(int l) {

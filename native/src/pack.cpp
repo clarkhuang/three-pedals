@@ -17,7 +17,7 @@ static Entity material(Scene& S, Pack& P, const Json& m) {
 	if (m.has("a") || m.has("at")) M.SetTextureStreamingDisabled(true); M.CreateRenderData(); if (m.has("tag")) P.tags[m["tag"].s].push_back(e); return e;
 }
 bool Pack::open(Scene& S, const std::string& d, const std::string& name) {
-	dir = d; wi::vector<uint8_t> t; if (!wi::helper::FileRead(dir + name + ".json", t) || !wi::helper::FileRead(dir + name + ".bin", bin)) return false; j = Json::parse(std::string(t.begin(), t.end()));
+	dir = d; wi::vector<uint8_t> t; if (!wi::helper::FileRead(dir + name + ".json", t) || !bin.open(dir + name + ".bin")) return false; j = Json::parse(std::string(t.begin(), t.end()));
 	root = CreateEntity(); S.transforms.Create(root); S.names.Create(root) = name; for (const Json& m : j["mats"].a) mats.push_back(material(S, *this, m)); return true;
 }
 Entity Pack::merged(Scene& S, const std::string& start, const XMFLOAT3& tint) {

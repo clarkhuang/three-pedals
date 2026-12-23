@@ -620,7 +620,7 @@ index b61d384..0393e9a 100644
  		}
  		
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.h b/WickedEngine/wiGraphicsDevice_Metal.h
-index 9104db9..190b012 100644
+index 9104db9..6cebaae 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.h
 +++ b/WickedEngine/wiGraphicsDevice_Metal.h
 @@ -1,5 +1,6 @@
@@ -655,6 +655,19 @@ index 9104db9..190b012 100644
  		} queues[QUEUE_COUNT];
  		
  		uint64_t frame_fence_values[BUFFERCOUNT] = {};
+@@ -188,6 +196,12 @@ namespace wi::graphics
+ 				{
+ 					cmd.event->waitUntilSignaledValue(cmd.fenceValue, ~0ull);
+ 					
++					if (cmd.size > 2ull * 1024ull * 1024ull) // [three-pedals] the big ones only serve while a road loads: kept, they held 150 MB for good
++					{
++						std::scoped_lock gone(device->allocationhandler->destroylocker);
++						device->allocationhandler->residency_set->removeAllocation(cmd.uploadbuffer.get());
++						return;
++					}
+ 					std::scoped_lock lck(locker);
+ 					freelist.push_back(std::move(cmd));
+ 				}
 diff --git a/WickedEngine/wiHairParticle.cpp b/WickedEngine/wiHairParticle.cpp
 index 48944ff..8e5ca74 100644
 --- a/WickedEngine/wiHairParticle.cpp
@@ -864,7 +877,7 @@ index fa19ff3..1eac9d3 100644
  		void Clear();
  
 diff --git a/WickedEngine/wiScene.cpp b/WickedEngine/wiScene.cpp
-index 025d8ea..2f08de4 100644
+index 025d8ea..3f82585 100644
 --- a/WickedEngine/wiScene.cpp
 +++ b/WickedEngine/wiScene.cpp
 @@ -907,6 +907,7 @@ namespace wi::scene
@@ -875,6 +888,18 @@ index 025d8ea..2f08de4 100644
  		shaderscene.weather.stars = weather.stars;
  		XMStoreFloat4(&shaderscene.weather.stars_rotation, XMQuaternionNormalize(XMQuaternionInverse(XMLoadFloat4(&weather.stars_rotation_quaternion))));
  		shaderscene.weather.rain_amount = weather.rain_amount;
+@@ -4403,9 +4404,9 @@ namespace wi::scene
+ 		{
+ 			impostor_ib_format = GetIndexBufferFormatRaw(impostor_capacity_required * 4);
+ 
+-			if (allocated_impostor_capacity < impostor_capacity_required)
++			if (allocated_impostor_capacity < impostor_capacity_required || allocated_impostor_capacity > impostor_capacity_required * 2 + 16384) // [three-pedals] our trees are all known once a road is in, so little room to grow, and give it back when a road with fewer follows
+ 			{
+-				allocated_impostor_capacity = impostor_capacity_required * 2; // *2 to grow fast
++				allocated_impostor_capacity = impostor_capacity_required + 4096;
+ 
+ 				GPUBufferDesc desc;
+ 				desc.usage = Usage::DEFAULT;
 @@ -4490,8 +4491,10 @@ namespace wi::scene
  			GraphicsDevice* device = wi::graphics::GetDevice();
  
@@ -970,7 +995,7 @@ index 4a1273b..d35fdff 100644
  			XMStoreFloat4x4(&Projection, P);
  		}
 diff --git a/WickedEngine/wiScene_Components.h b/WickedEngine/wiScene_Components.h
-index 5dd8ea9..1ab9b67 100644
+index 5dd8ea9..34eb7e6 100644
 --- a/WickedEngine/wiScene_Components.h
 +++ b/WickedEngine/wiScene_Components.h
 @@ -165,7 +165,7 @@ namespace wi::scene
@@ -982,7 +1007,24 @@ index 5dd8ea9..1ab9b67 100644
  			{"UNLIT"}, // SHADERTYPE_UNLIT,
  			{"SHEEN"}, // SHADERTYPE_PBR_CLOTH,
  			{"CLEARCOAT"}, // SHADERTYPE_PBR_CLEARCOAT,
-@@ -1535,6 +1535,7 @@ namespace wi::scene
+@@ -824,10 +824,14 @@ namespace wi::scene
+ 		constexpr float GetTessellationFactor() const { return tessellationFactor; }
+ 		constexpr bool IsSkinned() const { return armatureID != wi::ecs::INVALID_ENTITY; }
+ 
+-		inline wi::graphics::IndexBufferFormat GetIndexFormat() const { return wi::graphics::GetIndexBufferFormat((uint32_t)vertex_positions.size()); }
++		// [three-pedals] a phone has no room for a second copy of what the graphics chip already holds. After this the mesh can be drawn but not rebuilt, and not ray traced
++		uint32_t dropped_vertices = 0, dropped_indices = 0;
++		void DropSource() { if (vertex_positions.empty()) return; dropped_vertices = (uint32_t)vertex_positions.size(); dropped_indices = (uint32_t)indices.size(); auto off = [](auto& v) { std::decay_t<decltype(v)>().swap(v); }; /* = {} would keep the room */ off(vertex_positions); off(vertex_normals); off(vertex_tangents); off(vertex_uvset_0); off(vertex_uvset_1); off(vertex_colors); off(vertex_windweights); off(vertex_atlas); off(indices); }
++
++		inline wi::graphics::IndexBufferFormat GetIndexFormat() const { return wi::graphics::GetIndexBufferFormat(std::max((uint32_t)vertex_positions.size(), dropped_vertices)); }
+ 		inline size_t GetIndexStride() const { return GetIndexFormat() == wi::graphics::IndexBufferFormat::UINT32 ? sizeof(uint32_t) : sizeof(uint16_t); }
+ 
+-		inline wi::graphics::IndexBufferFormat GetProvokingIndexFormat() const { return wi::graphics::GetIndexBufferFormat((uint32_t)indices.size()); }
++		inline wi::graphics::IndexBufferFormat GetProvokingIndexFormat() const { return wi::graphics::GetIndexBufferFormat(std::max((uint32_t)indices.size(), dropped_indices)); }
+ 		inline size_t GetProvokingIndexStride() const { return GetProvokingIndexFormat() == wi::graphics::IndexBufferFormat::UINT32 ? sizeof(uint32_t) : sizeof(uint16_t); }
+ 
+ 		uint32_t GetLODCount() const { return subsets_per_lod == 0 ? 1 : ((uint32_t)subsets.size() / subsets_per_lod); }
+@@ -1535,6 +1539,7 @@ namespace wi::scene
  		XMFLOAT4X4 InvView, InvProjection, InvVP;
  		XMFLOAT3X3 rotationMatrix;
  		XMFLOAT2 jitter;
@@ -990,7 +1032,7 @@ index 5dd8ea9..1ab9b67 100644
  		float padding = 0;
  		XMFLOAT4 clipPlane = XMFLOAT4(0, 0, 0, 0); // default: no clip plane
  		XMFLOAT4 clipPlaneOriginal = XMFLOAT4(0, 0, 0, 0); // not reversed clip plane
-@@ -1964,6 +1965,7 @@ namespace wi::scene
+@@ -1964,6 +1969,7 @@ namespace wi::scene
  		float fogDensity = 0;
  		float fogHeightStart = 1;
  		float fogHeightEnd = 3;

@@ -1,8 +1,10 @@
 #include "game.h"
+#include <TargetConditionals.h>
+static constexpr bool PHONE = TARGET_OS_IPHONE; // ray tracing data, once made, is never given back, so a phone must not start with it
 #include "sfx.h"
 using tp::clamp; Game* game = nullptr; static const char* ROADS[] = { "bigsur", "drag", "ring", "laguna", "sebring", "vir", "roadamerica" }; static const char* CAMS[] = { "driver", "cabin", "chase", "low", "hood", "wheel", "side", "drone", "orbit", "track" }; static double rnd() { return rand() / (double)RAND_MAX; } static double smooth(double x) { return x * x * (3 - 2 * x); }
 static Json file(const std::string& f) { wi::vector<uint8_t> t; wi::helper::FileRead(f, t); return Json::parse(std::string(t.begin(), t.end())); }
-void Game::begin(const std::string& data) { game = this; setup(data); reel = file(data + "/data/film.json"); if (now < 0) level(3); start(HOME, where); mode = TP_BOOT; }
+void Game::begin(const std::string& data) { game = this; setup(data); reel = file(data + "/data/film.json"); if (now < 0) level(PHONE ? 1 : 3); start(HOME, where); mode = TP_BOOT; }
 // ---------------------------------------------------------------- cars
 Actor Game::rail(int c, double s, double bias, double v) { Actor a; a.car = c; a.r = std::make_unique<tp::Rail>(cars.all[c], road->track, prof(c)); a.r->place(s, bias, v < 0 ? std::optional<double>{} : std::optional<double>{ v }); a.shifts = a.r->shiftN; seeRail(a); return a; }
 Actor& Game::get(int c) { for (Actor& a : act) if (a.car == c) return a; return act[0]; }
