@@ -7,7 +7,7 @@ struct Actor { int car = 0; std::unique_ptr<tp::Rail> r; std::unique_ptr<tp::Car
 struct Game : Stage {
 	void begin(const std::string& data); void Update(float dt) override;
 	// commands: see bridge.h
-	void home(int car); void drive(const TPDrive& d); void film(const int32_t o[3]); void podiumMode(const int32_t o[3]); void skip(); void pause(bool on); void reset(); void shift(int dir); void setEasy(bool on); void assist(bool stability, bool lift); void view(int cam); void paint(int car, int p, bool satin, int build); void quality(int q); void snapshot(TPSnapshot& s) const;
+	void home(int car); void drive(const TPDrive& d); void film(const int32_t o[3]); void podiumMode(const int32_t o[3]); void skip(); void pause(bool on); void reset(); void shift(int dir); void setEasy(bool on); void assist(int stability, bool lift, bool drift); void help(); void view(int cam); void paint(int car, int p, bool satin, int build); void quality(int q); void snapshot(TPSnapshot& s) const;
 	TPInput hand{}; bool calm = false, paused = false, fixed = false; int mode = TP_BOOT; bool covered() const { return paused && (mode == TP_HOME || mode == TP_PODIUM); } // nothing needs drawing
 	void jump(int shot); // test: straight to a shot of the film
 	Pace pacer; bool automatic = true; double worked = 0; /* ms, the last picture */ void fit(wi::Application& app, bool now = false); // sizes the picture to the window and to what the chip can do. The host calls it once a frame, and with `now` when the window changed

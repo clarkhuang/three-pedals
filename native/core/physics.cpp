@@ -9,6 +9,7 @@ using js::sin; using js::cos; using js::tan; using js::atan; using js::atan2; us
 namespace {
 constexpr double G = 9.81, RHO = 1.2;
 inline double MF(double r) { return sin(1.5 * atan(1.73 * r)); }
+constexpr double MIX = .2; // side grip the driven tyres give up while they also pull or brake hard, beyond the friction circle, and only where a slide is wanted: js/physics.js
 }
 bool Cars::load(const std::string& path) {
 	std::string t; if (FILE* f = fopen(path.c_str(), "rb")) { char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) t.append(b, n); fclose(f); }
@@ -34,6 +35,7 @@ double torqueAt(const CarSpec& car, double rpm) {
 }
 Car::Car(const CarSpec& spec, const Track& track) : c(spec), tr(track), a(spec.wb * (1 - spec.wdf)), b(spec.wb * spec.wdf), rpm(spec.idle) {}
 void Car::place(double s_, double d_, double v_) {
+	slide = 0;
 	const Pt p = tr.point(s_, d_); x = p.x; z = p.z; hasOk = false; y = p.y; yaw = p.h; u = v_; v = r = vy = 0; hint = -1; dist = s_; s = s_; d = d_; lap = 0;
 	rev = false; held = 0; w[0] = w[1] = v_ / c.Rf; w[2] = w[3] = v_ / c.Rr; gear = 1; shiftT = 0; clutch = 1;
 	while (gear < 6 && rpmFor(gear, v_) > c.redline * 0.72) gear++;
@@ -76,7 +78,8 @@ void Car::sub(double h, const Input& inp) {
 	const double kt = 1 - exp(-h * 14); thr += (inp.throttle - thr) * kt; brk += (inp.brake - brk) * (1 - exp(-h * 16));
 	// steering: rack limited to a little past peak front slip so keyboard inputs stay catchable
 	const double kmax = c.mu * G * 1.05 / max(25, u * u), dmax = inp.raw ? 0.6 : min(0.6, atan(c.wb * kmax) + c.apk * 1.25);
-	const double want = inp.raw ? inp.steer : inp.steer * dmax + clamp(atan2(v, au) * inp.assist * (u > 4 ? 1 : 0), -0.4, 0.4);
+	// the front wheels follow the slide by themselves, as castor makes them do (assist: how much of it). With the help turned down there is also lock enough left to steer against a bigger one
+	const double as = inp.assist, bt = atan2(v, au), dm = dmax + (psm < 1 && inp.steer * bt > 0 && u > 4 ? max(0, min(std::fabs(bt), 0.6) - 0.05) * (1 - as) : 0), want = inp.raw ? inp.steer : inp.steer * dm + clamp(bt * as * (u > 4 ? 1 : 0), -0.6, 0.6);
 	steer += clamp(want - steer, -h * (inp.raw ? 5 : 2.6), h * (inp.raw ? 5 : 2.6));
 	const double ve = std::fabs(u); rs = steer * (ve < 14 ? -0.13 : ve > 22 ? 0.055 : -0.13 + (ve - 14) / 8 * 0.185);
 	// ground under the car
@@ -108,7 +111,8 @@ void Car::sub(double h, const Input& inp) {
 	} else clutch = 1;
 	{ const double f = hasRf ? rf : rpm; rf = f + (rpm - f) * min(1, h * 80); hasRf = true; } if (rf > c.redline) lim = 0.045; if (lim > 0) { lim -= h; th = 0; }
 	// traction control: trims throttle when the rears run past peak slip
-	const double kr = max(slip[2], slip[3]); if (psm > 0 && inp.throttle > 0 && u > 4) { const double lm = psm > 0.5 ? 1.0 : 1.7, goal = clamp(1.05 - (kr - lm) * 0.55, 0.1, 1); tc = tc + (goal - tc) * min(1, h * 60); th *= tc; } else tc = 1;
+	const double sw = min(1, std::fabs(slide) / .05), mix = MIX * max(sw, min(1, (1 - psm) / .65));
+	const double kr = max(slip[2], slip[3]); if (psm > 0 && inp.throttle > 0 && u > 4) { const double lm = (psm > 0.5 ? 1.0 : 1.7) + std::fabs(slide) / c.apk * 1.4, goal = clamp(1.05 - (kr - lm) * 0.55, 0.1, 1); tc = tc + (goal - tc) * min(1, h * 60); th *= tc; } else tc = 1;
 	const double na = torqueAt(c, rpm), base = c.turbo ? 0.52 : 1, wantB = thr * clamp((rpm - 1200) / 1400, 0, 1);
 	boost += (wantB - boost) * (1 - exp(-h / (wantB > boost ? c.lag * (1 + 1500 / max(1500, rpm)) * 0.7 : 0.15)));
 	const double drag = (c.turbo ? 24 : 26) + rpm * (c.turbo ? 0.0058 : 0.0066); double Te = na * th * (base + (1 - base) * boost) - drag * (1 - th) * (rpm > c.idle ? 1 : 0);
@@ -130,14 +134,14 @@ void Car::sub(double h, const Input& inp) {
 		const double ta = atan2(wy, den); alpha[q_] += (ta - alpha[q_]) * min(1, h * den / (front ? 0.26 : 0.32));
 		const double kap = (w[q_] * R - wx) / den, sx = kap / 0.085, sy = alpha[q_] / (front ? c.apk : c.apk * 0.86), rh = hypot(sx, sy) + 1e-6;
 		const double Fz = W[q_], mu = c.mu * mus * (front ? c.bal + 0.05 : c.rearMu) * (1 - 0.045 * (Fz / 3700 - 1)), F = mu * Fz * MF(rh);
-		const double fx = F * sx / rh, fy = -F * sy / rh; slip[q_] = std::fabs(rh);
+		const double fx = F * sx / rh, fy = -F * sy / rh * (front ? 1 : 1 - mix * min(1, std::fabs(sx))); slip[q_] = std::fabs(rh);
 		const double wt = W[0] + W[1] + W[2] + W[3] + 1, rb = 0.88 * (W[2] + W[3]) / wt, bias = front ? 1 - rb : rb; double Tb = yb * bias * R / 2; if (std::fabs(sx) > 1.0 && sx < 0) Tb *= clamp(1.9 - std::fabs(sx), 0.15, 1); // ABS
 		const double I = 1.35 + (front ? 0 : Ieq), T = front ? 0 : Tw + (left ? -lsd : lsd), dF = mu * Fz * 2.6 / 0.085 * R / den * (rh > 1.2 ? 0.2 : 1);
 		double nw = w[q_] + h * (T - fx * R) / (I + h * R * dF); const double db = h * Tb / (I + h * R * dF); nw = std::fabs(nw) <= db ? (std::fabs(wx) < 1 ? 0 : nw - sign(nw) * min(db, std::fabs(nw))) : nw - sign(nw) * db; w[q_] = nw; spin[q_] += nw * h;
 		Fx += fx * cs - fy * sn; Fy += fx * sn + fy * cs; Mz += lx * (fx * sn + fy * cs) - ly * (fx * cs - fy * sn);
 	}
 	const double spd = hypot(u, v), Dg = q * c.cda + (isOff ? 0.09 : 0.012) * N * min(1, spd); Fx -= sign(u) * Dg;
-	if (psm > 0 && spd > 6) { const double rt = clamp(u * tan(st - rsn) / (c.wb * (1 + 0.0016 * u * u)), -c.mu * G * 1.1 / spd, c.mu * G * 1.1 / spd), beta = atan2(v, au); if (std::fabs(beta) > 0.075 / psm || std::fabs(r - rt) > 0.2 / psm) Mz += (rt - r) * m * 3.5 * psm + sign(beta) * max(0, std::fabs(beta) - 0.075) * m * 34 * psm; }
+	if (psm > 0 && spd > 6) { const double rt = clamp(u * tan(st - rsn) / (c.wb * (1 + 0.0016 * u * u)), -c.mu * G * 1.1 / spd, c.mu * G * 1.1 / spd), beta = atan2(v, au); if (sw > 0) Mz += sw * m * 9 * (ay / max(8, spd) + 3 * (beta - slide) - r); /* Power Drift: turn the car until it sits at the angle asked for, and no further */ if (sw < 1 && (std::fabs(beta) > 0.075 / psm || std::fabs(r - rt) > 0.2 / psm)) Mz += (1 - sw) * ((rt - r) * m * 3.5 * psm + sign(beta) * max(0, std::fabs(beta) - 0.075) * m * 34 * psm); }
 	const double axb = Fx / m - G * gf * (N > 100 ? 1 : 0), ayb = Fy / m - G * gl * (N > 100 ? 1 : 0); const bool hold = spd < 0.4 && inp.throttle < 0.02;
 	this->u += (axb + r * v) * h; this->v += (ayb - r * u) * h; this->r += Mz / c.inertia * h; if (hold) { this->u *= 0.9; this->v *= 0.9; this->r *= 0.8; }
 	if (this->u < -6) this->u = -6; const double kf = 1 - exp(-h * 18); ax += (Fx / m - ax) * kf; ay += (Fy / m - ay) * kf;

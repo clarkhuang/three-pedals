@@ -31,8 +31,9 @@ struct SettingsPage: View { let g: Game; @Environment(\.screen) private var s
   @ViewBuilder private var drive: some View {
     head("Driving")
     row("Easy or Manual", "Easy: you steer, and the car does the rest. Hold the gas to push harder. Manual: every pedal and gear is yours. You can switch while you drive.", stack: true) { Segments(["Easy", "Manual"], g.pick.mode == "a" ? 0 : 1, wide: small) { g.setEasy($0 == 0) } }
+    row("Power Drift", "In Easy. Hold the gas through a fast bend and the tail steps out a little. The car catches it for you") { Switch(on: g.pick.slides, label: "Power Drift") { g.set(drift: $0) } }
     row("Brake when I let off the gas", "In Manual") { Switch(on: g.pick.lift, label: "Brake when I let off the gas") { g.set(lift: $0) } }
-    row("Stability control", "In Manual. Easy always has it") { Switch(on: g.pick.psm, label: "Stability control") { g.set(psm: $0) } }
+    row("Stability control", "In Manual. Sport lets the car slide on the gas or the brakes, then steps in. Off leaves every slide to you", stack: true) { Segments(["On", "Sport", "Off"], [1: 0, 2: 1][g.pick.stability] ?? 2, wide: small) { g.set(stability: [1, 2, 0][$0]) } }
     row("Race the other two cars", "From the next start") { Switch(on: g.pick.riv, label: "Race the other two cars") { g.pick.riv = $0 } }
   }
   @ViewBuilder private var look: some View {

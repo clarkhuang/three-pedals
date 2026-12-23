@@ -27,8 +27,9 @@ struct PauseMenu: View { let g: Game; @Environment(\.screen) private var s; @Sta
         .padding(.horizontal, max(s.safe.leading, 10)).padding(.top, max(s.safe.top, 10)).offset(y: push).transition(.move(edge: .top).combined(with: .opacity))
     } }
   private var modes: some View { let two = s.tall && s.phone, l = two ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8)) // two rows on an upright phone
-    return l { Segments(["Easy", "Manual"], g.easy ? 0 : 1, h: 44, wide: g.easy || two) { g.setEasy($0 == 0) }
-      if !g.easy { HStack(spacing: 8) { tick("Brake on lift", g.pick.lift) { g.set(lift: !g.pick.lift) }; tick("Stability control", g.pick.psm) { g.set(psm: !g.pick.psm) } } } } }
+    return l { Segments(["Easy", "Manual"], g.easy ? 0 : 1, h: 44, wide: two) { g.setEasy($0 == 0) }
+      if !g.easy { HStack(spacing: 8) { tick("Brake on lift", g.pick.lift) { g.set(lift: !g.pick.lift) }; level } } else { tick("Power Drift", g.pick.slides) { g.set(drift: !g.pick.slides) } } } }
+  private var level: some View { let n = g.pick.stability; return Button { g.set(stability: [1: 2, 2: 0][n] ?? 1) } label: { Text("Stability: \([1: "On", 2: "Sport"][n] ?? "Off")").minimumScaleFactor(0.8) }.buttonStyle(Flat(pad: 8, size: s.phone ? 14 : 15, wide: true)) } // each press is the next one: On, Sport, Off
   private func tick(_ n: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 8) { Circle().fill(on ? Ink.easy : .clear).stroke(on ? Ink.easy : Ink.mid, lineWidth: 1.5).frame(width: 9, height: 9); Text(n).minimumScaleFactor(0.8) } }.buttonStyle(Flat(pad: 8, size: s.phone ? 14 : 15, wide: true)).accessibilityAddTraits(on ? .isSelected : []) }
   private func act(_ n: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(n).minimumScaleFactor(0.8) }.buttonStyle(Flat(pad: 10, wide: true)) }
 }

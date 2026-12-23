@@ -1,7 +1,7 @@
 // Four-wheel vehicle model: combined-slip tyres, load transfer, aero, turbo lag, clutch and a six-speed.
 import { torqueAt } from './specs.js';
 const G = 9.81, RHO = 1.2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const MF = r => Math.sin(1.5 * Math.atan(1.73 * r));
+const MF = r => Math.sin(1.5 * Math.atan(1.73 * r)), MIX = .2; // MIX: side grip the driven tyres give up while they also pull or brake hard, beyond the friction circle. Set by eye, and only where a slide is wanted (stability Sport or Off, or Power Drift): without it nothing but first gear could move the tail, and with it everywhere Easy's bends run wide
 
 export class Car {
   constructor(spec, track) {
@@ -10,10 +10,10 @@ export class Car {
     this.w = [0, 0, 0, 0]; this.spin = [0, 0, 0, 0]; this.load = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.alpha = [0, 0, 0, 0];
     this.gear = 1; this.rpm = spec.idle; this.clutch = 1; this.shiftT = 0; this.shiftTo = 1; this.boost = 0; this.thr = 0; this.brk = 0; this.steer = 0; this.rs = 0;
     this.roll = this.pitch = this.vroll = this.vpitch = 0; this.ax = this.ay = 0; this.lim = 0; this.hint = -1; this.s = 0; this.d = 0; this.off = false;
-    this.auto = true; this.psm = 1; this.air = 0; this.torque = 0; this.hit = 0; this.lap = 0; this.dist = 0; this.pitchG = 0; this.bankG = 0; this.shiftN = 0; this.blip = 0; this.rev = false; this.held = 0;
+    this.auto = true; this.psm = 1; this.slide = 0; /* the angle Power Drift asks for: Easy sets it */ this.air = 0; this.torque = 0; this.hit = 0; this.lap = 0; this.dist = 0; this.pitchG = 0; this.bankG = 0; this.shiftN = 0; this.blip = 0; this.rev = false; this.held = 0;
   }
   place(s, d = 0, v = 0) {
-    const p = this.tr.point(s, d); this.x = p.x; this.z = p.z; this.ok = null; this.y = p.y; this.yaw = p.h; this.u = v; this.v = this.r = this.vy = 0; this.hint = -1; this.dist = s; this.s = s; this.d = d; this.lap = 0;
+    const p = this.tr.point(s, d); this.x = p.x; this.z = p.z; this.ok = null; this.y = p.y; this.yaw = p.h; this.slide = 0; this.u = v; this.v = this.r = this.vy = 0; this.hint = -1; this.dist = s; this.s = s; this.d = d; this.lap = 0;
     this.rev = false; this.held = 0; this.w = [v / this.c.Rf, v / this.c.Rf, v / this.c.Rr, v / this.c.Rr]; this.gear = 1; this.shiftT = 0; this.clutch = 1;
     while (this.gear < 6 && this.rpmFor(this.gear, v) > this.c.redline * 0.72) this.gear++;
     this.shiftTo = this.gear; this.rpm = Math.max(this.c.idle, this.rpmFor(this.gear, v)); this.roll = this.pitch = this.vroll = this.vpitch = 0; this.thr = this.brk = this.steer = 0; this._gy = undefined; this._vg = 0; this.boost = 0;
@@ -58,7 +58,8 @@ export class Car {
     const kt = 1 - Math.exp(-h * 14); this.thr += (inp.throttle - this.thr) * kt; this.brk += (inp.brake - this.brk) * (1 - Math.exp(-h * 16));
     // steering: rack limited to a little past peak front slip so keyboard inputs stay catchable
     const kmax = c.mu * G * 1.05 / Math.max(25, u * u), dmax = inp.raw ? 0.6 : Math.min(0.6, Math.atan(c.wb * kmax) + c.apk * 1.25);
-    const want = inp.raw ? inp.steer : inp.steer * dmax + clamp(Math.atan2(v, au) * (inp.assist ?? 0.55) * (u > 4 ? 1 : 0), -0.4, 0.4);
+    // the front wheels follow the slide by themselves, as castor makes them do (assist: how much of it). With the help turned down there is also lock enough left to steer against a bigger one
+    const as = inp.assist ?? 0.55, bt = Math.atan2(v, au), dm = dmax + (this.psm < 1 && inp.steer * bt > 0 && u > 4 ? Math.max(0, Math.min(Math.abs(bt), 0.6) - 0.05) * (1 - as) : 0), want = inp.raw ? inp.steer : inp.steer * dm + clamp(bt * as * (u > 4 ? 1 : 0), -0.6, 0.6);
     this.steer += clamp(want - this.steer, -h * (inp.raw ? 5 : 2.6), h * (inp.raw ? 5 : 2.6));
     const ve = Math.abs(u); this.rs = this.steer * (ve < 14 ? -0.13 : ve > 22 ? 0.055 : -0.13 + (ve - 14) / 8 * 0.185);
     // ground under the car
@@ -91,7 +92,8 @@ export class Car {
     } else this.clutch = 1;
     this.rf = (this.rf ?? this.rpm) + (this.rpm - (this.rf ?? this.rpm)) * Math.min(1, h * 80); if (this.rf > c.redline) this.lim = 0.045; if (this.lim > 0) { this.lim -= h; thr = 0; }
     // traction control: trims throttle when the rears run past peak slip
-    const kr = Math.max(this.slip[2], this.slip[3]); if (this.psm > 0 && inp.throttle > 0 && u > 4) { const lim = this.psm > 0.5 ? 1.0 : 1.7, goal = clamp(1.05 - (kr - lim) * 0.55, 0.1, 1); this.tc = (this.tc ?? 1) + (goal - (this.tc ?? 1)) * Math.min(1, h * 60); thr *= this.tc; } else this.tc = 1;
+    const sw = Math.min(1, Math.abs(this.slide) / .05), mix = MIX * Math.max(sw, Math.min(1, (1 - this.psm) / .65));
+    const kr = Math.max(this.slip[2], this.slip[3]); if (this.psm > 0 && inp.throttle > 0 && u > 4) { const lim = (this.psm > 0.5 ? 1.0 : 1.7) + Math.abs(this.slide) / c.apk * 1.4, goal = clamp(1.05 - (kr - lim) * 0.55, 0.1, 1); this.tc = (this.tc ?? 1) + (goal - (this.tc ?? 1)) * Math.min(1, h * 60); thr *= this.tc; } else this.tc = 1;
     const na = torqueAt(c, this.rpm), base = c.turbo ? 0.52 : 1, wantB = this.thr * clamp((this.rpm - 1200) / 1400, 0, 1);
     this.boost += (wantB - this.boost) * (1 - Math.exp(-h / (wantB > this.boost ? c.lag * (1 + 1500 / Math.max(1500, this.rpm)) * 0.7 : 0.15)));
     const drag = (c.turbo ? 24 : 26) + this.rpm * (c.turbo ? 0.0058 : 0.0066); let Te = na * thr * (base + (1 - base) * this.boost) - drag * (1 - thr) * (this.rpm > c.idle ? 1 : 0);
@@ -112,14 +114,14 @@ export class Car {
       const ta = Math.atan2(wy, den); this.alpha[i] += (ta - this.alpha[i]) * Math.min(1, h * den / (front ? 0.26 : 0.32));
       const kap = (this.w[i] * R - wx) / den, sx = kap / 0.085, sy = this.alpha[i] / (front ? c.apk : c.apk * 0.86), rh = Math.hypot(sx, sy) + 1e-6;
       const Fz = W[i], mu = c.mu * mus * (front ? c.bal + 0.05 : c.rearMu) * (1 - 0.045 * (Fz / 3700 - 1)), F = mu * Fz * MF(rh);
-      const fx = F * sx / rh, fy = -F * sy / rh; this.slip[i] = Math.abs(rh);
+      const fx = F * sx / rh, fy = -F * sy / rh * (front ? 1 : 1 - mix * Math.min(1, Math.abs(sx))); this.slip[i] = Math.abs(rh);
       const wt = W[0] + W[1] + W[2] + W[3] + 1, rb = 0.88 * (W[2] + W[3]) / wt, bias = front ? 1 - rb : rb; let Tb = yb * bias * R / 2; if (Math.abs(sx) > 1.0 && sx < 0) Tb *= clamp(1.9 - Math.abs(sx), 0.15, 1); // ABS
       const I = 1.35 + (front ? 0 : Ieq), T = front ? 0 : Tw + (left ? -lsd : lsd); const dF = mu * Fz * 2.6 / 0.085 * R / den * (rh > 1.2 ? 0.2 : 1);
       let nw = this.w[i] + h * (T - fx * R) / (I + h * R * dF); const db = h * Tb / (I + h * R * dF); nw = Math.abs(nw) <= db ? (Math.abs(wx) < 1 ? 0 : nw - Math.sign(nw) * Math.min(db, Math.abs(nw))) : nw - Math.sign(nw) * db; this.w[i] = nw; this.spin[i] += nw * h;
       Fx += fx * cs - fy * sn; Fy += fx * sn + fy * cs; Mz += lx * (fx * sn + fy * cs) - ly * (fx * cs - fy * sn);
     }
     const spd = Math.hypot(u, v), Dg = q * c.cda + (off ? 0.09 : 0.012) * N * Math.min(1, spd); Fx -= Math.sign(u) * Dg;
-    if (this.psm > 0 && spd > 6) { const rt = clamp(u * Math.tan(st - rs) / (c.wb * (1 + 0.0016 * u * u)), -c.mu * G * 1.1 / spd, c.mu * G * 1.1 / spd), beta = Math.atan2(v, au); if (Math.abs(beta) > 0.075 / this.psm || Math.abs(r - rt) > 0.2 / this.psm) Mz += (rt - r) * m * 3.5 * this.psm + Math.sign(beta) * Math.max(0, Math.abs(beta) - 0.075) * m * 34 * this.psm; }
+    if (this.psm > 0 && spd > 6) { const rt = clamp(u * Math.tan(st - rs) / (c.wb * (1 + 0.0016 * u * u)), -c.mu * G * 1.1 / spd, c.mu * G * 1.1 / spd), beta = Math.atan2(v, au); if (sw > 0) Mz += sw * m * 9 * (this.ay / Math.max(8, spd) + 3 * (beta - this.slide) - r); /* Power Drift: turn the car until it sits at the angle asked for, and no further */ if (sw < 1 && (Math.abs(beta) > 0.075 / this.psm || Math.abs(r - rt) > 0.2 / this.psm)) Mz += (1 - sw) * ((rt - r) * m * 3.5 * this.psm + Math.sign(beta) * Math.max(0, Math.abs(beta) - 0.075) * m * 34 * this.psm); }
     const axb = Fx / m - G * gf * (N > 100 ? 1 : 0), ayb = Fy / m - G * gl * (N > 100 ? 1 : 0), hold = spd < 0.4 && inp.throttle < 0.02;
     this.u += (axb + r * v) * h; this.v += (ayb - r * u) * h; this.r += Mz / c.inertia * h; if (hold) { this.u *= 0.9; this.v *= 0.9; this.r *= 0.8; }
     if (this.u < -6) this.u = -6; const kf = 1 - Math.exp(-h * 18); this.ax += (Fx / m - this.ax) * kf; this.ay += (Fy / m - this.ay) * kf;

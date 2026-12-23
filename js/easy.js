@@ -6,7 +6,7 @@ const at = (t, a, s) => { const f = t.wrapS(s) / t.step, i = t.wrap(Math.floor(f
 export class Easy {
   // line: the road's own racing line. On public roads `prof` is already a brisk legal-lane pace; on a circuit a person steering by keys needs a little in hand, which `flow` gives back. On a narrow public road the line keeps the wheels off the edge
   constructor(car, line, prof) {
-    this.k = car; this.tr = car.tr; this.line = { ...line, d: car.tr.circuit ? line.d : line.d.map(v => Math.max(v, 1.75 - car.tr.width / 2)), v: new Float32Array(car.tr.n) }; this.flow = .5; this.clean = 0; this.t = 0; this.stuck = 0; this.p = {}; this.hot = 0;
+    this.k = car; this.tr = car.tr; this.line = { ...line, d: car.tr.circuit ? line.d : line.d.map(v => Math.max(v, 1.75 - car.tr.width / 2)), v: new Float32Array(car.tr.n) }; this.flow = .5; this.clean = 0; this.t = 0; this.stuck = 0; this.p = {}; this.hot = 0; this.drift = false;
     if (this.tr.circuit) speedProfile(this.tr, car.c, this.line, torqueAt, this.tr.name === 'ring' ? { grip: .91, brake: .72 } : { grip: .96, brake: .78 }); else this.line.v = prof.v;
     this.push = { ...this.line, v: new Float32Array(car.tr.n) }; speedProfile(this.tr, car.c, this.push, torqueAt, this.tr.circuit ? { grip: this.tr.name === 'ring' ? .97 : 1, brake: .88 } : { grip: .82, brake: .72 }); // how fast holding the gas may go
   }
@@ -16,7 +16,7 @@ export class Easy {
     // flow builds while the car is kept near the line, and buys speed
     this.hot = C(this.hot + dt * (inp.throttle > .3 && !(inp.brake > .05) ? 2.2 : -2.8), 0, 1); const good = !k.off && (out < 1.9 || busy && out < 4.5); this.flow = C(this.flow + dt * (k.off ? -.5 : good ? .085 : -.10 * C(out - 1.9, 0, 2)), 0, 1); this.t += dt; if (good) this.clean += dt;
     const look = 7 + u * .55; t.point(k.s + look, C(at(t, l.d, k.s + look) + (busy ? C(k.d - D, -3, 3) * .8 : 0), -t.width / 2 + 1.2, t.width / 2 - 1.2), p);
-    const dx = p.x - k.x, dz = p.z - k.z, S = Math.sin(k.yaw), Q = Math.cos(k.yaw), fwd = dx * S + dz * Q, left = dx * Q - dz * S, kq = 2 * left / Math.max(9, fwd * fwd + left * left), mu = c.mu * G;
+    const bt = Math.atan2(k.v, u), sw = Math.min(1, Math.abs(k.slide) / .05), dir = k.yaw + bt * sw; /* sliding, it is where the car goes that counts, not where it points */ const dx = p.x - k.x, dz = p.z - k.z, S = Math.sin(dir), Q = Math.cos(dir), fwd = dx * S + dz * Q, left = dx * Q - dz * S, kq = 2 * left / Math.max(9, fwd * fwd + left * left), mu = c.mu * G;
     // speed: what the line allows here, less if the car has to turn harder than that to get back to it
     const pace = t.circuit ? .95 + .09 * this.flow : .95 + (t.name === 'drag' ? .02 : .11) * this.flow, V = s => { const v = at(t, l.v, s) * pace; return this.hot ? v + Math.max(0, at(t, this.push.v, s) - v) * this.hot : v; }, need = fwd < 2 ? 7 : Math.sqrt(mu / Math.max(1e-4, Math.abs(kq) * .8)); let vt = Math.min(V(k.s + u * .05), V(k.s + u * .25) + 1.5, Math.max(7, need)); if (k.off) vt = Math.min(vt, 17);
     if (near && near.lat < 1.75 && near.gap > 0) vt = Math.min(vt, Math.max(4, near.v + (near.gap - 7) * .7)); // tucked in behind: steer out to pass
@@ -29,8 +29,11 @@ export class Easy {
     const kmax = mu * 1.05 / Math.max(25, u * u), dmax = Math.min(.6, Math.atan(c.wb * kmax) + c.apk * 1.25), W = q => (Math.atan(c.wb * q) + .0021 * q * u * u) / dmax, road = Math.max(Math.abs(at(t, l.k, k.s + 4)), Math.abs(at(t, l.k, k.s + 4 + u * .4))), full = Math.max(road * 1.55 + .004, Math.min(.030, mu * .62 / (u * u))), want = C(W(kq) + (kq * u - k.r) * .04 / dmax, -1, 1), agree = inp.steer * want >= 0 || Math.abs(inp.steer) < .08;
     // and more of it as the edge of the road comes near, for someone who is already steering away from it
     const hw = t.width / 2, soon = k.d + (k.v + u * Math.sin(k.yaw - t.at(k.s, p).h)) * .45, edge = C((Math.abs(soon) - hw + 1.25) / 1.3, 0, 1) * (want * soon < 0 && agree && Math.abs(inp.steer) > .08 ? 1 : 0); const steer = C(W(inp.steer * full) * (1 - .45 * edge) + want * ((agree ? .40 : .15) + .45 * edge), -1, 1);
+    // Power Drift: hold the gas and steer into a bend taken near the limit, and the tail steps out by as much as a fast driver would let it, about the angle where the rear tyres still give nearly all they have. It is a slide on power, never on the brakes: slowing for a bend, the front tyres need every bit of grip. It ends with the bend, with the gas, or when the edge comes near
+    const bend = at(t, l.k, k.s + u * .3), go = this.drift && !k.off && u > 9 && inp.steer * bend > 0 ? C((Math.abs(bend) * u * u / mu - .25) / .25, 0, 1) * C((this.hot - .5) / .4, 0, 1) * C(1 - (k.brk - .15) / .3, 0, 1) * C((Math.abs(inp.steer) - .15) / .5, 0, 1) * C((hw - .7 - Math.abs(soon)) / .9, 0, 1) * (busy ? .5 : 1) : 0, to = -Math.sign(bend) * go * c.apk * (t.name === 'ring' ? 1 : t.circuit ? 1.6 : 1.3);
+    k.slide += C(to - k.slide, -dt * (to < k.slide === k.slide > 0 ? .7 : 1.2), dt * (to > k.slide === k.slide < 0 ? .7 : 1.2)); if (Math.abs(k.slide) < .002 && !go) k.slide = 0;
     let rel = k.yaw - t.h[k.i ?? 0]; rel = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))); this.stuck = (k.speed < 1.5 && !(inp.brake > .05)) || rel > 1.9 ? this.stuck + dt : 0;
-    return { throttle: g, brake: b, steer, raw: false, assist: .7, reverse: false };
+    return { throttle: g, brake: b, steer, raw: false, assist: .7 + .3 * sw, reverse: false };
   }
 }
 // Manual with brake-on-lift: a firm half of the brakes, and as much more as the next bend needs. prof is the car's own limit on this road

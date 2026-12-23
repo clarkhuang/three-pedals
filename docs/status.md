@@ -9,6 +9,7 @@ Not verified in 2.0:
 - **Slower than a race car in the Karussell.** The simulated GT3 takes it at about 80 km/h; a published figure for a GT3 R is about 95.
 - **Sound by ear.** Its numbers match 1.x (`native/tools/check-sound.mjs`); nobody has listened yet.
 - The window as a person sees it. It was built with the screen locked: pictures and menus were saved from inside the app and looked at.
+- **Drifting by a person.** Power Drift was driven round all seven roads by a simulated player on two keys (`npm run easy`), and Sport and Off on a flat pad (`node tools/sim/drift.mjs`). How it feels, and how easy Off is to catch by hand, is for the owner to judge. The simulated player still leaves the road for 4 to 10 seconds on a Nurburgring or Dragon lap, as it does without Power Drift.
 - A controller, resizing the window, and finishing a full lap.
 - Other Macs in numbers. The owner says build 5 runs "pretty well" on their M1 MacBook Pro, and build 4 drove Big Sur there unattended for five minutes. Speed was measured on an M4 Pro only; about 50 pictures a second on an M1 is an estimate. On 23 December 2026 the owner found it "still very choppy and not self correcting" on the M1. Up to build 7 Automatic could not go below the step an M1 starts on. It now can, from build 8. Tried on an M4 Pro told to act like an M1, not on an M1. The Karussell is the slowest place found: about 3 ms a picture more than the open roads, mostly solid trees and cars, and the lightest step takes about a fifth off it.
 

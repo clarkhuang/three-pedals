@@ -22,7 +22,8 @@ void Rig::stand(const View& st, const tp::Track& tr, double sp) {
 bool Rig::update(double dt, const View& st, const std::vector<View>& all, const tp::Track& tr, double W, double H, double time, const float* f) {
 	t += dt; const double h = st.yaw, sp = st.speed, k = 1 - std::exp(-dt * 9), sk = shake; const V3 F{ std::sin(h), 0, std::cos(h) }, L{ std::cos(h), 0, -std::sin(h) }, at{ st.x, st.y, st.z }; bool now = fresh; double fv1 = q("fov", 45), roll = 0, a1 = 0, f1 = 8; V3 P, T;
 	auto off = [&](double x, double u, double z) { return at + L * x + F * z + V3{ 0, u + z * st.pitchG * (std::fabs(z) < 12 ? 1 : .6), 0 }; };
-	yaw = hasYaw ? yaw + std::atan2(std::sin(h - yaw), std::cos(h - yaw)) * (1 - std::exp(-dt * q("lag", 5.5))) : h; hasYaw = true; const V3 yF{ std::sin(yaw), 0, std::cos(yaw) }, yL{ std::cos(yaw), 0, -std::sin(yaw) };
+	const double go = h + clamp(st.skid, -.6, .6) * .8; // it follows where the car goes, so a slide is seen from behind as one
+	yaw = hasYaw ? yaw + std::atan2(std::sin(go - yaw), std::cos(go - yaw)) * (1 - std::exp(-dt * q("lag", 5.5))) : h; hasYaw = true; const V3 yF{ std::sin(yaw), 0, std::cos(yaw) }, yL{ std::cos(yaw), 0, -std::sin(yaw) };
 	auto beh = [&](double d, double u, double s = 0) { return at - yF * d + yL * s + V3{ 0, u - d * st.pitchG * .8, 0 }; }; shiftX = shiftY = 0;
 	if (inside) {
 		const Quat car = about(1, h) * about(0, -std::atan(st.pitchG)) * about(2, std::atan(st.bankG)), body = about(0, st.pitch) * about(2, st.roll), look = about(1, tp::PI) * about(0, -PITCH + sk * .0012 * wob(time * 9, 1) * clamp(sp / 40, 0, 1)), all3 = car * body * look;

@@ -21,7 +21,7 @@ public:
 	double rpm, clutch = 1, shiftT = 0, boost = 0, thr = 0, brk = 0, steer = 0, rs = 0;
 	double roll = 0, pitch = 0, vroll = 0, vpitch = 0, ax = 0, ay = 0, lim = 0, s = 0, d = 0;
 	bool off = false, autoShift = true, up = false, rev = false;
-	double psm = 1, air = 0, torque = 0, hit = 0, dist = 0, pitchG = 0, bankG = 0, blip = 0, held = 0, tc = 1;
+	double psm = 1, slide = 0 /* the angle Power Drift asks for: Easy sets it */, air = 0, torque = 0, hit = 0, dist = 0, pitchG = 0, bankG = 0, blip = 0, held = 0, tc = 1;
 	Car(const CarSpec& spec, const Track& track);
 	void place(double s, double d = 0, double v = 0);
 	void reset(double s, double d); // back on the road at s without losing the lap

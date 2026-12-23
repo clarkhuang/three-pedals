@@ -59,6 +59,15 @@ void trace(const Track& tr) {
 				frame(k);
 			}
 		}
+		{ // Power Drift, then Manual with stability on Sport and off
+			Car k(c, tr); k.place(tr.length * .2, 0, 24); Easy e(k, w, prof); e.drift = true;
+			for (int f = 0; f < 2400; f++) {
+				const double bend = w.k[tr.wrap((int)std::floor((k.s + k.u * .3) / tr.step + .5))]; Input in; in.throttle = f % 500 < 460 ? 1 : 0; in.steer = max(-1, min(1, bend * 90 - k.d * .05));
+				if (f < 1500) { const Input o = e.drive(dt, in, nullptr); k.step(dt, o); put("drift", { o.throttle, o.brake, o.steer, k.slide }); }
+				else { if (f == 1500) { k.slide = 0; k.psm = .35; } if (f == 1950) k.psm = 0; in.assist = .8; k.step(dt, in); }
+				frame(k);
+			}
+		}
 		{ // a film car told to move over, hold back and hurry
 			Rail r(c, tr, prof); r.place(100, 1.5);
 			for (int f = 0; f < 1200; f++) { if (f == 200) r.want = -2.4; if (f == 400) r.hold = 14; if (f == 600) { r.hold.reset(); r.pace = 1.2; r.want = 0; } if (f == 900) { r.pace = .8; r.shiftAt = .5; } r.step(dt); put("rail", { r.x, r.y, r.z, r.s, r.d, r.v, r.yaw, r.rpm, (double)r.gear, r.load, r.boost, r.brake, r.roll, r.pitch, r.steer, r.ax, r.ay, r.rs, r.spin[0] }); }

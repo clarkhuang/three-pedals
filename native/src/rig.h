@@ -9,7 +9,7 @@ inline double dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; } inli
 struct Quat { double x = 0, y = 0, z = 0, w = 1; Quat operator*(const Quat& b) const { return { w * b.x + x * b.w + y * b.z - z * b.y, w * b.y - x * b.z + y * b.w + z * b.x, w * b.z + x * b.y - y * b.x + z * b.w, w * b.w - x * b.x - y * b.y - z * b.z }; } V3 turn(V3 v) const { V3 q{ x, y, z }, t = cross(q, v) * 2; return v + t * w + cross(q, t); } };
 inline Quat about(int axis, double a) { double s = std::sin(a / 2); return { axis == 0 ? s : 0, axis == 1 ? s : 0, axis == 2 ? s : 0, std::cos(a / 2) }; }
 // everything the camera, the pictures and the sound need to know about one car, whoever drives it
-struct View { int car = 0; double x = 0, y = 0, z = 0, yaw = 0, speed = 0, roll = 0, pitch = 0, pitchG = 0, bankG = 0, steer = 0, rs = 0, spin[4] = {}, w = 0, brake = 0, rpm = 900, load = 0, boost = 0, ay = 0, ax = 0, s = 0, d = 0, heave = 0, slip = 0; int gear = 1, shiftN = 0; bool shifting = false, up = false, off = false; };
+struct View { int car = 0; double x = 0, y = 0, z = 0, yaw = 0, speed = 0, roll = 0, pitch = 0, pitchG = 0, bankG = 0, steer = 0, rs = 0, spin[4] = {}, w = 0, brake = 0, rpm = 900, load = 0, boost = 0, ay = 0, ax = 0, s = 0, d = 0, heave = 0, slip = 0, smoke[2] = {} /* rear left, rear right: 0..1 */, skid = 0 /* from where it points to where it goes, radians */; int gear = 1, shiftN = 0; bool shifting = false, up = false, off = false; };
 using Opts = std::map<std::string, double>;
 class Rig {
 public:

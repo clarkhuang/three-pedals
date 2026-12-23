@@ -20,7 +20,8 @@ typedef struct {
   float   start;                 // metres along the road; below 0: the usual start. Above 1000 the car is already rolling, and the run is not a full lap
   int32_t easy;                  // the car works the pedals and gears, the player steers
   int32_t rivals;                // the other two cars drive too
-  int32_t stability, liftBrake;  // Manual only: stability control; brake when the gas is let go
+  int32_t stability, liftBrake;  // Manual only: stability control (0 off, 1 on, 2 Sport: lets the car slide some way before it steps in); brake when the gas is let go
+  int32_t drift;                 // Easy only: Power Drift, the tail steps out on the gas and the car holds it
   int32_t camera;                // the view to begin with
 } TPDrive;
 
@@ -83,7 +84,7 @@ void tp_pause(int32_t on);                                      // also sent at 
 void tp_reset(void);                                            // back on the road, standing still
 void tp_shift(int32_t dir);                                     // 1 up, -1 down. Pressed in Easy, the screens send tp_easy(0) right after it
 void tp_easy(int32_t on);
-void tp_assist(int32_t stability, int32_t liftBrake);
+void tp_assist(int32_t stability, int32_t liftBrake, int32_t drift);
 void tp_camera(int32_t cam);
 
 // how things look and sound

@@ -47,6 +47,13 @@ function trace(id) {
         else { const o = lift(k, { ...inp, throttle: f % 120 < 50 ? 1 : 0, assist: .55 }, prof); k.step(dt, o); put('lift', o.throttle, o.brake, o.steer); }
         frame(k);
       } }
+    { const k = new Car(c, tr), s0 = tr.length * .2; k.place(s0, 0, 24); const e = new Easy(k, w.line, prof); e.drift = true;
+      for (let f = 0; f < 2400; f++) {
+        const bend = w.line.k[tr.wrap(Math.round((k.s + k.u * .3) / tr.step))], inp = { throttle: f % 500 < 460 ? 1 : 0, brake: 0, steer: Math.max(-1, Math.min(1, bend * 90 - k.d * .05)) };
+        if (f < 1500) { const o = e.drive(dt, inp, null); k.step(dt, o); put('drift', o.throttle, o.brake, o.steer, k.slide); }
+        else { if (f === 1500) { k.slide = 0; k.psm = .35; } if (f === 1950) k.psm = 0; k.step(dt, { ...inp, assist: .8 }); }
+        frame(k);
+      } }
     { const r = new Rail(c, w).place(100, 1.5);
       for (let f = 0; f < 1200; f++) { if (f === 200) r.want = -2.4; if (f === 400) r.hold = 14; if (f === 600) { r.hold = null; r.pace = 1.2; r.want = 0; } if (f === 900) { r.pace = .8; r.shiftAt = .5; } r.step(dt); put('rail', r.x, r.y, r.z, r.s, r.d, r.v, r.yaw, r.rpm, r.gear, r.load, r.boost, r.brake, r.roll, r.pitch, r.steer, r.ax, r.ay, r.rs, r.spin[0]); } }
   }

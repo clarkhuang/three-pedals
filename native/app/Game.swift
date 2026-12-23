@@ -23,7 +23,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   var settings = false; var compare = false { didSet { cover() } }; var photos: PhotoAt? { didSet { cover() } }
   var hideHud = false; var note = ""; var caption: (String, String)?; var stirred = false; private(set) var padUsed = false
   var touch: Bool                                      // steer and brake on the glass
-  @ObservationIgnored private var raw = TPSnapshot(); @ObservationIgnored private var trip = TPDrive(road: 0, car: 0, start: -1, easy: 1, rivals: 1, stability: 1, liftBrake: 0, camera: 2); @ObservationIgnored private var last: Date?
+  @ObservationIgnored private var raw = TPSnapshot(); @ObservationIgnored private var trip = TPDrive(road: 0, car: 0, start: -1, easy: 1, rivals: 1, stability: 1, liftBrake: 0, drift: 0, camera: 2); @ObservationIgnored private var last: Date?
   private struct Quiet { var camI: Int32 = 2, noteT = 0.0, noteN: Int32 = 0, stirT = 0.0, coach = 9, coachT = 0.0, ready = false, finished = false } // kept between frames, never shown
   @ObservationIgnored private var q = Quiet()
   struct PhotoAt: Equatable { var car: String, i = 0 }
@@ -90,10 +90,10 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
 
   // ---------------------------------------------------------------- commands
   func drive(_ car: String? = nil) {
-    if let car { pick.car = car }; let s = start; trip = TPDrive(road: Int32(ui.roads.firstIndex { $0.id == s.road }!), car: Int32(ui.index(pick.car)), start: Float(s.start ?? -1), easy: pick.mode == "a" ? 1 : 0, rivals: pick.riv ? 1 : 0, stability: pick.psm ? 1 : 0, liftBrake: pick.lift ? 1 : 0, camera: q.camI); go()
+    if let car { pick.car = car }; let s = start; trip = TPDrive(road: Int32(ui.roads.firstIndex { $0.id == s.road }!), car: Int32(ui.index(pick.car)), start: Float(s.start ?? -1), easy: pick.mode == "a" ? 1 : 0, rivals: pick.riv ? 1 : 0, stability: Int32(pick.stability), liftBrake: pick.lift ? 1 : 0, drift: pick.slides ? 1 : 0, camera: q.camI); go()
   }
   private func go() { settings = false; compare = false; input.release(); outcome = nil; q.finished = true; note = ""; tp_drive(&trip) }
-  func again(_ car: String? = nil) { if let car { pick.car = car; trip.car = Int32(ui.index(car)) }; trip.easy = pick.mode == "a" ? 1 : 0; trip.rivals = pick.riv ? 1 : 0; trip.stability = pick.psm ? 1 : 0; trip.liftBrake = pick.lift ? 1 : 0; trip.camera = q.camI; go() }
+  func again(_ car: String? = nil) { if let car { pick.car = car; trip.car = Int32(ui.index(car)) }; trip.easy = pick.mode == "a" ? 1 : 0; trip.rivals = pick.riv ? 1 : 0; trip.stability = Int32(pick.stability); trip.liftBrake = pick.lift ? 1 : 0; trip.drift = pick.slides ? 1 : 0; trip.camera = q.camI; go() }
   func film() { compare = false; settings = false; note = ""; tp_film(order) }
   func podium() { tp_podium(order) }
   func home() { settings = false; outcome = nil; input.release(); caption = nil; tp_home(Int32(ui.index(pick.car))) }
@@ -103,7 +103,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   func putBack() { tp_reset() }
   func setEasy(_ on: Bool) { pick.mode = on ? "a" : "m"; guard mode == .drive, easy != on else { return }; tp_easy(on ? 1 : 0); easy = on; q.coach = on ? 0 : 9; q.coachT = 0; say(on ? easyHint : manualHint, 3.6) }
   func shift(_ d: Int32) { tp_shift(d); if easy { setEasy(false) } } // a shift key takes over at once
-  func set(lift: Bool? = nil, psm: Bool? = nil) { if let lift { pick.lift = lift }; if let psm { pick.psm = psm }; tp_assist(pick.psm ? 1 : 0, pick.lift ? 1 : 0) }
+  func set(lift: Bool? = nil, stability: Int? = nil, drift: Bool? = nil) { if let lift { pick.lift = lift }; if let stability { pick.stability = stability }; if let drift { pick.slides = drift }; tp_assist(Int32(pick.stability), pick.lift ? 1 : 0, pick.slides ? 1 : 0) }
   func look(_ c: Int) { if c < Int(TP_CAM_FILM) { q.camI = Int32(c) }; tp_camera(Int32(c)); camera = c }
   func set(paint p: Int? = nil, satin s: Bool? = nil) { let c = pick.car, k = key(c); if let p { paint[k] = p }; if let s { satin[k] = s }; sendPaint(c) }
   private func key(_ c: String) -> String { loaded.contains(c) ? c + "+" : c }

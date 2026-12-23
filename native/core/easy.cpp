@@ -15,7 +15,8 @@ Input Easy::drive(double dt, const Input& inp, const Ahead* near) {
 	// flow builds while the car is kept near the line, and buys speed
 	hot = clamp(hot + dt * (inp.throttle > .3 && !(inp.brake > .05) ? 2.2 : -2.8), 0, 1); const bool good = !k.off && (out < 1.9 || (busy && out < 4.5)); flow = clamp(flow + dt * (k.off ? -.5 : good ? .085 : -.10 * clamp(out - 1.9, 0, 2)), 0, 1); t += dt; if (good) clean += dt;
 	const double look = 7 + u * .55; const Pt p = t_.point(k.s + look, clamp(along(t_, l.d, k.s + look) + (busy ? clamp(k.d - D, -3, 3) * .8 : 0), -t_.width / 2 + 1.2, t_.width / 2 - 1.2));
-	const double dx = p.x - k.x, dz = p.z - k.z, S = sin(k.yaw), Q = cos(k.yaw), fwd = dx * S + dz * Q, left = dx * Q - dz * S, kq = 2 * left / max(9, fwd * fwd + left * left), mu = c.mu * G;
+	const double bt = atan2(k.v, u), sw = min(1, std::fabs(k.slide) / .05), dir = k.yaw + bt * sw; // sliding, it is where the car goes that counts, not where it points
+	const double dx = p.x - k.x, dz = p.z - k.z, S = sin(dir), Q = cos(dir), fwd = dx * S + dz * Q, left = dx * Q - dz * S, kq = 2 * left / max(9, fwd * fwd + left * left), mu = c.mu * G;
 	// speed: what the line allows here, less if the car has to turn harder than that to get back to it
 	const double pace = t_.circuit ? .95 + .09 * flow : .95 + (t_.name == "drag" ? .02 : .11) * flow;
 	auto V = [&](double s) { const double v = along(t_, l.v, s) * pace; return hot != 0 ? v + max(0, along(t_, push.v, s) - v) * hot : v; };
@@ -32,8 +33,11 @@ Input Easy::drive(double dt, const Input& inp, const Ahead* near) {
 	const double road = max(std::fabs(along(t_, l.k, k.s + 4)), std::fabs(along(t_, l.k, k.s + 4 + u * .4))), full = max(road * 1.55 + .004, min(.030, mu * .62 / (u * u))), want = clamp(W(kq) + (kq * u - k.r) * .04 / dmax, -1, 1); const bool agree = inp.steer * want >= 0 || std::fabs(inp.steer) < .08;
 	// and more of it as the edge of the road comes near, for someone who is already steering away from it
 	const double hw = t_.width / 2, soon = k.d + (k.v + u * sin(k.yaw - t_.at(k.s).h)) * .45, edge = clamp((std::fabs(soon) - hw + 1.25) / 1.3, 0, 1) * (want * soon < 0 && agree && std::fabs(inp.steer) > .08 ? 1 : 0); const double steer = clamp(W(inp.steer * full) * (1 - .45 * edge) + want * ((agree ? .40 : .15) + .45 * edge), -1, 1);
+	// Power Drift: hold the gas and steer into a bend taken near the limit, and the tail steps out by as much as a fast driver would let it, about the angle where the rear tyres still give nearly all they have. It is a slide on power, never on the brakes: slowing for a bend, the front tyres need every bit of grip. It ends with the bend, with the gas, or when the edge comes near
+	const double bend = along(t_, l.k, k.s + u * .3), go = drift && !k.off && u > 9 && inp.steer * bend > 0 ? clamp((std::fabs(bend) * u * u / mu - .25) / .25, 0, 1) * clamp((hot - .5) / .4, 0, 1) * clamp(1 - (k.brk - .15) / .3, 0, 1) * clamp((std::fabs(inp.steer) - .15) / .5, 0, 1) * clamp((hw - .7 - std::fabs(soon)) / .9, 0, 1) * (busy ? .5 : 1) : 0, to = -sign(bend) * go * c.apk * (t_.name == "ring" ? 1 : t_.circuit ? 1.6 : 1.3);
+	k.slide += clamp(to - k.slide, -dt * ((to < k.slide) == (k.slide > 0) ? .7 : 1.2), dt * ((to > k.slide) == (k.slide < 0) ? .7 : 1.2)); if (std::fabs(k.slide) < .002 && go == 0) k.slide = 0;
 	double rel = k.yaw - t_.h[k.i]; rel = std::fabs(atan2(sin(rel), cos(rel))); stuck = (k.speed() < 1.5 && !(inp.brake > .05)) || rel > 1.9 ? stuck + dt : 0;
-	Input o; o.throttle = g; o.brake = b; o.steer = steer; o.raw = false; o.assist = .7; o.reverse = false; return o;
+	Input o; o.throttle = g; o.brake = b; o.steer = steer; o.raw = false; o.assist = .7 + .3 * sw; o.reverse = false; return o;
 }
 Input lift(const Car& k, const Input& inp, const Line& prof) {
 	if (inp.throttle > .06 || inp.brake > .06 || k.rev) return inp;
