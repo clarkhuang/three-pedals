@@ -9,8 +9,8 @@ struct CarModel {
 	void pose(wi::scene::Scene& S, const View& v);
 	void paint(wi::scene::Scene& S, int paint, bool satin); // paint: the order of PAINTS in js/carbody.js, which bridge.h keeps
 	XMFLOAT3 colour{ .1f, .1f, .1f }; // as the cabin's own painted trim needs it
+	std::vector<std::vector<wi::ecs::Entity>> parts; // objects by node: 0 the body, then the wheels
 private:
-	std::vector<std::vector<wi::ecs::Entity>> parts; // objects by node
 };
 // the game's axes to the engine's: x changes sign, and with it every turn about y and z
 inline XMFLOAT3 xyz(V3 p) { return XMFLOAT3((float)-p.x, (float)p.y, (float)p.z); } inline XMFLOAT4 quat(Quat q) { return XMFLOAT4((float)q.x, (float)-q.y, (float)-q.z, (float)q.w); }

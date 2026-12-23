@@ -80,7 +80,7 @@ void Game::sound(double dt) {
 	const V3 r = rig.right(); const double e[7] = { ear.x, ear.y, ear.z, rig.vel.x, rig.vel.z, r.x, r.z }; sfx::update(c, n, cars.all[st.car].id[0], rig.inside, e, st.speed, st.slip, st.off); for (Actor& a : act) if (a.v.shiftN != a.shifts) { if (a.car == focus) sfx::clunk(a.v.up, rig.inside); a.shifts = a.v.shiftN; }
 }
 // automatic picture: a step down when frames come late for a while, one step up when there is plenty of room
-void Game::pace(float dt) { const double ms = wi::graphics::GetDevice()->TakeGPUNanoseconds() / 1e6; worked = ms; if (!automatic || goal != NONE || paused || ms <= 0) return; const int was = pacer.want; if (pacer.frame(ms, dt * 1000)) wilog("picture step %d -> %d", was, pacer.want); }
+void Game::pace(float dt) { const double ms = wi::graphics::GetDevice()->TakeGPUNanoseconds() / 1e6; worked = ms; if (!automatic || goal != NONE || paused || ms <= 0) return; const int was = pacer.want; if (pacer.frame(ms, dt * 1000)) wilog("picture step %d -> %d", was, pacer.want); static double told = 0; if (pacer.clock > told + 10 && pacer.shown > 0) { told = pacer.clock; wilog("picture step %d: %.1f ms on the chip, %.0f a second", pacer.want, pacer.took, 1000 / pacer.shown); } }
 void Game::quality(int q) { pacer.prefer(q); }
 void Game::fit(wi::Application& app, bool force) {
 	if (!app.window) return; static bool begun = false; wi::platform::WindowProperties p; wi::platform::GetWindowProperties(app.window, &p); if (p.width < 2 || p.height < 2) return; const double mp = p.width * (double)p.height / 1e6; if (!begun) { begun = true; pacer.begin(mp); wilog("picture: %s, power %.2f of an M4 Pro, %.1f megapixels, begins at step %d", pacer.chip, pacer.power, mp, pacer.want); } else pacer.resize(mp);
