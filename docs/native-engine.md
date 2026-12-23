@@ -47,7 +47,10 @@ bash native/ui.sh name "home t; run 2; shot a"                    # the same wit
 ```
 
 ## Picture quality follows the hardware
-`native/src/pace.*`. At start the game reads the chip and its number of graphics cores and picks one of nine steps, from a small picture without ray tracing to a full one with it. While driving it reads how long the chip really worked on each picture. Over budget, it goes down a step and leaves the slow one alone for a while; with room to spare, it climbs again. iPhones stop below ray tracing, which takes about 700 MB more memory. `TP_POWER=.3` pretends to be a machine with that share of an M4 Pro.
+`native/src/pace.*`. At start the game reads the chip and its number of graphics cores and picks one of a ladder of steps, from a small picture without ray tracing to a full one with it. While driving it reads how long the chip really worked on each picture. Over budget, it goes down a step and leaves the slow one alone for a while; with room to spare, it climbs again. iPhones stop below ray tracing, which takes about 700 MB more memory. `TP_POWER=.3` pretends to be a machine with that share of an M4 Pro. A Mac starts no lower than 2.1 megapixels (`FLOOR`); only the "smoother" setting goes below. The log says every ten seconds which step it is on and how long the chip worked.
+
+## Made ahead of time
+`bash native/bake.sh`, after `export.sh`, writes a ready-made `.dds` beside every picture and a `.lod` beside every car. A `.lod` holds two lighter versions of each large car part, used at a distance and in shadows. Wheels keep more detail than the body, and the tail lights are never thinned, because both looked wrong when they were. Without these files the game still runs, but makes the lighter cars while loading, 1 to 1.7 s longer to read the cars on an M4 Pro.
 
 ## Not done
 - A real iPhone. The iPhone code was run here as a Mac app, with the iPhone shaders. Speed, heat and memory on a phone are unknown. It needs an iPhone 12 or later; older ones close at once.

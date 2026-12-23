@@ -3,13 +3,14 @@
 Native Mac and iPhone apps on Wicked Engine (`docs/native-engine.md`). All seven roads, three cars, Easy and Manual, the film and the podium run on the Mac.
 
 Not verified in 2.0:
-- **Speed, heat and memory on a real iPhone.** The owner started 2.0.0 (1) on theirs from TestFlight on 23 December 2026 and found it slow to load. Load time is not measured or tuned yet. On a Mac the iPhone code needs about 2.5 GB.
+- **Speed, heat and memory on a real iPhone.** The owner started 2.0.0 (1) on theirs from TestFlight on 23 December 2026 and found it slow to load (about two minutes), then it crashed while driving. Neither is explained yet.
+- **A freeze in the iPhone code.** Run here as a Mac app, it has stopped for good right after a second road loaded, waiting for the graphics chip to finish. Cause unknown. It has not been seen in the Mac app.
 - **Sound by ear.** Its numbers match 1.x (`native/tools/check-sound.mjs`); nobody has listened yet.
 - The window as a person sees it. It was built with the screen locked: pictures and menus were saved from inside the app and looked at.
 - A controller, resizing the window, and finishing a full lap.
-- Other Macs. Speed was measured on an M4 Pro only, 11 to 15 ms of work a picture; slower chips were imitated.
+- Other Macs in numbers. The owner says build 5 runs "pretty well" on their M1 MacBook Pro, and build 4 drove Big Sur there unattended for five minutes. Speed was measured on an M4 Pro only; about 50 pictures a second on an M1 is an estimate.
 
-Known limits in 2.0: the Mac app is 593 MB and not notarised. Scrub above Big Sur looks painted from close by, tree line colours are judged by eye, and the mirror glass is grainy.
+Known limits in 2.0: the Mac app is about 1 GB unpacked (a 298 MB zip), needs up to 3.9 GB of memory while a road loads, and is not notarised. Scrub above Big Sur looks painted from close by, tree line colours are judged by eye, and the mirror glass is grainy.
 
 # Version 1.5.0
 

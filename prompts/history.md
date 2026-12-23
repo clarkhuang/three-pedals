@@ -225,3 +225,27 @@ In order, in their own words, with what each one led to. Add new requests at the
     Yes: 2.0.0 builds go to Internal Testers only.
 
 60. > From my first look at the graphics, I don't know if they're any better than the previous version, so keep working on that to make it better.
+
+61. > is the Mac desktop version on my machine to test?
+
+62. > Mac version just crashed during load
+
+    An M1 could not load build 3. Fixed in build 4.
+
+63. > Let's focus on rebuilding this desktop version over and over here so we can iterate faster.
+
+64. > Please make the rebuilt Mac app available as a ZIP for this M1 MacBook to download and test. An install in your environment alone won't put it here.
+
+65. > The graphics aren't as good to me. Is it because of my hardware? Please check build 4's actual Mac quality and resolution settings, including whether the M1 selects a lower preset, and distinguish what you know from hypotheses. Big Sur is still running here. I thought the previous "1.5" version looked better without the 3D engine.
+
+    Build 5: about five times the pixels on an M1.
+
+66. > Please check first-load time and memory in build 5 too, since generating these at load time could affect the earlier slow-loading issue.
+
+    A first launch with a short drive took 7.4 s on an M4 Pro (build 4: 7.2 s), and 3.9 GB at the peak (3.7 GB).
+
+67. > The latest Mac build is running pretty well on my M1 machine
+
+68. > you rewrote all cars and scenes using the 3D engine right?
+
+    Partly. The drawing is new; the car shapes and road layouts are still the 1.x ones.
