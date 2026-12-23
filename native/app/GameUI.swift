@@ -43,17 +43,17 @@ struct GameUI: View { var g = Game.shared; var pretend: EdgeInsets? = nil // pre
 
 // Loading: the road draws itself as it loads
 struct LoadCard: View { let g: Game; @Environment(\.screen) private var s
-  var body: some View { let boot = g.mode == .boot, film = g.mode == .film, r = g.roadInfo, p = g.loading
+  var body: some View { let boot = g.mode == .boot, film = g.mode == .film, r = g.roadInfo, p = g.loading, part = g.part
     ZStack(alignment: .bottomLeading) {
       Ink.page
       if boot { VStack(alignment: .leading, spacing: 16) { Text("Three Pedals").font(.wide(s.phone ? 38 : 84, .heavy)).tracking(-1.5); Text("Laying the road, planting the trees, warming the tyres.").font(.text(s.phone ? 16 : 20)).foregroundStyle(Ink.mid); line(p) }.padding(.leading, s.left + (s.phone ? 0 : 40)).padding(.bottom, s.bottom + (s.phone ? 10 : 50)) }
       else {
         let z = s.tall ? s.size.width * 0.72 : s.size.height * 0.62
-        ZStack { RoadShape(r).stroke(.white.opacity(0.10), style: StrokeStyle(lineWidth: s.phone ? 3 : 5, lineCap: .round, lineJoin: .round)); RoadShape(r, t: p).stroke(Ink.hi, style: StrokeStyle(lineWidth: s.phone ? 3 : 5, lineCap: .round, lineJoin: .round)).animation(.easeOut(duration: 0.3), value: p) }.frame(width: z, height: z).padding(.trailing, s.right + (s.tall ? 0 : s.size.width * 0.05)).padding(.top, s.tall ? s.top + 40 : 0).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: s.tall ? .top : .trailing)
+        ZStack { RoadShape(r).stroke(.white.opacity(0.10), style: StrokeStyle(lineWidth: s.phone ? 3 : 5, lineCap: .round, lineJoin: .round)); RoadShape(r, t: p, from: (part?.start ?? 0) / r.length).stroke(Ink.hi, style: StrokeStyle(lineWidth: s.phone ? 3 : 5, lineCap: .round, lineJoin: .round)).animation(.easeOut(duration: 0.3), value: p) }.frame(width: z, height: z).padding(.trailing, s.right + (s.tall ? 0 : s.size.width * 0.05)).padding(.top, s.tall ? s.top + 40 : 0).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: s.tall ? .top : .trailing)
         VStack(alignment: .leading, spacing: s.phone ? 8 : 14) {
-          Text(film ? g.ui.film.title : r.name).font(.wide(s.phone ? 32 : 68, .heavy)).tracking(-1).fixedSize(horizontal: false, vertical: true).frame(maxWidth: s.tall ? .infinity : s.size.width * 0.5, alignment: .leading)
-          Text(film ? g.ui.film.sub : "\(r.where), \(r.distance)").font(.text(s.phone ? 16 : 21)).foregroundStyle(Ink.mid)
-          if !film, let b = Store.get(Store.bestKey(g.pick.car, r.id, g.pick.mode == "a"), Double.self) { Text("Your best in the \(g.picked.name): \(clock(b))").font(.text(s.phone ? 14 : 17, .medium)).monospacedDigit().foregroundStyle(Ink.mid) }
+          Text(film ? g.ui.film.title : part?.name ?? r.name).font(.wide(s.phone ? 32 : 68, .heavy)).tracking(-1).fixedSize(horizontal: false, vertical: true).frame(maxWidth: s.tall ? .infinity : s.size.width * 0.5, alignment: .leading)
+          Text(film ? g.ui.film.sub : part.map { "\(r.name), last \(RoadInfo.miles((r.length - $0.start!) / 1609.344))" } ?? "\(r.where), \(r.distance)").font(.text(s.phone ? 16 : 21)).foregroundStyle(Ink.mid)
+          if !film, part == nil, let b = Store.get(Store.bestKey(g.pick.car, r.id, g.pick.mode == "a"), Double.self) { Text("Your best in the \(g.picked.name): \(clock(b))").font(.text(s.phone ? 14 : 17, .medium)).monospacedDigit().foregroundStyle(Ink.mid) }
           line(p).padding(.top, 8)
         }.padding(.leading, s.left + (s.phone ? 0 : 40)).padding(.bottom, s.bottom + (s.phone ? 10 : 50)).padding(.trailing, s.right)
       }

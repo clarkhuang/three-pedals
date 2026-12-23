@@ -39,12 +39,12 @@ export class Ground {
   // distance to the road centre and blended road height
   probe(x, z) {
     const t = this.tr, C = t.cell, cx = Math.floor(x / C), cz = Math.floor(z / C), r = this.res; let w = 0, wy = 0, dm = 1e9, bi = -1;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = t.hash.get((cx + a) * 73856093 ^ (cz + b) * 19349663); if (!l) continue; for (let q = 0; q < l.length; q++) { const i = l[q], dx = x - t.x[i], dz = z - t.z[i], d2 = dx * dx + dz * dz; if (d2 > 1700) continue; const h = t.h[i], ch = Math.cos(h), sh = Math.sin(h), al = dx * sh + dz * ch, la = dx * ch - dz * sh, d = Math.abs(al) < 2.6 ? Math.abs(la) : Math.sqrt(d2), k = 1 / ((d2 + 2) * (d2 + 2)); w += k; wy += k * (t.y[i] + t.g[i] * al - t.bank[i] * Math.max(-this.hw - 1, Math.min(this.hw + 1, la))); if (d < dm) { dm = d; bi = i; } } }
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = t.hash.get((cx + a) * 73856093 ^ (cz + b) * 19349663); if (!l) continue; for (let q = 0; q < l.length; q++) { const i = l[q], dx = x - t.x[i], dz = z - t.z[i], d2 = dx * dx + dz * dz; if (d2 > 1700) continue; const h = t.h[i], ch = Math.cos(h), sh = Math.sin(h), al = dx * sh + dz * ch, la = dx * ch - dz * sh, d = Math.abs(al) < 2.6 ? Math.abs(la) : Math.sqrt(d2), k = 1 / ((d2 + 2) * (d2 + 2)); w += k; wy += k * (t.y[i] + t.g[i] * al - t.bank[i] * Math.max(-this.hw - 1, Math.min(this.hw + 1, la))); if (d < dm) { dm = d; bi = i; r.la = la; r.al = al; } } }
     r.d = dm; r.i = bi; r.y = w ? wy / w : 0; return r;
   }
   height(x, z) {
     const r = this.probe(x, z), D = this.tr.dem(x, z); if (r.d > 38) return D; const hw = this.hw, lk = this.tr.look, sp = this.tr.sp?.[r.i] ?? 0, k = ss(hw + 3, lk.fill ?? 37, r.d);
-    const ditch = this.tr.look.real ? .02 * ss(hw + .5, hw + 3, r.d) : this.tr.circuit ? .10 * ss(hw + .5, hw + 3, r.d) : .30 * ss(hw + .7, hw + 2.2, r.d) * (1 - ss(hw + 2.2, hw + 5, r.d)) + .05, y = (r.y - ditch) * (1 - k) + D * k; return sp > 0 ? y * (1 - sp) + (D - Math.max(0, D - r.y + 2.5) * (1 - ss(hw + 3, hw + 12, r.d))) * sp : y;
+    const ditch = this.tr.look.real ? .02 * ss(hw + .5, hw + 3, r.d) : this.tr.circuit ? .10 * ss(hw + .5, hw + 3, r.d) : .30 * ss(hw + .7, hw + 2.2, r.d) * (1 - ss(hw + 2.2, hw + 5, r.d)) + .05, dip = this.tr.bowls.length && r.i >= 0 ? this.tr.dip(r.i * this.tr.step + r.al, r.la) : 0, y = (r.y - dip - ditch) * (1 - k) + D * k; return sp > 0 ? y * (1 - sp) + (D - Math.max(0, D - r.y + 2.5) * (1 - ss(hw + 3, hw + 12, r.d))) * sp : y;
   }
   build(tex, sun) {
     const T = this.tr.terrain, c = T.cell, nx = T.nx, nz = T.nz, near = new Uint8Array(nx * nz), t = this.tr, sea = t.sea === undefined ? -1e9 : t.sea - 1, can = (t.look.canopy ?? 13) / 13;

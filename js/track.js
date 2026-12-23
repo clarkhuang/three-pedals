@@ -31,11 +31,11 @@ export class Track {
     const [kb, mx] = lk.bank ?? [3.2, 0.07];
     for (let i = 0; i < n; i++) { let s = 0; for (let k = -4; k <= 4; k++) s += raw[this.wrap(i + k)]; this.bank[i] = Math.max(-mx, Math.min(mx, s / 9 * kb)); }
     this.bowls = [];
-    if (this.name === 'ring') for (const [nm, deg] of [['Karussell', 0.34], ['Mini-Karussell', 0.20]]) {
+    if (this.name === 'ring') /* slope of the inner slabs: a good 30 degrees in the first (docs/research/tracks.md). No figure found for the second */ for (const [nm, deg] of [['Karussell', 0.58], ['Mini-Karussell', 0.20]]) {
       const e = this.names.find(q => q[1] === nm); if (!e) continue;
       let best = 0, bi = 0; const i0 = Math.round(e[0] / this.step);
       for (let i = i0 - 20; i < i0 + 90; i++) { const q = this.wrap(i); if (Math.abs(this.k[q]) > best) { best = Math.abs(this.k[q]); bi = q; } }
-      this.bowls.push({ s: bi * this.step, half: nm === 'Karussell' ? 78 : 45, slope: deg, side: Math.sign(this.k[bi]) });
+      this.bowls.push({ s: bi * this.step, half: nm === 'Karussell' ? 94 : 45, ramp: nm === 'Karussell' ? 54 : 34 /* metres over which it deepens and runs out */, slope: deg, side: Math.sign(this.k[bi]) });
     }
     this.terrain = j.terrain; if (this.terrain) this.terrain.h = Float32Array.from(j.terrain.h, v => v / 4);
     // spatial hash of centreline points
@@ -69,10 +69,13 @@ export class Track {
   point(s, d, out = {}) { this.at(s, out); const lx = Math.cos(out.h), lz = -Math.sin(out.h); out.y += this.cross(s, d, out.bank); out.x += lx * d; out.z += lz * d; return out; }
   cross(s, d, bank) {
     // positive curvature = left turn; banking drops the inside (left) edge
-    let y = -bank * d;
+    return this.bowls.length ? -bank * d - this.dip(s, d) : -bank * d;
+  }
+  dip(s, d) { // how far a bowl's slabs lie below the road's own slope. Beyond the slabs it stays, so the ground beside them starts at their foot
+    let y = 0;
     for (const b of this.bowls) {
       let ds = Math.abs(s - b.s); if (this.closed) ds = Math.min(ds, this.length - ds); if (ds > b.half) continue;
-      let e = Math.min(1, (b.half - ds) / 34); e = e * e * (3 - 2 * e); const q = d * b.side - 0.2; if (q > 0) y -= e * b.slope * (q < 1 ? q * q / 2 : Math.min(q, 4.4) - 0.5);
+      let e = Math.min(1, (b.half - ds) / b.ramp); e = e * e * (3 - 2 * e); const q = d * b.side - 0.2; if (q > 0) y += e * b.slope * (q < 1 ? q * q / 2 : Math.min(q, 4.4) - 0.5);
     }
     return y;
   }
@@ -105,7 +108,7 @@ export function raceLine(tr, car, o = {}) {
   const d = new Float32Array(n), nx = new Float32Array(n), nz = new Float32Array(n);
   for (let i = 0; i < n; i++) { nx[i] = Math.cos(tr.h[i]); nz[i] = -Math.sin(tr.h[i]); }
   const lo = new Float32Array(n).fill(lane ? lane[0] : -half), hi = new Float32Array(n).fill(lane ? lane[1] : half);
-  for (const b of tr.bowls) for (let k = -Math.round(b.half / tr.step) + 8; k < b.half / tr.step - 8; k++) { const i = tr.wrap(Math.round(b.s / tr.step) + k); if (b.side > 0) { lo[i] = 1.2; hi[i] = 3.1; } else { hi[i] = -1.2; lo[i] = -3.1; } }
+  for (const b of tr.bowls) for (let k = -Math.round(b.half / tr.step) + 5; k < b.half / tr.step - 5; k++) { const i = tr.wrap(Math.round(b.s / tr.step) + k); if (b.side > 0) { lo[i] = 1.2; hi[i] = 3.1; } else { hi[i] = -1.2; lo[i] = -3.1; } }
   for (const [stride, it] of [[8, 260], [4, 260], [2, 260], [1, 220]]) for (let q = 0; q < it; q++) for (let i0 = 0; i0 < stride; i0++) for (let i = i0; i < n; i += stride) {
     const a = tr.wrap(i - stride), b = tr.wrap(i + stride); if (a === i || b === i) continue;
     const a2 = tr.wrap(i - 2 * stride), b2 = tr.wrap(i + 2 * stride);
@@ -131,7 +134,7 @@ export function speedProfile(tr, car, line, torqueAt, o = {}) {
   const grip = (i, u) => {
     const dn = 0.5 * rho * (car.clf + car.clr) * u * u / m; let N = g + dn + Math.max(-0.75 * g, Math.min(0.8 * g, tr.kv[i] * u * u));
     let bk = Math.abs(tr.bank[i]) * Math.sign(tr.bank[i] * line.k[i] || 1);
-    for (const b of tr.bowls) { let q = Math.abs(i * tr.step - b.s); if (q < b.half - 34) bk = b.slope * 0.8; }
+    for (const b of tr.bowls) { let q = Math.abs(i * tr.step - b.s); if (q < b.half - b.ramp) bk = b.slope * 0.8; }
     return Math.max(1, mu * N + bk * g);
   };
   for (let i = 0; i < n; i++) { let u = 60; const K = Math.abs(line.k[i]) + 1e-6; for (let q = 0; q < 12; q++) u = Math.min(cap, 0.5 * u + 0.5 * Math.sqrt(grip(i, u) / K)); v[i] = Math.min(cap, u); }

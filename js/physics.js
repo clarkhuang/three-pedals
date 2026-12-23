@@ -103,7 +103,7 @@ export class Car {
       Td = Math.sign(dw) * Math.max(0, cap) * this.clutch * Math.min(1, Math.abs(dw) / 6); if (this.gear === 1 && thr < 0.05 && Math.abs(u) < 5) Td = 0;
       const lk = this.shiftT > 0 && this.clutch < 0.05; if (!(lk && (this.blip || this.up))) this.rpm = clamp((we + (Te - Td) / c.Ie * h) * 9.549, 300, c.redline * 1.03);
     } else { Td = Te; Ieq = c.Ie * gr * gr / 2; this.rpm = wg * 9.549; }
-    const Tw = Td * gr * (Td > 0 ? c.eff : 1) / 2, lsd = clamp((this.w[2] - this.w[3]) * 55, -c.lsd, c.lsd) + (Math.abs(this.w[2] - this.w[3]) > .5 ? Math.sign(this.w[2] - this.w[3]) * Math.abs(Tw) * 0.22 : 0);
+    const Tw = Td * gr * (Td > 0 ? c.eff : 1) / 2, lsd = clamp((this.w[2] - this.w[3]) * 55, -c.lsd, c.lsd) + (Math.abs(this.w[2] - this.w[3]) > .5 ? Math.sign(this.w[2] - this.w[3]) * Math.abs(Tw) * (Tw > 0 ? c.lockOn : c.lockOff) : 0);
     // tyres
     let Fx = 0, Fy = 0, Mz = 0; const yb = this.brk * c.brake * m, st = this.steer, rs = this.rs;
     for (let i = 0; i < 4; i++) {

@@ -16,7 +16,7 @@ bool Cars::load(const std::string& path) {
 	for (const Json& id : j["order"].a) {
 		const Json& q = j["cars"][id.s.c_str()]; CarSpec c; c.id = id.s; c.name = q["name"].s; c.turbo = q["turbo"].n != 0; c.wing = q["wing"].n != 0;
 #define F(k) c.k = q[#k].n;
-		F(mass) F(wdf) F(wb) F(tf) F(tr) F(h) F(final) F(lag) F(Rf) F(Rr) F(mu) F(apk) F(rearMu) F(bal) F(cda) F(clf) F(clr) F(brake) F(shift) F(inertia) F(Ie) F(eff) F(launch) F(lsd) F(redline) F(idle)
+		F(mass) F(wdf) F(wb) F(tf) F(tr) F(h) F(final) F(lag) F(Rf) F(Rr) F(mu) F(apk) F(rearMu) F(bal) F(cda) F(clf) F(clr) F(brake) F(shift) F(inertia) F(Ie) F(eff) F(launch) F(lsd) F(lockOn) F(lockOff) F(redline) F(idle)
 #undef F
 		for (int i = 0; i < 6; i++) c.ratios[i] = q["ratios"][i].n;
 		for (const Json& p : q["torque"].a) c.torque.push_back({ p[0].n, p[1].n });
@@ -121,7 +121,7 @@ void Car::sub(double h, const Input& inp) {
 		Td = sign(dw) * max(0, cap) * clutch * min(1, std::fabs(dw) / 6); if (gear == 1 && th < 0.05 && std::fabs(u) < 5) Td = 0;
 		const bool lk = shiftT > 0 && clutch < 0.05; if (!(lk && (blip != 0 || up))) rpm = clamp((we + (Te - Td) / c.Ie * h) * 9.549, 300, c.redline * 1.03);
 	} else { Td = Te; Ieq = c.Ie * gr * gr / 2; rpm = wg * 9.549; }
-	const double Tw = Td * gr * (Td > 0 ? c.eff : 1) / 2, lsd = clamp((w[2] - w[3]) * 55, -c.lsd, c.lsd) + (std::fabs(w[2] - w[3]) > .5 ? sign(w[2] - w[3]) * std::fabs(Tw) * 0.22 : 0);
+	const double Tw = Td * gr * (Td > 0 ? c.eff : 1) / 2, lsd = clamp((w[2] - w[3]) * 55, -c.lsd, c.lsd) + (std::fabs(w[2] - w[3]) > .5 ? sign(w[2] - w[3]) * std::fabs(Tw) * (Tw > 0 ? c.lockOn : c.lockOff) : 0);
 	// tyres
 	double Fx = 0, Fy = 0, Mz = 0; const double yb = brk * c.brake * m, st = steer, rsn = rs;
 	for (int q_ = 0; q_ < 4; q_++) {

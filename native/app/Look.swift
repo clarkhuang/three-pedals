@@ -61,13 +61,13 @@ struct Scroll<C: View>: View { let axis: Axis; var fade = false; @ViewBuilder le
     else { ScrollView(axis == .horizontal ? .horizontal : .vertical, showsIndicators: axis == .vertical) { content }.scrollBounceBehavior(.basedOnSize) } } }
 
 // a road's own shape. t: how much of it is drawn
-struct RoadShape: Shape { let line: [Double], closed: Bool; var t = 1.0
-  init(_ r: RoadInfo, t: Double = 1) { line = r.line; closed = r.closed; self.t = t }
+struct RoadShape: Shape { let line: [Double], closed: Bool; var t = 1.0, from = 0.0 // from: where on the lap it begins
+  init(_ r: RoadInfo, t: Double = 1, from: Double = 0) { line = r.line; closed = r.closed; self.t = t; self.from = from }
   var animatableData: Double { get { t } set { t = newValue } }
   static func fit(_ l: [Double], _ r: CGRect) -> (Int) -> CGPoint {
     var a = Double.infinity, b = -a, c = a, d = -a; for i in stride(from: 0, to: l.count, by: 2) { a = min(a, l[i]); b = max(b, l[i]); c = min(c, l[i + 1]); d = max(d, l[i + 1]) }
     let k = min(r.width / max(1, b - a), r.height / max(1, d - c)); return { i in CGPoint(x: r.midX + (l[i * 2] - (a + b) / 2) * k, y: r.midY + (l[i * 2 + 1] - (c + d) / 2) * k) } }
-  func path(in r: CGRect) -> Path { let p = Self.fit(line, r), n = line.count / 2; var q = Path(); q.addLines((0..<n).map(p)); if closed { q.closeSubpath() }; return t < 1 ? q.trimmedPath(from: 0, to: max(0.0001, t)) : q }
+  func path(in r: CGRect) -> Path { let p = Self.fit(line, r), n = line.count / 2; var q = Path(); q.addLines((0..<n).map(p)); if closed { q.closeSubpath() }; return t < 1 || from > 0 ? q.trimmedPath(from: from, to: from + max(0.0001, (1 - from) * t)) : q }
 }
 struct Rule: View { var body: some View { Rectangle().fill(Ink.line).frame(height: 1) } }
 struct Mark: View { let id: String; var body: some View { RoundedRectangle(cornerRadius: 1.5).fill(Ink.car(id)).frame(width: 4) } }

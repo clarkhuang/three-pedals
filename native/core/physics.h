@@ -4,7 +4,7 @@
 namespace tp {
 struct CarSpec {
 	std::string id, name; bool turbo = false, wing = false;
-	double mass = 0, wdf = 0, wb = 0, tf = 0, tr = 0, h = 0, final = 0, lag = 0, Rf = 0, Rr = 0, mu = 0, apk = 0, rearMu = 0, bal = 0, cda = 0, clf = 0, clr = 0, brake = 0, shift = 0, inertia = 0, Ie = 0, eff = 0, launch = 0, lsd = 0, redline = 0, idle = 0;
+	double mass = 0, wdf = 0, wb = 0, tf = 0, tr = 0, h = 0, final = 0, lag = 0, Rf = 0, Rr = 0, mu = 0, apk = 0, rearMu = 0, bal = 0, cda = 0, clf = 0, clr = 0, brake = 0, shift = 0, inertia = 0, Ie = 0, eff = 0, launch = 0, lsd = 0, lockOn = 0, lockOff = 0, redline = 0, idle = 0;
 	double ratios[6] = {}; std::vector<std::pair<double, double>> torque; // [rpm, Nm] at full load
 };
 // cars in the order of ORDER, and rail.js's GRIP and REF by car id
@@ -31,6 +31,7 @@ public:
 	double mph() const { return speed() * 2.23694; }
 	void shift(int d);
 	void step(double dt, const Input& inp);
+	void lift(double by) { _gy += by; } // the ground under a car that was moved aside
 private:
 	double _gy = 0, _vg = 0, rf = 0, okx = 0, okz = 0; bool hasGy = false, hasRf = false, hasOk = false;
 	Near near() const;

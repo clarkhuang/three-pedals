@@ -47,7 +47,7 @@ void tp_shift(int32_t d) { S.gear = S.gear < 0 ? 1 : (int)C(S.gear + d, 1, 6); s
 void tp_easy(int32_t on) { S.easy = on; }
 void tp_assist(int32_t a, int32_t b) { D.stability = a; D.liftBrake = b; }
 void tp_camera(int32_t c) { S.camera = c; }
-void tp_paint(int32_t c, int32_t p, int32_t s) { (void)c; (void)p; (void)s; }
+void tp_paint(int32_t c, int32_t p, int32_t s, int32_t build) { (void)c; (void)p; (void)s; }
 void tp_volume(float v) { (void)v; }
 void tp_quality(int32_t q) { (void)q; }
 void tp_calm(int32_t on) { (void)on; }

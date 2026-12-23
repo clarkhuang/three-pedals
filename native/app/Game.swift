@@ -38,7 +38,8 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     if !ui.starts.contains(where: { $0.id == pick.road }) { pick.road = "bigsur" }
     input.key = { [unowned self] in down($0) }
   }
-  var picked: CarInfo { ui.car(pick.car) }; var start: StartInfo { ui.starts.first { $0.id == pick.road }! }; var roadInfo: RoadInfo { ui.roads[road] }; var carInfo: CarInfo { ui.cars[car] }
+  var picked: CarInfo { ui.car(pick.car) }; var start: StartInfo { ui.starts.first { $0.id == pick.road }! }; var roadInfo: RoadInfo { ui.roads[road] }; var part: StartInfo? { trip.start < 0 ? nil : ui.starts.first { $0.road == roadInfo.id && $0.start.map(Float.init) == trip.start } } // the stretch being driven, when it is not all of the road
+  var carInfo: CarInfo { ui.cars[car] }
   var value: Value { Value(assume, price: price) }; private var order: [Int32] { value.order.map { Int32(ui.index($0)) } }
   var driving: Bool { mode == .drive }; var covered: Bool { compare || photos != nil }
 

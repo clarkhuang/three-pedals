@@ -261,3 +261,11 @@ In order, in their own words, with what each one led to. Add new requests at the
 71. > three pedals build 5 on macOS crashes sometimes after you quit it, not a big deal, probably memory cleanup issues
 
     Sent with a crash report. Closing the window released it twice. Fixed in build 6.
+
+72. > Do both
+
+    The answer to "the confirmed car and track fixes, or the freeze while driving on iPhone?"
+
+73. > Local Mac Apple-silicon build 6 smoke test: the app reached the menu about 10 seconds after opening, including macOS verification. GT3 + Karussell in Easy loaded in about 3 seconds and ran through Steilstrecke, Karussell and Hohe Acht for about 47 seconds wall time without a crash or freeze. This is a short test, not proof the freeze is fixed. The HUD went from 0:00.19 to about 0:37.9 in roughly 47 seconds wall time; please check whether that clock should track real time. D steering, R reset, C camera cycling and Escape worked. In Manual, W accelerated from 0 to about 35 mph, E shifted 1 to 2, and S slowed to 0; I restored Easy. One C-cycled trackside view at Karussell hid the car behind guardrail, terrain and fencing for roughly 8 seconds while the HUD continued moving, making that view hard to drive with. Also, selecting Karussell (4.3 mi) showed a loading screen labeled full Nürburgring Nordschleife, 12.9 mi, though the drive began at Steilstrecke and reached Karussell. Compare responded to the track-time slider and Reset; Photos opened and Next worked; Film loaded and moved briefly, and Escape returned to the menu. On the captured view the car and cockpit have recognizable detail, but trees and grass look blocky/soft in places; I did not make a direct 1.5 comparison or measure FPS. Please use these observations alongside your current work.
+
+74. > There is slight lag on the M1 chip but I think it's just not powerful enough, this is a 6 year old macbook

@@ -19,7 +19,7 @@ func cases() -> [Case] {
   all("cockpit", "n/ui/cockpit.png") { _ in snap { $0.inside = 1; $0.dash = 1; $0.camera = 0; $0.road = Int32(TP_RING); $0.cars.0.s = 3800 } }
   all("film", "n/ui/film.png") { _ in snap { $0.mode = Int32(TP_FILM); $0.road = Int32(TP_RING); $0.shot = 11; $0.cars.0.s = 2650; $0.film = 0.13 } }
   all("film-menu", "n/ui/film.png", ["mac", "land"]) { _ in snap { $0.mode = Int32(TP_FILM); $0.road = Int32(TP_RING); $0.shot = 9; $0.cars.0.s = 2650; $0.film = 0.13; $0.paused = 1 } }
-  all("load", hero) { _ in snap { $0.mode = Int32(TP_LOAD); $0.card = 1; $0.road = Int32(TP_LAGUNA); $0.loading = 0.62 } }; all("boot", hero) { _ in snap { $0.mode = Int32(TP_BOOT); $0.loading = 0.4 } }
+  all("load", hero) { _ in snap { $0.mode = Int32(TP_LOAD); $0.card = 1; $0.road = Int32(TP_LAGUNA); $0.loading = 0.62 } }; all("load-part", hero, ["mac", "tall"]) { g in g.pick.road = "ring:13820"; g.drive(); snap { $0.mode = Int32(TP_LOAD); $0.card = 1; $0.road = Int32(TP_RING); $0.loading = 0.55 } }; all("boot", hero) { _ in snap { $0.mode = Int32(TP_BOOT); $0.loading = 0.4 } }
   all("result", chase) { _ in snap { $0.finished = 1; $0.full = 1; $0.place = 1; $0.time = 138.42; $0.clean = 0.86; $0.simLap = 142.7 } }
   all("result-ring", chase) { g in g.pick.mode = "m"; snap { $0.finished = 1; $0.full = 1; $0.easy = 0; $0.place = 3; $0.time = 481.42; $0.road = Int32(TP_RING) } }
   all("podium", "fs0.png") { _ in snap { $0.mode = Int32(TP_PODIUM) } }

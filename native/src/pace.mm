@@ -32,7 +32,9 @@ bool Pace::same(int a, int b) const { const Step x = step(a), y = step(b); retur
 void Pace::prefer(int q, bool again) { mode = q; if (!again) return; const int low = q == 1 ? 0 : FLOOR; want = low; for (int i = low + 1; i <= LAST; i++) if (guess(i) < budget() * .9) want = i; while (want > low && same(want, want - 1)) want--; for (double& b : barred) b = 0; for (double& w : wait) w = 45; sum = walls = n = calm = 0; }
 bool Pace::frame(double ms, double wall) {
 	ms = std::min(ms, wall * 1.02) * slower; // pictures overlap on the chip when it is behind
-	if (wall > 90) { sum = walls = n = 0; return false; } clock += wall / 1000; sum += ms; walls += wall; if (++n < 60) return false; const double a = took = sum / n, w = shown = walls / n; sum = walls = n = 0; const double b = budget(); const int low = mode == 1 ? 0 : FLOOR;
+	if (wall > 90 && ms < wall * .5) return false; // a hitch, with the chip idle
+	clock += wall / 1000; sum += ms; walls += wall; if (++n < 60 && (n < 12 || walls < 1500)) return false; // a machine that is far behind should not wait sixty slow pictures for help
+	 const double a = took = sum / n, w = shown = walls / n; sum = walls = n = 0; const double b = budget(); const int low = mode == 1 ? 0 : FLOOR;
 	if (a > b * 1.08 || (w > (mode == 1 ? 13 : 20.5) && a > b * .8)) { calm = 0; if (want <= low) return false; barred[want] = clock + wait[want]; wait[want] = std::min(wait[want] * 2, 600.); int k = want - 1; while (k > low && (same(k, want) || guess(k) * a / guess(want) > b)) k--; want = k; return true; } // straight to a step that should fit
 	int up = want + 1; while (up <= LAST && same(up, want)) up++; if (up > LAST || clock < barred[up] || a * guess(up) / guess(want) > b * .92) { calm = 0; return false; } if (++calm < 4) return false; calm = 0; want = up; return true; // four good seconds before trying the next
 }

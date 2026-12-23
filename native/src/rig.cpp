@@ -3,6 +3,22 @@ using tp::clamp; static double lerp(double a, double b, double t) { return a + (
 static double wob(double t, double s) { return std::sin(t * 1.3 + s) * .5 + std::sin(t * 2.9 + s * 2.1) * .3 + std::sin(t * 6.1 + s * .7) * .2; }
 static constexpr double VFOV = 56 * tp::PI / 180, PITCH = 17.4 * tp::PI / 180; // js/cabin.js: how the cabin pictures were taken
 void Rig::cut(const std::string& k, const Opts& op) { kind = k; o = op; t = 0; fresh = true; hasYaw = false; hasFix = false; inside = k == "driver" || k == "cabin"; }
+// is the car in plain view from the roadside? Only over the road and its verges: past the barrier there are rails, fences and trees
+bool Rig::sees(const tp::Track& tr, V3 from, V3 car, int hint) const {
+	const V3 a = car + V3{ 0, .75, 0 }; const int n = std::max(3, (int)(len(a - from) / 4)); int at = hint;
+	for (int i = 1; i < n; i++) { const V3 c = mix(a, from, i / (double)n); const tp::Near e = tr.nearest(c.x, c.z, at); at = e.i; const double hw = tr.width / 2, side = std::fabs(e.d); if (side > std::min(tr.wallAt(e.i, e.d > 0), hw + 6.) + .1) return false; if ((side < hw ? tr.point(e.s, e.d).y : tr.height(c.x, c.z)) > c.y - .05) return false; }
+	return true;
+}
+// while driving, the tripod goes where it will see the most of the car on its way past
+void Rig::stand(const View& st, const tp::Track& tr, double sp) {
+	const double hw = tr.width / 2, ahead = q("ahead", clamp(sp * 2.4, 24, 95)); double best = -1;
+	for (const double k : { 1., .75, .5, .3 }) for (const int sd : { 1, -1 }) {
+		const double s = tr.wrapS(st.s + ahead * k); const int i = tr.wrap((int)(s / tr.step)); const tp::Pt c = tr.point(s, sd * (hw + std::min(2.2, tr.wallAt(i, sd > 0) - hw - .7))); const V3 f{ c.x, std::max(c.y, tr.height(c.x, c.z)) + .9 + hash(std::floor(s)) * 1.2, c.z };
+		double v = hash(std::floor(s) + sd) * .5; for (int j = 0; j <= 10; j++) { const double z = tr.wrapS(st.s + ahead * k * j * .2); const tp::Pt p = tr.point(z, clamp(st.d, -hw, hw)); if (sees(tr, f, { p.x, p.y, p.z }, tr.wrap((int)(z / tr.step)))) v += j < 6 ? 1.5 : 1; else if (!j) v -= 3; } v *= .7 + .3 * k; // the car should be in the picture at once
+		if (v > best) { best = v; fix = f; }
+	}
+	hasFix = true; lost = held = 0;
+}
 bool Rig::update(double dt, const View& st, const std::vector<View>& all, const tp::Track& tr, double W, double H, double time, const float* f) {
 	t += dt; const double h = st.yaw, sp = st.speed, k = 1 - std::exp(-dt * 9), sk = shake; const V3 F{ std::sin(h), 0, std::cos(h) }, L{ std::cos(h), 0, -std::sin(h) }, at{ st.x, st.y, st.z }; bool now = fresh; double fv1 = q("fov", 45), roll = 0, a1 = 0, f1 = 8; V3 P, T;
 	auto off = [&](double x, double u, double z) { return at + L * x + F * z + V3{ 0, u + z * st.pitchG * (std::fabs(z) < 12 ? 1 : .6), 0 }; };
@@ -33,7 +49,9 @@ bool Rig::update(double dt, const View& st, const std::vector<View>& all, const 
 	else if (kind == "top") { bool ac = has("across") && W > H; P = ac ? off(-2, q("h", 26), 0) : off(0, q("h", 26), -1.5); T = ac ? off(.6, 0, 0) : off(0, 0, 2.5); fv1 = q("fov", 38); }
 	else if (kind == "lead") { P = off(q("s", .1), q("h", 1.15), q("d", 9.5)); T = off(0, .6, -2); fv1 = q("fov", 34); a1 = .006; f1 = 9.5; }
 	else { // a tripod by the road, panning and pulling focus as the car goes by
-		if (!hasFix || (kind == "track" && !has("once") && len(fix - at) > q("far", 130))) {
+		const bool own = kind == "track" && !has("dur") && !has("zoom"); held += dt; lost = own && hasFix && !sees(tr, fix, at, tr.wrap((int)(st.s / tr.step))) ? lost + dt : 0; // the film sets its own; those stay put
+		if (own && (!hasFix || (len(fix - at) > q("far", 130) && !has("once")) || (lost > .3 && held > 1.2))) { stand(st, tr, sp); now = true; }
+		else if (!hasFix) {
 			const double s = has("fs") ? q("fs", 0) : tr.wrapS(st.s + q("ahead", clamp(sp * 2.4, 24, 95))); double sd = hash(std::floor(s)) > .5 ? 1 : -1; if (has("sd")) sd = q("sd", 1); else if (has("fs")) { double e = 0; for (double g : { -60, -40, -20, 0 }) e += tr.at(s + g).k; sd = e ? -tp::sign(e) : 1; }
 			const tp::Pt c = tr.point(s, sd * (tr.width / 2 + q("off", std::min(2.2, (tr.look.hasWall ? tr.look.wall : 4.2) - .7)))); fix = { c.x, std::max(c.y, tr.height(c.x, c.z)) + q("h", .75 + hash(std::floor(s)) * 1.3), c.z }; hasFix = now = true;
 		}

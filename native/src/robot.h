@@ -3,6 +3,6 @@
 #pragma once
 #include "game.h"
 struct Robot {
-	std::vector<std::vector<std::string>> steps; std::string out = "dev/out/n/"; size_t at = 0; double left = 0; bool done = false; std::vector<double> ms; wi::Timer clock; double waited = 0; bool active() const { return !steps.empty(); }
+	std::vector<std::vector<std::string>> steps; std::string out = "dev/out/n/"; size_t at = 0; double left = 0; bool done = false; std::vector<double> ms; wi::Timer clock; double waited = 0; double slow = 0, real = 0; bool active() const { return !steps.empty(); }
 	void read(const std::string& script); void before(Game& g); void after(Game& g);
 };

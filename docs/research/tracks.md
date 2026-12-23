@@ -102,11 +102,9 @@ Source: DW. The game's names sit at matching places after removing a start offse
 | Climate | cold drier winters, warm wetter summers; June about 93 mm, May about 84 mm | https://www.weerplaza.nl/wereldweer/europa/duitsland/nurburg/14774/klimaat/neerslag/ [S] |
 
 ### Game vs real
-- Karussell: `js/track.js` bowl slope 0.34 m/m is about 19°; real inner slabs are about 30° (0.58). Mini-Karussell 0.20 is about 11°; real figure not found.
-- No concrete slab surface in either bowl (`js/road.js` only draws slabs for Sebring).
+- Karussell: matches since 23 December 2026 (slope 0.58, 30°, concrete slabs; how the slabs are laid out is by eye). Mini-Karussell has slabs too, but its slope of 0.20, about 11°, is by eye; real figure not found.
 - No Antoniusbuche bridge, gantry bridge or Postbrücke (`docs/status.md`: "There are no bridges").
 - Road paint is random along the lap (`paintTex` in `js/road.js`), not concentrated at known spots.
-- A "Nürburgring Nordschleife" entry and a doubled "Antoniusbuche" in `ring.json` names each get a corner sign.
 
 ---
 ## WeatherTech Raceway Laguna Seca
@@ -249,7 +247,7 @@ Game vs real:
 | Status 2026 | through route reopened 14 January 2026 (Regent's Slide, far south of segment) | https://dot.ca.gov/caltrans-near-me/district-5/d5-news/d5-news-1-14-26 |
 | Weather | marine layer; morning fog (regional) | search summary [S] |
 
-Game vs real: no stone parapets (guard rail only where the drop exceeds 2.6 m), no 45 mph signs, no ranch fences or pull-outs seen in the code. Width 7.0 m (two 11.5 ft lanes) is within range. Game bridge span for Bixby: half-length 48.8 m (97.6 m span) matches 320 ft.
+Game vs real: no stone parapets (guard rail only where the drop exceeds 2.6 m), 45 mph signs since 23 December 2026 (where they stand is by eye), no ranch fences or pull-outs seen in the code. Width 7.0 m (two 11.5 ft lanes) is within range. Game bridge span for Bixby: half-length 48.8 m (97.6 m span) matches 320 ft.
 
 ---
 ## US 129, Tail of the Dragon

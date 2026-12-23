@@ -24,7 +24,7 @@ bool Track::load(const std::string& dir) {
 	names.clear(); for (const Json& q : j["names"].a) names.push_back({ q[0].n, q[1].s });
 	walls.clear(); for (const Json& w : j["walls"].a) { walls.emplace_back(); for (const Json& v : w.a) walls.back().push_back(v.n); }
 	spans.clear(); for (const Json& q : j["spans"].a) spans.push_back({ q[0].n, q[1].n });
-	bowls.clear(); for (const Json& b : j["bowls"].a) bowls.push_back({ b["s"].n, b["half"].n, b["slope"].n, b["side"].n });
+	bowls.clear(); for (const Json& b : j["bowls"].a) bowls.push_back({ b["s"].n, b["half"].n, b["slope"].n, b["side"].n, b["ramp"].n });
 	const Json& T = j["terrain"]; tx0 = T["x0"].n; tz0 = T["z0"].n; tcell = T["cell"].n; tnx = (int)T["nx"].n; tnz = (int)T["nz"].n;
 	const Json& G = j["ground"]; gx0 = G["x0"].n; gz0 = G["z0"].n; gcell = G["cell"].n; gw = (int)G["w"].n; gh = (int)G["h"].n;
 	hash.clear(); for (int i = 0; i < n; i++) hash[key(std::floor(x[i] / CELL), std::floor(z[i] / CELL))].push_back(i);
@@ -43,10 +43,13 @@ Pt Track::at(double s) const {
 Pt Track::point(double s, double d) const { Pt o = at(s); const double lx = cos(o.h), lz = -sin(o.h); o.y += cross(s, d, o.bank); o.x += lx * d; o.z += lz * d; return o; }
 double Track::cross(double s, double d, double bk) const {
 	// positive curvature = left turn; banking drops the inside (left) edge
-	double yy = -bk * d;
+	return bowls.empty() ? -bk * d : -bk * d - dip(s, d);
+}
+double Track::dip(double s, double d) const {
+	double yy = 0;
 	for (const Bowl& b : bowls) {
 		double ds = std::fabs(s - b.s); if (closed) ds = min(ds, length - ds); if (ds > b.half) continue;
-		double e = min(1, (b.half - ds) / 34); e = e * e * (3 - 2 * e); const double q = d * b.side - 0.2; if (q > 0) yy -= e * b.slope * (q < 1 ? q * q / 2 : min(q, 4.4) - 0.5);
+		double e = min(1, (b.half - ds) / b.ramp); e = e * e * (3 - 2 * e); const double q = d * b.side - 0.2; if (q > 0) yy += e * b.slope * (q < 1 ? q * q / 2 : min(q, 4.4) - 0.5);
 	}
 	return yy;
 }
@@ -79,21 +82,21 @@ double Track::dem(double px, double pz) const {
 }
 // distance to the road centre and blended road height
 Probe Track::probe(double px, double pz) const {
-	const double cx = std::floor(px / CELL), cz = std::floor(pz / CELL), hw = width / 2; double w = 0, wy = 0, dm = 1e9; int bi = -1;
+	const double cx = std::floor(px / CELL), cz = std::floor(pz / CELL), hw = width / 2; double w = 0, wy = 0, dm = 1e9, bl = 0, ba = 0; int bi = -1;
 	for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
 		const auto l = hash.find(key(cx + a, cz + b)); if (l == hash.end()) continue;
 		for (const int i : l->second) {
 			const double dx = px - x[i], dz = pz - z[i], d2 = dx * dx + dz * dz; if (d2 > 1700) continue;
 			const double hh = h[i], ch = cos(hh), sh = sin(hh), al = dx * sh + dz * ch, la = dx * ch - dz * sh, d = std::fabs(al) < 2.6 ? std::fabs(la) : std::sqrt(d2), q = 1 / ((d2 + 2) * (d2 + 2));
-			w += q; wy += q * (y[i] + g[i] * al - bank[i] * max(-hw - 1, min(hw + 1, la))); if (d < dm) { dm = d; bi = i; }
+			w += q; wy += q * (y[i] + g[i] * al - bank[i] * max(-hw - 1, min(hw + 1, la))); if (d < dm) { dm = d; bi = i; bl = la; ba = al; }
 		}
 	}
-	return { dm, w != 0 ? wy / w : 0, bi };
+	return { dm, w != 0 ? wy / w : 0, bi, bl, ba };
 }
 double Track::height(double px, double pz) const {
 	const Probe r = probe(px, pz); const double D = dem(px, pz); if (r.d > 38) return D;
 	const double hw = width / 2, s = !sp.empty() && r.i >= 0 ? sp[r.i] : 0, q = ss(hw + 3, look.fill, r.d);
-	const double ditch = look.real ? .02 * ss(hw + .5, hw + 3, r.d) : circuit ? .10 * ss(hw + .5, hw + 3, r.d) : .30 * ss(hw + .7, hw + 2.2, r.d) * (1 - ss(hw + 2.2, hw + 5, r.d)) + .05, yy = (r.y - ditch) * (1 - q) + D * q;
+	const double ditch = look.real ? .02 * ss(hw + .5, hw + 3, r.d) : circuit ? .10 * ss(hw + .5, hw + 3, r.d) : .30 * ss(hw + .7, hw + 2.2, r.d) * (1 - ss(hw + 2.2, hw + 5, r.d)) + .05, dp = !bowls.empty() && r.i >= 0 ? dip(r.i * step + r.al, r.la) : 0, yy = (r.y - dp - ditch) * (1 - q) + D * q;
 	return s > 0 ? yy * (1 - s) + (D - max(0, D - r.y + 2.5) * (1 - ss(hw + 3, hw + 12, r.d))) * s : yy;
 }
 int Track::bareAt(double px, double pz) const { const double i = std::floor((px - gx0) / gcell), j = std::floor((pz - gz0) / gcell); return bare.empty() || i < 0 || j < 0 || i >= gw || j >= gh ? 0 : bare[(size_t)j * gw + (size_t)i]; }
@@ -103,7 +106,7 @@ Line raceLine(const Track& tr, const CarSpec* car, const LineOpts& o) {
 	F32 d(n), nx(n), nz(n);
 	for (int i = 0; i < n; i++) { nx.set(i, cos(tr.h[i])); nz.set(i, -sin(tr.h[i])); }
 	F32 lo(n, o.hasLane ? o.lane[0] : -half), hi(n, o.hasLane ? o.lane[1] : half);
-	for (const Bowl& b : tr.bowls) for (double q = -jsround(b.half / tr.step) + 8; q < b.half / tr.step - 8; q++) { const int i = tr.wrap((int)(jsround(b.s / tr.step) + q)); if (b.side > 0) { lo.set(i, 1.2); hi.set(i, 3.1); } else { hi.set(i, -1.2); lo.set(i, -3.1); } }
+	for (const Bowl& b : tr.bowls) for (double q = -jsround(b.half / tr.step) + 5; q < b.half / tr.step - 5; q++) { const int i = tr.wrap((int)(jsround(b.s / tr.step) + q)); if (b.side > 0) { lo.set(i, 1.2); hi.set(i, 3.1); } else { hi.set(i, -1.2); lo.set(i, -3.1); } }
 	const int passes[4][2] = { { 8, 260 }, { 4, 260 }, { 2, 260 }, { 1, 220 } };
 	for (const auto& pass : passes) { const int stride = pass[0]; for (int q = 0; q < pass[1]; q++) for (int i0 = 0; i0 < stride; i0++) for (int i = i0; i < n; i += stride) {
 		const int a = tr.wrap(i - stride), b = tr.wrap(i + stride); if (a == i || b == i) continue;
@@ -130,7 +133,7 @@ void speedProfile(const Track& tr, const CarSpec& car, Line& line, const LineOpt
 	auto grip = [&](int i, double u) {
 		const double dn = 0.5 * rho * (car.clf + car.clr) * u * u / m, N = g + dn + max(-0.75 * g, min(0.8 * g, tr.kv[i] * u * u));
 		const double sg = sign(tr.bank[i] * line.k[i]); double bk = std::fabs(tr.bank[i]) * (sg != 0 ? sg : 1);
-		for (const Bowl& b : tr.bowls) { const double q = std::fabs(i * tr.step - b.s); if (q < b.half - 34) bk = b.slope * 0.8; }
+		for (const Bowl& b : tr.bowls) { const double q = std::fabs(i * tr.step - b.s); if (q < b.half - b.ramp) bk = b.slope * 0.8; }
 		return max(1, mu * N + bk * g);
 	};
 	for (int i = 0; i < n; i++) { double u = 60; const double K = std::fabs(line.k[i]) + 1e-6; for (int q = 0; q < 12; q++) u = min(cap, 0.5 * u + 0.5 * std::sqrt(grip(i, u) / K)); v.set(i, min(cap, u)); }

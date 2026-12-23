@@ -493,7 +493,7 @@ index 5ae4149..d686858 100644
  		std::string driverDescription;
  		ValidationMode validationMode = ValidationMode::Disabled;
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.cpp b/WickedEngine/wiGraphicsDevice_Metal.cpp
-index b61d384..b6e4938 100644
+index b61d384..0393e9a 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.cpp
 +++ b/WickedEngine/wiGraphicsDevice_Metal.cpp
 @@ -23,6 +23,12 @@ __asm__(".linker_option \"-framework\", \"VideoToolbox\"");
@@ -595,8 +595,32 @@ index b61d384..b6e4938 100644
  			if (error != nullptr)
  			{
  				NS::String* errDesc = error->localizedDescription();
+@@ -3509,6 +3530,10 @@ using namespace metal_internal;
+ 		
+ 		return cmd;
+ 	}
++	void GraphicsDevice_Metal::report(MTL4::CommitFeedback* f, double seconds) // [three-pedals]
++	{
++		NS::Error* e = f->error(); wilog_error("GPU work took %.2f s, error %ld: %s", seconds, e ? (long)e->code() : 0, e ? e->description()->utf8String() : "none");
++	}
+ 	void GraphicsDevice_Metal::SubmitCommandLists()
+ 	{
+ 		allocationhandler->destroylocker.lock();
+@@ -3658,7 +3683,11 @@ using namespace metal_internal;
+ 			MTL::SharedEvent* fence = frame_fence[bufferindex][queue].get();
+ 			if (fence->signaledValue() < frame_fence_values[GetBufferIndex()])
+ 			{
+-				fence->waitUntilSignaledValue(frame_fence_values[GetBufferIndex()], ~0ull);
++				if (!fence->waitUntilSignaledValue(frame_fence_values[GetBufferIndex()], 2000)) // [three-pedals] say so when it is late, then wait on
++				{
++					wilog_error("GPU late: frame %llu, queue %d, has %llu, wants %llu", FRAMECOUNT, queue, fence->signaledValue(), frame_fence_values[GetBufferIndex()]);
++					fence->waitUntilSignaledValue(frame_fence_values[GetBufferIndex()], ~0ull);
++				}
+ 			}
+ 		}
+ 		
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.h b/WickedEngine/wiGraphicsDevice_Metal.h
-index 9104db9..0689ba8 100644
+index 9104db9..190b012 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.h
 +++ b/WickedEngine/wiGraphicsDevice_Metal.h
 @@ -1,5 +1,6 @@
@@ -606,7 +630,15 @@ index 9104db9..0689ba8 100644
  #include "CommonInclude.h"
  #include "wiPlatform.h"
  #include "wiAllocator.h"
-@@ -90,9 +91,15 @@ namespace wi::graphics
+@@ -67,6 +68,7 @@ namespace wi::graphics
+ 			uint64_t fenceValue = 0;
+ 		};
+ 		
++		static void report(MTL4::CommitFeedback* f, double seconds); // [three-pedals] work the graphics chip gave up on, or took a second over, in the log
+ 		struct CommandQueue
+ 		{
+ 			NS::SharedPtr<MTL4::CommandQueue> queue;
+@@ -90,9 +92,15 @@ namespace wi::graphics
  					return;
  				if (submit_cmds.empty())
  					return;
@@ -614,7 +646,7 @@ index 9104db9..0689ba8 100644
 +				if (busy == nullptr) queue->commit(submit_cmds.data(), submit_cmds.size()); else
 +				{	// [three-pedals] how long the graphics chip worked, for the game's choice of picture quality
 +					NS::SharedPtr<MTL4::CommitOptions> options = NS::TransferPtr(MTL4::CommitOptions::alloc()->init()); std::atomic<uint64_t>* to = busy;
-+					options->addFeedbackHandler([to](MTL4::CommitFeedback* f) { const double s = f->GPUEndTime() - f->GPUStartTime(); if (s > 0 && s < 1) to->fetch_add(uint64_t(s * 1e9)); });
++					options->addFeedbackHandler([to](MTL4::CommitFeedback* f) { const double s = f->GPUEndTime() - f->GPUStartTime(); if (s > 0 && s < 1) to->fetch_add(uint64_t(s * 1e9)); if (f->error() != nullptr || s >= 1) report(f, s); });
 +					queue->commit(submit_cmds.data(), submit_cmds.size(), options.get());
 +				}
  				submit_cmds.clear();

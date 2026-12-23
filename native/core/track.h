@@ -10,8 +10,8 @@ namespace tp {
 struct CarSpec;
 struct Pt { double x = 0, y = 0, z = 0, k = 0, bank = 0, g = 0, kv = 0, h = 0, s = 0; };
 struct Near { int i = 0; double s = 0, d = 0, dist = 0; };
-struct Probe { double d = 0, y = 0; int i = 0; };
-struct Bowl { double s = 0, half = 0, slope = 0, side = 0; };
+struct Probe { double d = 0, y = 0; int i = 0; double la = 0, al = 0; };
+struct Bowl { double s = 0, half = 0, slope = 0, side = 0, ramp = 34; };
 // js/looks.js, the parts the driving reads
 struct Look { bool circuit = false, real = false, hasWall = false; double wall = 4.2, grip = 0, fill = 37, homeS = 0, homePace = 0; };
 class Track {
@@ -32,7 +32,7 @@ public:
 	// terrain.js: the public elevation, and the ground cut and filled to meet the road
 	double dem(double px, double pz) const;
 	Probe probe(double px, double pz) const;
-	double height(double px, double pz) const;
+	double height(double px, double pz) const, dip(double s, double d) const;
 	int bareAt(double px, double pz) const;
 	// the real circuits: the car stands on height() past the edge, and paved run-off grips
 	bool land() const { return !bare.empty(); }

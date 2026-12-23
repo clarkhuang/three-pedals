@@ -4,7 +4,9 @@ Native Mac and iPhone apps on Wicked Engine (`docs/native-engine.md`). All seven
 
 Not verified in 2.0:
 - **Speed, heat and memory on a real iPhone.** The owner started 2.0.0 (1) on theirs from TestFlight on 23 December 2026 and found it slow to load (about two minutes), then it crashed while driving. Neither is explained yet.
-- **A freeze in the iPhone code.** Run here as a Mac app, it has stopped for good right after a second road loaded, waiting for the graphics chip to finish. Cause unknown. It has not been seen in the Mac app.
+- **A freeze in the iPhone code.** Run here as a Mac app, it has stopped for good right after a second road loaded, waiting for the graphics chip to finish. Cause unknown. It has not been seen in the Mac app. The engine now logs graphics work that failed or came late, for the next run. Each test run on this Mac leaves memory behind that only a restart gives back, so that run waits for one.
+- **Memory on an iPhone.** The iPhone code used 2.7 to 3.3 GB when run on a Mac. iOS closes an app that uses too much, and that leaves no crash report; App Store Connect has none for 2.0.0 (1). This is a suspicion, not a finding. The app does not ask for Apple's larger memory allowance.
+- **Slower than a race car in the Karussell.** The simulated GT3 takes it at about 80 km/h; a published figure for a GT3 R is about 95.
 - **Sound by ear.** Its numbers match 1.x (`native/tools/check-sound.mjs`); nobody has listened yet.
 - The window as a person sees it. It was built with the screen locked: pictures and menus were saved from inside the app and looked at.
 - A controller, resizing the window, and finishing a full lap.

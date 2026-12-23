@@ -1,6 +1,6 @@
 # 992.2 manual 911s: figures for Three Pedals (researched 2026-12-23)
 
-> **Checked on 23 December 2026.** Read directly in Porsche's own sheets: GT3 manual ratios, 4.30 final drive, 30/37 per cent differential lock, 14.4:1 steering, 1,601/1,553 mm tracks, and the drag coefficients. Nothing here has changed `js/specs.js` yet.
+> **Checked on 23 December 2026.** Read directly in Porsche's own sheets: GT3 manual ratios, 4.30 final drive, 30/37 per cent differential lock, 14.4:1 steering, 1,601/1,553 mm tracks, and the drag coefficients. The GT3's differential lock, weight and track widths are in `js/specs.js` since that day; the rest is not.
 >
 > **Do not simply swap in the published drag.** Those sheets are for a GT3 with PDK and a base Carrera with PDK. In our simulator Cd x A of 0.621 takes the T to 188 mph (Porsche: 183) and the S to 205 (191); 0.728 takes the GT3 to 199 (194). Our higher figures were set so that top speed comes out right, so drag and driveline losses have to move together.
 >
@@ -160,14 +160,14 @@ Car and Driver, MotorTrend and Road & Track refuse this crawler; Edmunds, Top Ge
 | g.cda | 0.785 | 0.72 (G-PDK) |
 | t.cda / s.cda | 0.685 / 0.755 | 0.621 base-Carrera proxy (C-EU); own figures n/p |
 | g.clf / g.clr (Cl x A) | 0.34 / 0.66 = 64 / 125 kg at 200 km/h | 45 / 86 kg measured would be about 0.24 / 0.46 (RL, 1x) |
-| g.mass | 1469+75 (the Touring weight, but car has wing) | 1471+75 |
+| g.mass | 1471+75 | 1471+75 |
 | g.tyres | "Michelin Cup 2" | standard is UHP sport tyre; track tyre (Cup 2 R) optional |
 | g.quarter | null | Porsche n/p; tests 11.3 / 11.9 |
 | g.ratios, final | 3.75..0.88, 4.3 | confirmed |
 | t.ratios | 3.90..0.78 | confirmed |
 | t.final / s.final | 3.39 | T probable (note 1); S n/p |
 | t/s Rf, Rr | 0.338 / 0.352 | geometric 0.340 / 0.358; GT3 entry already uses geometric |
-| g.lsd (physics) | clamp 420 Nm + 22% of wheel torque both ways | published 30% drive / 37% overrun |
+| g.lsd (physics) | clamp 420 Nm + 30% on power, 37% off it (T and S: 22%, by eye) | published 30% drive / 37% overrun |
 | physics rear steer | -0.13 x steer, up to about 4.5 deg at 0.6 rad | GT3 max 2.0 deg. Speed thresholds 14 and 22 m/s already match |
 | physics auto-blip | always | switchable on all three |
 | brake (m/s2) | 11.2 / 11.6 / 13.2 | T measured about 12.0-12.3; GT3 11.6 (Touring) to 13.0 (Weissach) |
