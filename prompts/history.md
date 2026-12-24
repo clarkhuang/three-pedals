@@ -355,3 +355,9 @@ In order, in their own words, with what each one led to. Add new requests at the
 111. > Forgot how to go reverse. For the next build we need reverse gear in advanced mode and come up with a good reverse for easy mode.
 
     > but let's finish this build up, the MacOS version plays well
+
+112. > did you do all the rumble strip and grass/dirt sound differences?
+
+    > this should go out to internal and external testers for iOS?
+
+    > assuming your local iOS tests pass here and it doesn't outright crash, just send it out
