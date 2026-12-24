@@ -55,7 +55,7 @@ Memory: model files are read where they lie on the disk (`Mapped` in `native/src
 `bash native/bake.sh`, after `export.sh`, writes a ready-made `.dds` beside every picture and a `.lod` beside every car. A `.lod` holds two lighter versions of each large car part, used at a distance and in shadows. Wheels keep more detail than the body, and the tail lights are never thinned, because both looked wrong when they were. Without these files the game still runs, but makes the lighter cars while loading, 1 to 1.7 s longer to read the cars on an M4 Pro.
 
 ## Not done
-- A real iPhone. The iPhone code was run here as a Mac app, with the iPhone shaders. Speed, heat and memory on a phone are unknown. It needs an iPhone 12 or later; older ones close at once.
+- A real iPhone. The iPhone code was run here as a Mac app, with the iPhone shaders. Speed, heat and memory on a phone are unknown. It starts on an iPhone 12 or later, and an iPhone 15 Pro or later is the sensible minimum (`decisions.md` 44). No simulator has Metal 4, so the game closes at once there; `native/app/build-ui.sh --phone` runs its screens on simulators with a stand-in game.
 - The cars are still the 1.x bodies with new materials and light. Real panels, lamps with depth and a cabin you can look around come next.
 - Trees and spectators are still simple close up.
 

@@ -44,13 +44,13 @@ private struct Hold<L: View>: View { let name: String, down: () -> Void, up: () 
 // One finger, followed from landing to lifting, also when the system takes the touch away. SwiftUI gestures drop fingers when several are down.
 #if os(iOS)
 struct Fingers: UIViewRepresentable { let move: (CGPoint?) -> Void
-  final class V: UIView { var move: ((CGPoint?) -> Void)!; private var id: UITouch?
-    override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent?) { if id == nil, let f = t.first { id = f; move(f.location(in: window)) } }
-    override func touchesMoved(_ t: Set<UITouch>, with e: UIEvent?) { if let id, t.contains(id) { move(id.location(in: window)) } }
-    override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent?) { if let q = id, t.contains(q) { id = nil; move(nil) } }
+  final class V: UIView { var tell: ((CGPoint?) -> Void)!; /* not "move": UIKit has a move(_:) of its own, Swift calls that one, and the first touch closes the app */ private var id: UITouch?
+    override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent?) { if id == nil, let f = t.first { id = f; tell(f.location(in: window)) } }
+    override func touchesMoved(_ t: Set<UITouch>, with e: UIEvent?) { if let id, t.contains(id) { tell(id.location(in: window)) } }
+    override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent?) { if let q = id, t.contains(q) { id = nil; tell(nil) } }
     override func touchesCancelled(_ t: Set<UITouch>, with e: UIEvent?) { touchesEnded(t, with: e) } }
-  func makeUIView(context: Context) -> V { let v = V(); v.isMultipleTouchEnabled = true; v.backgroundColor = .clear; v.move = move; return v }
-  func updateUIView(_ v: V, context: Context) { v.move = move } }
+  func makeUIView(context: Context) -> V { let v = V(); v.isMultipleTouchEnabled = true; v.backgroundColor = .clear; v.tell = move; return v }
+  func updateUIView(_ v: V, context: Context) { v.tell = move } }
 #else
 struct Fingers: View { let move: (CGPoint?) -> Void; var body: some View { Color.clear.contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).onChanged { move($0.location) }.onEnded { _ in move(nil) }) } }
 #endif

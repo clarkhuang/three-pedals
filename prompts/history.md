@@ -289,3 +289,15 @@ In order, in their own words, with what each one led to. Add new requests at the
 83. > Make both builds
 
 (Mac 2.0.0 build 9 and iPhone 2.0.0 (3), the first with drifting. The owner also asked to add a tester to External Testers; the name is left out here.)
+
+84. > Push it
+
+85. > let's give outside testers access to 2.0 now, if it has problems we can put them back on 1.5 right?
+
+(Taken back in the next message, before anything was sent.)
+
+86. > nevermind ... it crashed on my iPhone 17 just now
+
+87. > Test it with iPhone 17 and 16 and 15 simulators in xCode here to see for yourself if you can reproduce... come up with base iPhone model you need for this to work
+
+88. > it just did a hard crash.. I started playing it, and then it hard crashed (app just exited) in about 15 seconds
