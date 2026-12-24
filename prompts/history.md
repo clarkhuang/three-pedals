@@ -311,3 +311,9 @@ In order, in their own words, with what each one led to. Add new requests at the
 91. > Fix it
 
 (The Settings button on the iPhone Duo, partly under the camera and clock.)
+
+92. > push the full next build to iOS Testflight and to my local Applications
+
+93. > Once I verify it on my own iOS device I'll give further instructions to release 2.0 to external testers
+
+94. > push it to github
