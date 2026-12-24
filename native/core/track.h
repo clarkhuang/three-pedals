@@ -14,9 +14,11 @@ struct Probe { double d = 0, y = 0; int i = 0; double la = 0, al = 0; };
 // something to hit, from js/solid.js: a line on the ground, half its thickness, and what it is
 enum { CONCRETE, FENCE, TYRES, TREE, BUILDING, VERGE /* no map of what stands there: the edge of the verge */ };
 struct Solid { float ax, az, bx, bz, r, kind; };
+// what a tyre is standing on
+enum Under { TARMAC, KERB, GRASS, DIRT };
 struct Bowl { double s = 0, half = 0, slope = 0, side = 0, ramp = 34; };
 // js/looks.js, the parts the driving reads
-struct Look { bool circuit = false, real = false, hasWall = false; double wall = 4.2, grip = 0, fill = 37, homeS = 0, homePace = 0; };
+struct Look { bool circuit = false, real = false, hasWall = false, strip = false; /* paint behind the exit kerbs */ double wall = 4.2, grip = 0, fill = 37, homeS = 0, homePace = 0; };
 class Track {
 public:
 	// dir holds track.json and track.bin
@@ -44,6 +46,7 @@ public:
 	// the real circuits: the car stands on height() past the edge, and paved run-off grips
 	bool land() const { return !bare.empty(); }
 	bool paved(double px, double pz) const { return bareAt(px, pz) > 110; }
+	Under under(double s, double d, double px, double pz) const; std::vector<uint8_t> kerbs; // painted kerbs beside the road, by the rule js/road.js and js/circuit.js draw them: one byte every 2 m, bit 0 on the left, bit 1 on the right, bits 2 and 3 the same for the painted strip behind an exit kerb
 	std::vector<float> terrain; double tx0 = 0, tz0 = 0, tcell = 0; int tnx = 0, tnz = 0;
 	std::vector<uint8_t> bare; double gx0 = 0, gz0 = 0, gcell = 0; int gw = 0, gh = 0;
 private:

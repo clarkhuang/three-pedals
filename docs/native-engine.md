@@ -15,7 +15,7 @@ Read from each project's own code and releases on 23 December 2026.
 | O3DE 2610 | See its repo | Metal, but open reports of iPhone hangs and lifecycle problems in December 2026 | No |
 | Unreal 5.9 | Not open source | Strongest on a Mac. Its Lumen page says the mobile renderer does not support Lumen | Outside the brief |
 
-Reflections decide it. A car is mostly a mirror, and ray traced reflections are the largest single step from what we have towards Gran Turismo.
+Reflections decide it. A car is mostly a mirror, and ray traced reflections are the largest single step from what we have towards Gran Turismo. (Written when the engine was chosen. The game does without them now, because the graphics chip gave up on them.)
 
 ## Risks
 - Nearly all of Wicked is one person's work. We pin a version.
@@ -38,7 +38,7 @@ Road lines and terrain heights (`assets/geo`), aerial photos, building outlines,
 | `native/core/`, `native/sound/` | Physics, Easy, the race against the rivals (`race`), the painted line (`guide`), engine sound, contact sound (`knock.h`) and tyre sound (`tyre.h`) |
 | `native/app/` | Menus in SwiftUI, shared by Mac and iPhone |
 | `native/shaders/` | Road and ground surfaces, sun through leaves and cloud shadows (`tpSun`), sky, haze, film grade, motion blur |
-| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, drifting, blows at a wall (`bump`), and thousands of runs at every wall to see that none gets through (`walls`) |
+| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, Manual with the help on and off (`manual`), what the car does at its limit (`feel`), drifting, blows at a wall (`bump`), and thousands of runs at every wall to see that none gets through (`walls`) |
 | `native/mac/`, `native/ios/` | The two hosts |
 
 ```bash
@@ -48,7 +48,7 @@ bash native/ui.sh name "home t; run 2; shot a"                    # the same wit
 ```
 
 ## Picture quality follows the hardware
-`native/src/pace.*`. At start the game reads the chip and its number of graphics cores and picks one of a ladder of steps, from a small picture without ray tracing to a full one with it. While driving it reads how long the chip really worked on each picture. Over budget, it goes down a step and leaves the slow one alone for a while; with room to spare, it climbs again. iPhones stop below ray tracing, which takes about 700 MB more memory. `TP_POWER=.3` pretends to be a machine with that share of an M4 Pro. A Mac starts no lower than 2.1 megapixels (`START`), because its screen shows the blur, but goes lower if it falls behind: first level 0, with shadows from two cascades instead of three and none past 200 metres, solid trees only within 18 metres and lighter cars, then fewer pixels, down to 0.9 megapixels (`FLOOR`). The log says every ten seconds which step it is on and how long the chip worked.
+`native/src/pace.*`. At start the game reads the chip and its number of graphics cores and picks one of a ladder of steps, from a small picture with plain shadows to a full one with fine ones. None traces rays since 24 December 2026 (`docs/decisions.md` 62). While driving it reads how long the chip really worked on each picture. Over budget, it goes down a step and leaves the slow one alone for a while; with room to spare, it climbs again. iPhones stop at level 1, for their memory. `TP_POWER=.3` pretends to be a machine with that share of an M4 Pro. A Mac starts no lower than 2.1 megapixels (`START`), because its screen shows the blur, but goes lower if it falls behind: first level 0, with shadows from two cascades instead of three and none past 200 metres, solid trees only within 18 metres and lighter cars, then fewer pixels, down to 0.9 megapixels (`FLOOR`). The log says every ten seconds which step it is on and how long the chip worked.
 
 Memory: model files are read where they lie on the disk (`Mapped` in `native/src/pack.h`), so they do not count against the app. On a phone the copies of the models the engine keeps after giving them to the chip are dropped (`tidy` in `native/src/stage.cpp`), except the ground that grass grows from. To drop a list use `swap`: `= {}` keeps its memory.
 

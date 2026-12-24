@@ -7,7 +7,7 @@ The apps are built from two halves.
 
 | Folder | Does |
 |---|---|
-| `native/core/` | `physics` tyres, load, turbo, clutch, gears and slides; `easy` the car's own gas and brakes; `race` rivals, contact, slipstream and clean bends; `guide` the painted line; `track` the road, `rail` cars on a fixed line |
+| `native/core/` | `physics` tyres, load, turbo, clutch, gears and slides; `stance` the body on its springs: lean, dive, squat and what each wheel carries; `easy` the car's own gas and brakes; `race` rivals, contact, slipstream and clean bends; `guide` the painted line; `track` the road, `rail` cars on a fixed line |
 | `native/sound/` | `flat6` the engine, `knock` crashes and rubbing, `tyre` one voice for each wheel, `synth` the mix |
 | `native/src/` | Modes, light, trees, cars, cameras, test robot |
 | `native/app/` | Menus and gauges in SwiftUI |

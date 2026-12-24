@@ -33,7 +33,7 @@ static void step(float dt) {
   if (film) { S.film = S.cars[0].s / L; for (int i = 0; i < 20; i++) if (S.cars[0].s >= SHOT[i]) S.shot = i; S.inside = S.shot == 2 || S.shot == 5; S.dash = 0; S.car = S.shot == 5 ? TP_CAR_G : TP_CAR_T; } else S.inside = S.camera < 2;
   if (!film && S.time > 75 && !S.finished) { S.finished = 1; S.clean = .86f; S.simLap = S.road >= TP_LAGUNA ? 96.4f : 0; }
 }
-void tp_snapshot(TPSnapshot *o) { double t = now(); if (!frozen) step(C(last ? (float)(t - last) : 0, 0, .05f)); last = t; *o = S; }
+void tp_snapshot(TPSnapshot *o) { double t = now(); if (!frozen) step(C(last ? (float)(t - last) : 0, 0, .05f)); last = t; S.letting = S.mode == TP_DRIVE && fabsf(I.steer) > .6f ? S.brake > .3f ? 1 : 2 : 0; S.saving = S.easy && S.letting > 0; if (S.saving) S.letting = 0; S.helpOff = S.mode == TP_DRIVE && !S.easy && !D.stability; *o = S; } // hard steering stands in for a slide
 void tp_input(const TPInput *i) { I = *i; }
 static void go(int mode, int road) { S.failed = S.paused = 0; S.finished = 0; S.mode = mode; S.card = 1; S.loading = loadT = 0; S.road = road; S.inside = S.dash = 0; S.shot = -1; }
 void tp_home(int32_t car) { S.mode = TP_HOME; S.car = car; S.card = S.paused = S.failed = S.finished = S.inside = 0; S.shot = -1; }

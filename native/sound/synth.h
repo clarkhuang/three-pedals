@@ -9,7 +9,7 @@ namespace tp {
 struct CarSpec { char id; double redline; }; // id is 't', 's' or 'g'
 struct Car { char id; double rpm, load, boost, x, y, z, vx, vz; };
 struct Ear { double x, y, z, vx, vz, rx, rz; }; // the listener: position, velocity, camera right vector
-struct Wheel { double slip, drive, skid, load; bool off; }; // tyre.h says what each is
+struct Wheel { double slip, drive, skid, load; int under; }; // tyre.h says what each is
 struct Amb { double speed; Wheel w[4]; double pace = 1; }; // front left, front right, rear left, rear right. pace: under 1 in slow motion
 class Synth {
 public:

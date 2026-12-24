@@ -18,7 +18,7 @@ inline double ss(double a, double b, double x) { x = max(0, min(1, (x - a) / (b 
 bool Track::load(const std::string& dir) {
 	const Json j = Json::parse(slurp(dir + "/track.json")); const std::string bin = slurp(dir + "/track.bin"); if (j.type != Json::Obj || bin.empty()) return false;
 	id = j["id"].s; name = j["name"].s; closed = j["closed"].n != 0; width = j["width"].n; step = j["step"].n; length = j["length"].n; n = (int)j["n"].n; hasSea = j.has("sea") && j["sea"].type == Json::Num; sea = j["sea"].n;
-	const Json& L = j["look"]; look = Look(); look.circuit = circuit = L["circuit"].n != 0; look.real = L["real"].n != 0; look.hasWall = L["wall"].n != 0; if (look.hasWall) look.wall = L["wall"].n; look.grip = L["grip"].n; if (L.has("fill")) look.fill = L["fill"].n; look.homeS = L["home"][0].n; look.homePace = L["home"][1].n;
+	const Json& L = j["look"]; look = Look(); look.circuit = circuit = L["circuit"].n != 0; look.real = L["real"].n != 0; look.strip = L.has("strip") && L["strip"].type == Json::Arr; look.hasWall = L["wall"].n != 0; if (look.hasWall) look.wall = L["wall"].n; look.grip = L["grip"].n; if (L.has("fill")) look.fill = L["fill"].n; look.homeS = L["home"][0].n; look.homePace = L["home"][1].n;
 	const Json& A = j["arrays"];
 	auto take = [&](const char* k, auto& v, size_t unit = 0) { if (!unit) unit = sizeof(v[0]); v.clear(); if (!A.has(k)) return; v.resize((size_t)A[k][1].n * unit / sizeof(v[0])); std::memcpy(v.data(), bin.data() + (size_t)A[k][0].n, v.size() * sizeof(v[0])); };
 	take("x", x.a); take("z", z.a); take("y", y.a); take("h", h.a); take("k", k.a); take("bank", bank.a); take("g", g.a); take("kv", kv.a); take("sp", sp.a); take("ap", ap.a); take("wl0", wl[0].a); take("wl1", wl[1].a); take("terrain", terrain); take("bare", bare); take("solid", solid, 4); /* counted in numbers, six to a wall */
@@ -33,7 +33,17 @@ bool Track::load(const std::string& dir) {
 		const Solid& q = solid[i]; const double R = REACH + q.r; const int x0 = (int)std::floor((std::min(q.ax, q.bx) - R) / SQ), x1 = (int)std::floor((std::max(q.ax, q.bx) + R) / SQ), z0 = (int)std::floor((std::min(q.az, q.bz) - R) / SQ), z1 = (int)std::floor((std::max(q.az, q.bz) + R) / SQ);
 		for (int a = x0; a <= x1; a++) for (int b = z0; b <= z1; b++) { const double cx = (a + .5) * SQ, cz = (b + .5) * SQ, dx = q.bx - q.ax, dz = q.bz - q.az, l = dx * dx + dz * dz, t = l > 0 ? clamp(((cx - q.ax) * dx + (cz - q.az) * dz) / l, 0, 1) : 0; if (std::hypot(cx - q.ax - dx * t, cz - q.az - dz * t) < R + SQ * .7072) near[square(a, b)].push_back(i); }
 	}
+	// kerbs at apexes and exits, row for row as js/road.js (the Ring) and js/circuit.js (the American circuits) draw them
+	kerbs.clear(); if (circuit) { const int rows = (int)std::floor(length / 2) + 1; auto S = [&](int r) { return closed && r == rows - 1 ? length - 1e-3 : min(length - .01, r * 2.); }; kerbs.assign(rows, 0);
+		for (int r = 0; r < rows; r++) { const double s = S(r); double k = 0, b = 0; for (int a = -8; a <= 12; a += 4) { const double q = at(s + a).k; if (std::fabs(q) > std::fabs(k)) k = q; } if (look.real) for (int a = 10; a <= 60; a += 10) { const double q = at(s - a).k; if (std::fabs(q) > std::fabs(b)) b = q; }
+			for (int i = 0; i < 2; i++) { const double g = i ? -1 : 1; const bool out = (b * g < -.012 && std::fabs(at(s).k) < .016) || k * g < -.02; if (look.real ? k * g > .0085 || out : k * g > .0075 || k * g < -.013) kerbs[r] |= 1 << i; if (look.strip && out) kerbs[r] |= 4 << i; } } }
 	return true;
+}
+Under Track::under(double s, double d, double px, double pz) const {
+	const double out = std::fabs(d) - width / 2; if (out < -.22) return TARMAC; // half a tyre's width
+	if (!kerbs.empty() && out < 2.4) { const int r = (int)(wrapS(s) / 2), m = (int)kerbs.size(); const uint8_t both = kerbs[min(r, m - 1)] & kerbs[min(r + 1, m - 1)]; if (out < (look.real ? 1.14 : 1.0) && both & (d > 0 ? 1 : 2)) return KERB; if (both & (d > 0 ? 4 : 8)) return TARMAC; }
+	if (out < .12) return TARMAC; if (land() && paved(px, pz)) return look.grip > .7 ? TARMAC : DIRT; // the map knows bare ground from grass, and the grip we give it tells concrete from gravel
+	return id == "bigsur" ? DIRT : GRASS;
 }
 const std::vector<int>& Track::around(double px, double pz) const { static const std::vector<int> none; const auto l = near.find(square((int)std::floor(px / SQ), (int)std::floor(pz / SQ))); return l == near.end() ? none : l->second; }
 bool Track::walled(double ax, double az, double bx, double bz) const {

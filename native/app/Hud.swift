@@ -10,6 +10,7 @@ struct Hud: View { let g: Game; @Environment(\.screen) private var s
       Timing(g: g, small: s.phone).overRoad().padding(.leading, s.left).padding(.top, s.top + drop + (s.low ? 6 : 4)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       RoadMap(g: g).frame(width: s.phone ? 88 : 150, height: s.phone ? 88 : 150).padding(.trailing, s.right).padding(.top, s.top + drop + 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
       if !(g.inside && g.dash) { if s.phone { if s.low { Revs(g: g).frame(width: 250).padding(.top, s.top + 50).frame(maxHeight: .infinity, alignment: .top) } } else { Dial(g: g).frame(width: 236, height: 236).padding(.trailing, s.right).padding(.bottom, max(s.bottom, 26) + (s.touch && !g.padUsed ? (g.easy ? 112 : 180) : 0)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing) } }
+      Sliding(g: g, small: s.phone).padding(.bottom, !s.touch ? 74 : s.phone && s.tall ? s.bottom + (g.easy ? 160 : 220) : max(s.bottom, 26)).frame(maxHeight: .infinity, alignment: .bottom) // on an upright phone the pedals reach across the middle, so it goes above the rev counter
       if !s.touch { KeyHint(g: g).padding(.leading, s.left).padding(.trailing, 320).padding(.bottom, 24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading) }
     }.allowsHitTesting(false)
   }
@@ -24,7 +25,7 @@ private struct Timing: View { let g: Game, small: Bool
       Clock(g: g, size: small ? 25 : 38)
       if let best { Text("Best \(clock(best))").font(.text(small ? 12 : 14, .medium)).monospacedDigit().foregroundStyle(Ink.mid) }
       if g.live.cars.count > 1 { Standings(g: g, small: small).padding(.top, small ? 8 : 14) }
-      if g.easy { Clean(g: g, small: small).padding(.top, small ? 9 : 14) }
+      if g.easy { Clean(g: g, small: small).padding(.top, small ? 9 : 14) } else if g.helpOff { Text("Stability control off").font(.text(small ? 12 : 14, .medium)).foregroundStyle(Ink.hi.opacity(0.8)).padding(.top, small ? 9 : 14) }
     } } }
 private struct Clock: View { let g: Game, size: CGFloat; var body: some View { Text(clock(g.live.time)).font(.wide(size, .bold)).monospacedDigit().tracking(-size * 0.02) } }
 private struct Standings: View { let g: Game, small: Bool
@@ -34,6 +35,11 @@ private struct Standings: View { let g: Game, small: Bool
     } }.animation(.snappy(duration: 0.35), value: L.map(\.car)) } }
 private struct Clean: View { let g: Game, small: Bool
   var body: some View { let f = g.live.flow, hot = f > 0.92; HStack(spacing: 9) { Text("Clean line").font(.text(small ? 12 : 14, .medium)); Capsule().fill(.white.opacity(0.25)).frame(width: small ? 76 : 112, height: 5).overlay(alignment: .leading) { Capsule().fill(hot ? Ink.easy : Ink.hi).frame(width: (small ? 76 : 112) * f) } } } }
+
+// which end of the car is letting go, and the lamp a 911 lights when its stability control is at work
+private struct Sliding: View { let g: Game, small: Bool
+  var body: some View { let v = g.live, on = v.saving > 0.5, word = g.letting == 1 ? "Understeer" : g.letting == 2 ? "Oversteer" : on ? "Stability control" : ""
+    HStack(spacing: 8) { if on { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: small ? 12 : 15, weight: .bold)).foregroundStyle(Ink.lamp) }; Text(word).font(.text(small ? 14 : 18, .semibold)).foregroundStyle(Ink.hi) }.overRoad().opacity(word.isEmpty ? 0 : 1).animation(.easeOut(duration: 0.15), value: word).accessibilityHidden(word.isEmpty) } }
 
 private struct RoadMap: View { let g: Game
   var body: some View { let r = g.roadInfo; ZStack { RoadShape(r).stroke(.black.opacity(0.45), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)); RoadShape(r).stroke(Ink.hi, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)); Dots(g: g, r: r) }.padding(7) } }

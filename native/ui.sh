@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash native/ui.sh name "script" : like sheet.sh, with the live screens laid over the picture. Extra steps: key <mac key code> [seconds held], tap x y (points from the top left)
+# bash native/ui.sh name "script" : like sheet.sh, with the live screens laid over the picture. Extra steps: key <mac key code> [seconds held, or down / up], tap x y (points from the top left)
 cd "$(dirname "$0")/.."; n=$1; f=$(grep -oE 'shot [a-z0-9]+' <<<"$2" | cut -d' ' -f2); (cd dev/out/n && for x in $f; do rm -f $x.png ${x}_ui.png; done)
 EXTRA=--ui bash native/play.sh "$2" 2>&1 | grep -E "FAIL|rror|ault|stopped|TIME|SAY|Pedals  "
 python3 - "$n" $f <<'P'

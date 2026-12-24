@@ -9,7 +9,7 @@ void CarModel::draw(Scene& S, int n, bool on) { for (size_t k = 0; k < parts[n].
 void CarModel::show(Scene& S, bool on) { if (on == shown) return; shown = on; for (int n = 0; n < 17; n++) { const bool smear = n && (n - 1) % 4 == 3, cast = n && (n - 1) % 4 == 2; draw(S, n, on && !smear && (!cast || casting[(n - 1) / 4])); } }
 void CarModel::pose(Scene& S, const View& v) {
 	auto put = [&](Entity e, const V3& p, const Quat& q) { TransformComponent& T = *S.transforms.GetComponent(e); T.translation_local = xyz(p); T.rotation_local = quat(q); T.SetDirty(); }; auto turn = [&](Entity e, const Quat& q) { TransformComponent& T = *S.transforms.GetComponent(e); T.rotation_local = quat(q); T.SetDirty(); };
-	put(pack.root, { v.x, v.y, v.z }, about(1, v.yaw) * about(0, -std::atan(v.pitchG)) * about(2, std::atan(v.bankG))); put(node[0], { 0, -std::fabs(v.roll) * .12 + v.heave, 0 }, about(0, v.pitch) * about(2, v.roll));
+	put(pack.root, { v.x, v.y, v.z }, about(1, v.yaw) * about(0, -std::atan(v.pitchG)) * about(2, std::atan(v.bankG))); put(node[0], { 0, v.heave, 0 }, about(0, v.pitch) * about(2, v.roll));
 	const float b = (float)tp::clamp((v.w - 55) / 70, 0, 1) * .8f; const bool cast = v.w < 130;
 	for (int i = 0; i < 4; i++) {
 		const int n = 1 + i * 4; turn(node[n], about(1, i < 2 ? v.steer : v.rs)); turn(node[n + 1], about(0, std::fmod(v.spin[i], tp::PI * 2)));

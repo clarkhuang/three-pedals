@@ -3,7 +3,7 @@ import SwiftUI
 
 enum Mode: Int32 { case boot, home, load, drive, film, podium }
 struct CarPos: Equatable { var car = 0, s = 0.0, gap = 0.0 }
-struct Live: Equatable { var speed = 0.0, rpm = 0.0, boost = 0.0, throttle = 0.0, brake = 0.0, steer = 0.0, time = 0.0, flow = 0.0, push = 0.0, film = 0.0, cars: [CarPos] = [] } // changes every frame: only small views read it
+struct Live: Equatable { var speed = 0.0, rpm = 0.0, boost = 0.0, throttle = 0.0, brake = 0.0, steer = 0.0, time = 0.0, flow = 0.0, push = 0.0, film = 0.0, saving = 0.0, cars: [CarPos] = [] } // changes every frame: only small views read it
 struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, easy, rivals, full, best: Bool, time, clean, sim: Double, place: Int, old: Double?
   static func == (a: Outcome, b: Outcome) -> Bool { a.time == b.time && a.car == b.car && a.road.id == b.road.id } }
 
@@ -18,7 +18,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   var assume = Res.ui.roi.def                          // the sliders on the comparison page
   // what the game is doing. Each changes only when it has to, so that a screen is redrawn only when it must be
   private(set) var mode = Mode.boot; private(set) var paused = false; private(set) var road = 0; private(set) var car = 0; private(set) var camera = 2; private(set) var inside = false; private(set) var dash = false; private(set) var card = false; private(set) var loading = 0.0; private(set) var failed = false
-  private(set) var gear = 1; private(set) var shifting = false; private(set) var limiter = false; private(set) var easy = true; private(set) var place = 1; private(set) var section = ""; private(set) var shot = -1; private(set) var live = Live(); private(set) var outcome: Outcome?
+  private(set) var gear = 1; private(set) var shifting = false; private(set) var limiter = false; private(set) var easy = true; private(set) var place = 1; private(set) var letting = 0 /* 1 the front, 2 the rear */; private(set) var helpOff = false; private(set) var section = ""; private(set) var shot = -1; private(set) var live = Live(); private(set) var outcome: Outcome?
   // what lies over it
   var settings = false; var compare = false { didSet { cover() } }; var photos: PhotoAt? { didSet { cover() } }
   var hideHud = false; var note = ""; var caption: (String, String)?; var stirred = false; private(set) var padUsed = false
@@ -58,8 +58,8 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     let r = raw, was = mode; put(\.mode, Mode(rawValue: r.mode) ?? .home); put(\.paused, r.paused != 0 && (mode == .drive || mode == .film)); put(\.road, Int(r.road)); put(\.car, Int(r.car)); put(\.camera, Int(r.camera)); put(\.inside, r.inside != 0); put(\.dash, r.dash != 0); put(\.card, r.card != 0); put(\.loading, Double(r.loading)); put(\.failed, r.failed != 0)
     guard mode == .drive || mode == .film else { put(\.outcome, nil); put(\.shot, -1); if caption != nil { caption = nil }; if mode == .home && was != .home { note = "" }; return }
     let C = withUnsafeBytes(of: r.cars) { Array($0.bindMemory(to: TPCar.self).prefix(Int(r.ncars))) }.map { CarPos(car: Int($0.car), s: Double($0.s), gap: Double($0.gap)) }
-    put(\.live, Live(speed: Double(r.speed), rpm: Double(r.rpm), boost: Double(r.boost), throttle: Double(r.throttle), brake: Double(r.brake), steer: Double(r.steer), time: Double(r.time), flow: Double(r.flow), push: Double(r.push), film: Double(r.film), cars: C))
-    put(\.gear, Int(r.gear)); put(\.shifting, r.shifting != 0); put(\.limiter, r.limiter != 0); put(\.easy, r.easy != 0); put(\.place, Int(r.place)); put(\.section, roadInfo.section(C.first?.s ?? 0))
+    put(\.live, Live(speed: Double(r.speed), rpm: Double(r.rpm), boost: Double(r.boost), throttle: Double(r.throttle), brake: Double(r.brake), steer: Double(r.steer), time: Double(r.time), flow: Double(r.flow), push: Double(r.push), film: Double(r.film), saving: Double(r.saving), cars: C))
+    put(\.gear, Int(r.gear)); put(\.shifting, r.shifting != 0); put(\.limiter, r.limiter != 0); put(\.easy, r.easy != 0); put(\.place, Int(r.place)); put(\.letting, Int(r.letting)); put(\.helpOff, r.helpOff != 0); put(\.section, roadInfo.section(C.first?.s ?? 0))
     if Int(r.shot) != shot { shot = Int(r.shot); let cap = ui.film.shots.indices.contains(shot) ? ui.film.shots[shot].cap : nil; caption = cap.map { (($0[0] ?? "").replacingOccurrences(of: "{winner}", with: ui.car(value.first).name), $0.count > 1 ? $0[1] ?? "" : "") } }
     if mode == .drive && was != .drive { say(easy ? easyHint : manualHint, 4.2); q.coach = easy ? 0 : 9; q.coachT = 0; q.noteN = r.noteN }
     if r.noteN != q.noteN { q.noteN = r.noteN; heard(r.note, r.noteV) }

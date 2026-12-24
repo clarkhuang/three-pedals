@@ -4,7 +4,9 @@
 //   sim easy [roads] [cars]   Easy driven by a stand-in for a person: left and right keys only, a fifth of a second late, aiming at the painted line; with and without the gas held, with Power Drift, and with nobody steering, which must not give a clean drive
 //   sim race [roads] [cars]   the same person racing the other two, tidy, average and clumsy: Easy should be won by the first, close for the second and lost by the third
 //   sim walls [roads]      drives at every wall on the map, at three angles and two speeds, then wanders for twenty minutes, and says where the car got through one
+//   sim manual [roads] [cars]   Manual by that person with every help off: careful pedals, then pedals that are all or nothing. The first should get round, the second should spin and be able to go on
 //   sim bump                one wall, hit at three angles and three speeds: what the car does next
+//   sim feel [cars]        what an instrumented test would read off: skidpad, lean, dive and squat per g, which end lets go first, stopping, the gas out of a bend, and what a lift, the brakes or the gas do to a car already at its limit in a bend
 //   sim drift [cars]       how each car slides on a flat pad, with stability control on, Sport and off, by someone who only holds the wheel and by someone who catches it
 #include "../core/race.h"
 #include "../src/json.h"
@@ -17,7 +19,7 @@
 #include <memory>
 #include <sstream>
 using namespace tp;
-static std::string root = "build/native"; static Cars cars; static std::string T(double t) { char b[32]; snprintf(b, 32, "%d:%05.2f", int(t / 60), std::fmod(t, 60)); return b; }
+static std::string root = getenv("ROOT") ? getenv("ROOT") : "build/native"; static Cars cars; static std::string T(double t) { char b[32]; snprintf(b, 32, "%d:%05.2f", int(t / 60), std::fmod(t, 60)); return b; }
 static std::vector<std::string> list(const char* s) { std::vector<std::string> o; std::stringstream w(s); std::string x; while (std::getline(w, x, ',')) o.push_back(x); return o; }
 static bool road(Track& t, const std::string& id, bool land = true) { if (!t.load(root + (id == "flat" ? "/check/flat" : "/roads/" + id))) { printf("no road %s\n", id.c_str()); return false; } if (!land) t.bare.clear(); return true; }
 // a person on two keys. late: seconds behind. shake: how far off they aim, metres. numb: how far off they let it get before they act
@@ -68,6 +70,15 @@ static int specs() {
 	}
 	return bad;
 }
+static int manual(const std::string& id, const std::string& who) {
+	Track tr; if (!road(tr, id, false)) return 1; const Line w = worldLine(tr); const Profiles P = profiles(tr, w, cars); int bad = 0; const double ASSIST[] = { .8, .55 };
+	for (const CarSpec& c : cars.all) if (who.find(c.id) != std::string::npos) for (int help : { 0, 1 }) for (int rough : { 0, 1 }) {
+		LineOpts o; o.grip = tr.circuit ? .84 : .58; o.brake = tr.circuit ? .72 : .5; if (!tr.circuit) o.cap = 34; Line l = raceLine(tr, &c, o); if (!tr.circuit) for (size_t i = 0; i < l.d.size(); i++) l.d.set(i, w.d[i]); Car k(c, tr); k.place(tr.circuit ? 190 : 40, 0, 15); k.psm = help; Driver d(k, l, rough ? 1.04 : 1); Hands h; double t = 0, off = 0, peak = 0, dt = 1 / 60.; int spins = 0, resets = 0, caught = 0, state = 0; double still = 0; const double end = tr.closed ? tr.length + 190 : tr.length - 160; std::map<int, int> where;
+		while (k.dist < end && t < 700 && resets < 40) { Input a = d.drive(dt), in; if (along(tr, l.v, k.s + k.u * .2) > k.u + 3) { a.throttle = max(a.throttle, rough ? 1 : .6); a.brake = 0; } in.assist = ASSIST[help]; in.throttle = a.throttle; in.brake = a.brake; if (rough) { in.throttle = a.throttle > .3; in.brake = a.brake > .18; } in.steer = h.steer(k, l, w, dt, 0); k.step(dt, in); t += dt; off += k.off * dt; const double B = k.speed() > 5 ? std::fabs(std::atan2(k.v, k.u)) * 57.2958 : 0; peak = max(peak, min(B, 90)); if (B > 70 && state < 2) { state = 2; spins++; where[int(k.s / 50) * 50]++; } else if (B > 10 && !state) state = 1; else if (B < 4) { caught += state == 1; state = 0; } double rel = k.yaw - tr.h[k.i]; rel = std::fabs(std::atan2(std::sin(rel), std::cos(rel))); still = k.speed() < 1.5 || rel > 1.9 ? still + dt : 0; if (still > 1.6) { still = 0; resets++; k.reset(k.s, 0); } }
+		const bool ok = k.dist >= end && (rough || spins <= 1 + (int)(tr.length / 3000)); /* careful pedals may still spin now and then: about once in two miles */ bad += !ok; std::string at; int n = 0; for (auto& q : where) if (n++ < 8) at += " " + std::to_string(q.first); printf("%s %-11s %s %-8s %-15s %s  spins %d, slides past 10 deg caught %2d, most %2.0f deg, off %4.1f s, put back %d%s%s\n", ok ? "ok  " : "FAIL", id.c_str(), c.id.c_str(), help ? "help on" : "all off", rough ? "all or nothing" : "careful pedals", k.dist >= end ? T(t).c_str() : "stopped", spins, caught, peak, off, resets, at.empty() ? "" : "; spun at", at.c_str());
+	}
+	return bad;
+}
 static int laps(const std::string& id) {
 	Track tr; if (!road(tr, id, false)) return 1; const Line w = worldLine(tr); const Profiles P = profiles(tr, w, cars); int bad = 0;
 	for (const CarSpec& c : cars.all) {
@@ -86,6 +97,26 @@ static int drift(const std::string& who) {
 		printf(" | %s%s %3.0f deg, held %.1f s%s", psm == 1 ? "on" : psm ? "Sport" : "off", catches ? ", caught" : "", peak, held, spin ? ", SPIN" : "");
 		}
 		puts("");
+	}
+	return 0;
+}
+// ---- feel: the numbers a road test would give, on a flat pad
+constexpr double DEG = 57.2958; static double slipAngle(const Car& k) { return std::atan2(k.v, max(3, std::fabs(k.u))) * DEG; }
+// keeps a car on a circle of radius R at speed v, turning left. Raw steering, so it is the car that is measured and not the help
+struct Round { double st = 0, th = .2; Input drive(const Car& k, double R, double v, double dt) { const double g = k.u / R; st = clamp(st + (g - k.r) * dt * 2.2, -.05, .5); th = clamp(th + (v - k.u) * dt * .5, 0, 1); Input o; o.raw = true; o.assist = 0; o.steer = clamp(st + (g - k.r) * .25, -.1, .5); o.throttle = clamp(th + (v - k.u) * .35, 0, 1); return o; } };
+static double pad(const CarSpec& c, const Track& tr, double R, bool tell) {
+	Car k(c, tr); k.place(8000, 0, std::sqrt(R * 3)); k.psm = 0; k.autoShift = false; k.gear = k.shiftTo = R < 50 ? 2 : 3; Round m; const double dt = 1 / 120.; double v = k.u, best = 0, at5 = 0, st5 = 0, st2 = 0, roll = 0, F = 0, B = 0, lost = 0, y0 = 0, in = 0; 
+	for (double t = 0; t < 120 && lost < 1; t += dt) { if (t > 4) v += .12 * dt * (R < 50 ? 1 : 1.6); k.step(dt, m.drive(k, R, v, dt)); y0 += (k.ay - y0) * dt * 2; const double g = y0 / 9.81; if (!at5 && g > .5) { at5 = k.body.roll * DEG / g; st5 = k.steer; in = min(k.load[0], k.load[2]); } if (!st2 && g > .32) st2 = k.steer - c.wb / R; if (g > best) { best = g; roll = k.body.roll * DEG; F = (k.slip[0] + k.slip[1]) / 2; B = (k.slip[2] + k.slip[3]) / 2; } lost = std::fabs(k.r * k.u) < best * 9.81 * .97 || std::fabs(slipAngle(k)) > 15 || k.steer > .42 ? lost + dt : 0; }
+	if (tell) printf("  round a %3.0f m circle: %.2f g, leaning %.1f deg (%.1f a g). Front tyres at %.2f of their best slip, rear %.2f: %s\n", R, best, roll, at5, F, B, F > B * 1.05 ? "the front goes first" : B > F * 1.05 ? "the rear goes first" : "both go together"); (void)in; (void)st5; return best;
+}
+static int feel(const std::string& who) {
+	Track tr; if (!road(tr, "flat")) return 1; tr.width = 900; const double dt = 1 / 120.;
+	for (const CarSpec& c : cars.all) if (who.find(c.id) != std::string::npos) { printf("%s\n", c.name.c_str()); pad(c, tr, 30.5, true); const double lim = pad(c, tr, 100, true);
+		{ Car k(c, tr); k.place(8000, 0, 27.78); const double z0 = k.z; Input q; q.brake = 1; q.raw = true; double top = 0, dive = 0, fr = 0, z60 = 0; while (k.u > .3) { k.step(dt, q); if (-k.ax > top) top = -k.ax; dive = max(dive, k.body.pitch * DEG); if (k.u > 15 && k.u < 20) fr = (k.load[0] + k.load[1]) / (k.load[0] + k.load[1] + k.load[2] + k.load[3]); if (!z60 && k.u < 26.82) z60 = k.z; } printf("  brakes, 100 km/h to rest: %.1f m (60 mph: about %.0f ft), %.2f g at most, nose down %.1f deg, %.0f%% of the weight on the front\n", k.z - z0, (k.z - z60) * 3.281, top / 9.81, dive, fr * 100); }
+		for (int g : { 1, 2, 3 }) { Car k(c, tr); k.place(8000, 0, g == 1 ? 6 : g == 2 ? 14 : 22); k.psm = 0; k.autoShift = false; k.gear = k.shiftTo = g; Input q; q.raw = true; q.throttle = 0; for (double t = 0; t < 1; t += dt) k.step(dt, q); q.throttle = 1; double top = 0, squat = 0, rr = 0, spun = 0, to = 0; for (double t = 0; t < 1.6; t += dt) { k.step(dt, q); if (k.ax > top) { top = k.ax; rr = (k.load[2] + k.load[3]) / (k.load[0] + k.load[1] + k.load[2] + k.load[3]); } squat = min(squat, k.body.pitch * DEG); spun += max(k.slip[2], k.slip[3]) > 1.1 ? dt : 0; if (!to && k.ax > 0 && k.torque > .9 * torqueAt(c, k.rpm)) to = t; } printf("  gas to the floor in %d: %.2f g, nose up %.1f deg, %.0f%% of the weight on the rear, full pull after %.2f s, tyres past their best for %.1f s\n", g, top / 9.81, -squat, rr * 100, to, spun); }
+		{ Car k(c, tr); k.place(8000, 0, 33); k.psm = 0; k.autoShift = false; k.gear = k.shiftTo = 4; Input q; q.raw = true; q.throttle = .25; for (double t = 0; t < 1; t += dt) k.step(dt, q); q.steer = .045; double t90 = 0, pk = 0, rpk = 0, tr90 = 0, rl = 0; std::vector<std::array<double, 3>> h; for (double t = 0; t < 3; t += dt) { k.step(dt, q); h.push_back({ k.ay, k.r, k.body.roll }); } const auto e = h.back(); for (size_t i = 0; i < h.size(); i++) { if (!t90 && h[i][0] > e[0] * .9) t90 = i * dt; if (!tr90 && h[i][2] > e[2] * .9) tr90 = i * dt; pk = max(pk, h[i][1]); rl = max(rl, h[i][2]); } rpk = pk / e[1]; printf("  a flick of the wheel at 74 mph: %.2f g, there in %.2f s, turning %.0f%% past before it settles; leans in %.2f s, %.0f%% past\n", e[0] / 9.81, t90, (rpk - 1) * 100, tr90, (rl / e[2] - 1) * 100); }
+		// already in a bend near the limit, hands still: what each pedal does
+		const char* MOVE[] = { "gas to the floor", "off the gas", "a little brake", "hard on the brakes" }; for (int m = 0; m < 4; m++) { printf("  in a bend at %.0f%% of its limit, %-18s", 97., MOVE[m]); for (double psm : { 1., .35, 0. }) { const double R = 60, v = std::sqrt(R * lim * 9.81 * .97); Car k(c, tr); k.place(8000, 0, v * .8); k.psm = 0; k.autoShift = false; k.gear = k.shiftTo = m == 0 ? 2 : 3; Round w; double want = v * .8; for (double t = 0; t < 14; t += dt) { want = min(v, want + dt * .8); k.step(dt, w.drive(k, R, want, dt)); } Input q = w.drive(k, R, v, dt); q.steer = k.steer; q.throttle = m == 0; q.brake = m == 2 ? .25 : m == 3 ? 1 : 0; k.psm = psm; const double r0 = k.r, u0 = k.u, b0 = slipAngle(k); double pk = 0, turn = 0, spin = 0, wide = 0; for (double t = 0; t < 3; t += dt) { k.step(dt, q); const double B = slipAngle(k); pk = std::fabs(B - b0) > std::fabs(pk) ? B - b0 : pk; if (t < .8) turn = std::fabs(k.r / k.speed() - r0 / u0) > std::fabs(turn) ? k.r / k.speed() - r0 / u0 : turn; wide = max(wide, k.slip[0]); if (std::fabs(B) > 70 || k.u < 0) { spin = t; break; } if (k.speed() < 4) break; } printf(" | %s: bend %+3.0f%%, tail out %3.0f deg%s", psm == 1 ? "on" : psm ? "Sport" : "off", turn / (r0 / u0) * 100, -pk, spin ? ", SPIN" : ""); } puts(""); }
 	}
 	return 0;
 }
@@ -111,5 +142,5 @@ static int walls(const std::string& id) {
 }
 int main(int n, char** a) {
 	const std::string job = n > 1 ? a[1] : ""; if (!cars.load(root + "/data/cars.json")) { puts("no data: run node native/tools/core-data.mjs"); return 2; } const char* all = "bigsur,drag,ring,laguna,sebring,vir,roadamerica"; int bad = 0;
-	if (job == "specs") bad = specs(); else if (job == "bump") bad = bump(); else if (job == "drift") bad = drift(n > 2 ? a[2] : "tsg"); else for (const std::string& r : list(n > 2 ? a[2] : all)) bad += job == "easy" ? easy(r, n > 3 ? a[3] : "t") : job == "race" ? race(r, n > 3 ? a[3] : "t") : job == "laps" ? laps(r) : job == "walls" ? walls(r) : 1; return bad ? 1 : 0;
+	if (job == "specs") bad = specs(); else if (job == "bump") bad = bump(); else if (job == "feel") bad = feel(n > 2 ? a[2] : "tsg"); else if (job == "drift") bad = drift(n > 2 ? a[2] : "tsg"); else for (const std::string& r : list(n > 2 ? a[2] : all)) bad += job == "easy" ? easy(r, n > 3 ? a[3] : "t") : job == "race" ? race(r, n > 3 ? a[3] : "t") : job == "manual" ? manual(r, n > 3 ? a[3] : "tsg") : job == "laps" ? laps(r) : job == "walls" ? walls(r) : 1; return bad ? 1 : 0;
 }

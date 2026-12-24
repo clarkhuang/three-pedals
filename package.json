@@ -11,6 +11,8 @@
     "easy": "bash native/sim.sh easy",
     "race": "bash native/sim.sh race",
     "drift": "bash native/sim.sh drift",
+    "manual": "bash native/sim.sh manual",
+    "feel": "bash native/sim.sh feel",
     "laps": "bash native/sim.sh laps",
     "validate": "bash native/sim.sh specs",
     "mac": "bash native/pack.sh"

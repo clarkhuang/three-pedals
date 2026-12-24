@@ -12,7 +12,7 @@ public:
 	const CarSpec& c; const Track& tr; const Line& line;
 	double s = 0, v = 0, bias = 0, want = 0, pace = 1, rpm = 2000, shiftT = 0, shiftAt = .985, downAt, base, load = 0, boost = 0, brake = 0;
 	int gear = 2, lap = 0, shiftN = 0; bool up = false; std::optional<double> hold;
-	double spin[4] = {}, roll = 0, pitch = 0, ax = 0, ay = 0, steer = 0, yawOff = 0, d = 0, x = 0, y = 0, z = 0, yaw = 0, pitchG = 0, bankG = 0, rs = 0, w = 0, heave = 0;
+	Stance body; double spin[4] = {}, heave = 0, flair = 1 /* how much harder than the tyres like it is driven: the film's cars slide a little more */, used[2] = {} /* how much of their grip the front and rear tyres are using; past 1 they slide */, slipR = 0 /* the angle the rear tyres run at */, ax = 0, ay = 0, steer = 0, yawOff = 0, d = 0, x = 0, y = 0, z = 0, yaw = 0, pitchG = 0, bankG = 0, rs = 0, w = 0;
 	// line: profiles().prof[car.id]
 	Rail(const CarSpec& car, const Track& tr, const Line& line);
 	double prof(const F32& a, double s) const { return along(tr, a, s); }
@@ -25,6 +25,7 @@ public:
 	double slipping() const { return std::fabs(ay) / (c.mu * 9.81); }
 private:
 	void sh(int d);
-	void st(double dt); // visible pose
+	void st(double dt); // where it is, and how it sits on its wheels
+	double _vz = 0, slipF = 0;
 };
 }

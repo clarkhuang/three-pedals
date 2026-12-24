@@ -55,7 +55,7 @@ struct Synth::Impl {
       S(w.pn.pan, mine ? 0 : C((dx * ear.rx + dz * ear.rz) / r * .85, -.9, .9)); }
     for (int j = 0; j < 3; j++) if (!seen[j]) S(v[j].g, 0, .1); S(rev, inside ? .02 : .30);
     const Amb& amb = u.amb; const double sp = amb.speed; S(wind.g, C(sp * sp / 5200, 0, 1) * (inside ? .20 : .11)); S(wind.b.f, 300 + sp * 9); S(road.g, C(sp / 60, 0, 1) * (inside ? .34 : .10));
-for (int i = 0; i < 4; i++) tyres.in[i] = {amb.w[i].slip, amb.w[i].drive, amb.w[i].skid, amb.w[i].load, amb.w[i].off}; tyres.speed = (float)sp; tyres.pitch = (float)amb.pace; tyres.inside = inside; tyres.near = 1; tyres.pan = 0; tyres.wide = inside ? .45f : .3f;
+for (int i = 0; i < 4; i++) tyres.in[i] = {amb.w[i].slip, amb.w[i].drive, amb.w[i].skid, amb.w[i].load, amb.w[i].under}; tyres.speed = (float)sp; tyres.pitch = (float)amb.pace; tyres.inside = inside; tyres.near = 1; tyres.pan = 0; tyres.wide = inside ? .45f : .3f;
     if (!inside) for (int i = 0; i < u.n; i++) if (const Car& c = u.cars[i]; c.id == u.focus) { const double dx = c.x - ear.x, dy = c.y - ear.y, dz = c.z - ear.z, r = std::max(1.2, std::hypot(dx, dy, dz)); tyres.near = (float)C(1.67 / (1 + std::pow(r / 7.5, 1.35)), 0, 1.3); tyres.pan = (float)C((dx * ear.rx + dz * ear.rz) / r * .85, -.9, .9); tyres.wide = (float)C(1.7 / r, .02, .4); tyres.pitch *= (float)C(343 / (343 + ((c.vx - ear.vx) * dx + (c.vz - ear.vz) * dz) / r), .72, 1.4); }
   }
   void quantum() {

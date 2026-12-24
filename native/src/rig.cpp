@@ -27,7 +27,7 @@ bool Rig::update(double dt, const View& st, const std::vector<View>& all, const 
 	auto beh = [&](double d, double u, double s = 0) { return at - yF * d + yL * s + V3{ 0, u - d * st.pitchG * .8, 0 }; }; shiftX = shiftY = 0;
 	if (inside) {
 		const Quat car = about(1, h) * about(0, -std::atan(st.pitchG)) * about(2, std::atan(st.bankG)), body = about(0, st.pitch) * about(2, st.roll), look = about(1, tp::PI) * about(0, -PITCH + sk * .0012 * wob(time * 9, 1) * clamp(sp / 40, 0, 1)), all3 = car * body * look;
-		pos = p = at + car.turn(body.turn({ .36, 1.13, -.22 })); fwd = all3.turn({ 0, 0, -1 }); up = all3.turn({ 0, 1, 0 }); l = pos + fwd; near = .25; fov = 2 * std::atan(std::tan(VFOV / 2) * f[3] / 1080); shiftX = -(f[0] + f[2] / 2 - 960) * 2 / f[2]; shiftY = (f[1] + f[3] / 2 - 540) * 2 / f[3]; ap = 0; vel = F * sp; fresh = false; return now;
+		pos = p = at + car.turn(body.turn({ .36, 1.13, -.22 }) + V3{ 0, st.heave, 0 }); fwd = all3.turn({ 0, 0, -1 }); up = all3.turn({ 0, 1, 0 }); l = pos + fwd; near = .25; fov = 2 * std::atan(std::tan(VFOV / 2) * f[3] / 1080); shiftX = -(f[0] + f[2] / 2 - 960) * 2 / f[2]; shiftY = (f[1] + f[3] / 2 - 540) * 2 / f[3]; ap = 0; vel = F * sp; fresh = false; return now;
 	}
 	const double narrow = W / H < 1 ? 1.35 : 1;
 	if (kind == "chase") { P = beh(q("d", 6.3) + sp * .014, q("h", 2.02), q("s", 0) + st.steer * -2); T = off(0, 1.02, 3.2); /* high enough to see the painted line over the roof */ fv1 = 47 + sp * .20; if (W < H) T.y += .55; } // upright phones carry the rev counter where the car would be
@@ -46,6 +46,9 @@ bool Rig::update(double dt, const View& st, const std::vector<View>& all, const 
 			const double tg = 2 * std::tan(fv1 * tp::PI / 360); d = std::max({ q("d", 6), q("wide", 5) / (tg * W / H * free.w * .94), q("high", 1.7) / (tg * free.h * .9) }); shiftX = (free.x + free.w / 2) * 2 - 1; shiftY = 1 - (free.y + free.h / 2) * 2; }
 		P = at + V3{ std::sin(a) * d, q("h", 1.35) + .5 * std::sin(t * .4) * (has("wide") ? .3 : 1), std::cos(a) * d }; T = off(0, .58, 0); a1 = .006; f1 = d; }
 	else if (kind == "drone") { double d = q("d", 17); P = beh(d, q("h", 9) + t * q("up", .25), q("s", 4) + std::sin(t * .3) * 2); T = off(0, 0, 9); fv1 = q("fov", 48); roll = st.steer * .25; }
+	else if (kind == "car") { // from another car on the same road, ahead (d) or behind (-d): it follows the road and not the car, so the car dives, leans and slides in the picture
+		const double e = clamp(t / q("dur", 6), 0, 1), d = q("d", 7) + std::sin(t * .5) * .5, hw = tr.width / 2 - .5; double side = clamp(st.d + lerp(q("s0", 1.6), q("s1", .4), e), -hw, hw); for (double j : { -4., -2., 0., 2., 4. }) { const tp::Pt c = tr.point(tr.wrapS(st.s + d + j), side); P = P + V3{ c.x, c.y, c.z } * .2; }
+		P.y += q("h", .72) + wob(time * 2, 3) * .02 * sk; T = off(0, .56, d > 0 ? .3 : -.2) + V3{ 0, wob(time * 2.4, 7) * .03 * sk, 0 }; fv1 = q("fov", 40); a1 = .006; f1 = std::fabs(d); }
 	else if (kind == "heli") { double a = h + q("a0", 2.6) + t * q("w", .05), d = q("d", 55); P = at + V3{ std::sin(a) * d, q("h", 34), std::cos(a) * d }; T = off(0, 0, 4); fv1 = q("fov", 30); }
 	else if (kind == "top") { bool ac = has("across") && W > H; P = ac ? off(-2, q("h", 26), 0) : off(0, q("h", 26), -1.5); T = ac ? off(.6, 0, 0) : off(0, 0, 2.5); fv1 = q("fov", 38); }
 	else if (kind == "lead") { P = off(q("s", .1), q("h", 1.15), q("d", 9.5)); T = off(0, .6, -2); fv1 = q("fov", 34); a1 = .006; f1 = 9.5; }

@@ -172,3 +172,22 @@ Car and Driver, MotorTrend and Road & Track refuse this crawler; Edmunds, Top Ge
 | physics auto-blip | always | switchable on all three |
 | brake (m/s2) | 11.2 / 11.6 / 13.2 | T measured about 12.0-12.3; GT3 11.6 (Touring) to 13.0 (Weissach) |
 | tips, caliper, brakes, track, wb, hp, tq, redline, lb (T, S), sixty, top | | match |
+
+## Springs, grip and stopping (24 December 2026)
+
+What `js/specs.js` starts from for `kf` to `iy`. Tag F figures are owners' measurements, S were seen only in a search summary. None is quoted in the game.
+
+| What | Figure | Tag | Where |
+|---|---|---|---|
+| Spring rates front / rear, 992 Carrera 2S, sport PASM | 45 / 125 N/mm | F | https://rennlist.com/forums/992/1296118-bilstein-evo-se-5.html |
+| The same, GTS | 63 / 150 N/mm | F | same thread |
+| The same, standard PASM | 30 / 72 N/mm | F | same thread |
+| 991 GT3 | 45 / 120 N/mm | F | https://rennlist.com/forums/991-gt3-gt3rs-gt2rs-and-911r/1160482-spring-rates-for-991-1-gt3-and-gt3rs-991-2-gt3-and-gt3rs.html |
+| 991.2 GT3 RS; also given for the 992 GT3 | 100 / 160 N/mm | F, S | same thread; a forum post seen in search |
+| Carrera T, 60 to 0 mph and a 200 ft circle | 98 ft, 1.10 g | S | Edmunds |
+| GT3 Touring, the same | 102 ft, 1.23 g | S | Edmunds |
+| 2023 Carrera T, circle | 1.07 g | S | Car and Driver |
+| 2019 Carrera S, weight front / rear | 37 / 63 | S | |
+| Manual cars: torque vectoring and a mechanical lock that holds differently on and off the gas | no percentages | O | Porsche newsroom |
+
+Not found published: height of the centre of mass, lean per g, roll centres, anti-dive. Those are judgement. The spring figures are at the spring; at the wheel, where the game needs them, they are lower.

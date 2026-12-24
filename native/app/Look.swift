@@ -3,7 +3,7 @@ import SwiftUI
 
 enum Ink {
   static let hi = Color(red: 0.965, green: 0.953, blue: 0.925), mid = hi.opacity(0.72), low = hi.opacity(0.5), line = Color.white.opacity(0.13), page = Color(red: 0.047, green: 0.051, blue: 0.059), card = Color.white.opacity(0.055), dark = Color(red: 0.07, green: 0.078, blue: 0.09)
-  static let red = Color(red: 0.784, green: 0.063, blue: 0.13), redLine = Color(red: 0.96, green: 0.22, blue: 0.2), easy = Color(red: 0.35, green: 0.80, blue: 0.95)
+  static let red = Color(red: 0.784, green: 0.063, blue: 0.13), redLine = Color(red: 0.96, green: 0.22, blue: 0.2), easy = Color(red: 0.35, green: 0.80, blue: 0.95), lamp = Color(red: 1.0, green: 0.72, blue: 0.16)
   static func car(_ id: String) -> Color { id == "t" ? Color(red: 0.66, green: 0.75, blue: 0.85) : id == "s" ? Color(red: 0.94, green: 0.32, blue: 0.35) : Color(red: 0.95, green: 0.77, blue: 0.10) } // on the map, in the standings and in the charts
 }
 extension Font {

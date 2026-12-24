@@ -337,3 +337,17 @@ In order, in their own words, with what each one led to. Add new requests at the
 102. > the new follow lines are fire.. love them. the car hitting car sound could use more work, it's like hitting a drum vs another aluminum car. And I was able to just go through one barrier on Laguna seca but generally I'm contained by most barriers, so take a look at those physics around hitting barriers and obstacles. Lastly, let's improve the tire sounds during braking, drifting, corning, acceleration to be as realistic as possible, like a max full throttle 1st gear start might create a bit of tire spin (and sounds to go with it).
 
 103. > https://porsche-code.com/PVF34RL1 use this with new sports fascia to rebuild my exact Carrera T for the game.
+
+104. > I want you to take a pass at car lean under braking, acceleration, and corning (with braking and accerlation) physics. Considering rear wheel drive on Porsches and how power is put to wheels under speed and load. What I want to get to is near true physics of driving these vehicles.
+
+105. > Basic driving and racing car dynamics basically. Oversteer and understeer and spin out possibility under advanced manual but recoverable automatic on easy mode but show the tendencies. Auto mode you basically pretend DSC is enabled while advanced DSC is basically off and it's full physics of that car/weight/track.
+
+106. > Then redo the film video with these new car and track dynamics.
+
+107. > Push that iOS build all the way up for testing and use macOS local to test in general. Use iPhone simulator when appropriate.
+
+108. > well we need to back down on the requirements then - I'll test later how the macOS version runs on my M1
+
+109. > the "paper crumble" sound when the cars hit the edges or bumpers needs to get improved. Driving onto rumble strip edges is a very useful racing technique but the sound is like hitting a rumble strip, so it needs to sound like that on making contact with the red/white rumble strips but if just hitting grass that should sound different (or dirt). There is also this static type sound on the braking which seems unnecessary.
+
+110. > My Carrera T looks really good by the way. Let's make the GT3 the Ice Grey as default, and the Carrera S MT a metallic blue color so the default car colors are more pronounced, especially for the video film.

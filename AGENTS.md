@@ -37,7 +37,7 @@ More in `.claude/skills/look`.
 | Add a road or circuit | `docs/add-a-track.md` |
 | Change keys or presets | `js/controls.js`, then `bash native/app/build-ui.sh --check` |
 | Change a wheel or caliper | `js/wheelcast.js`, then `bash tools/body/wheels.sh` |
-| Tune handling or lap times | `js/specs.js`, `native/core/physics.cpp`, then `npm run validate` and `npm run laps` |
+| Tune handling or lap times | `js/specs.js`, `native/core/physics.cpp` and `stance.cpp` (the body on its springs), then `npm run validate`, `npm run feel`, `npm run manual` and `npm run laps` |
 | Tune Easy mode, the rivals or the painted line | `native/core/easy.cpp`, `race.cpp`, `guide.cpp`, then `npm run easy` and `npm run race` |
 | Change engine or contact sounds | `native/sound`, `docs/sound.md` |
 | Change trees, ground or road light | `native/tools/trees.js`, `js/looks.js`, `native/shaders/tpSurface.hlsli` and `tpSun.hlsli`, then export and bake |

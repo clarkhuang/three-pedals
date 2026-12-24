@@ -60,6 +60,9 @@ typedef struct {
   int32_t place;                 // 1..ncars
   int32_t easy;                  // Easy is on, and with it the painted line on the road
   float   flow, push;            // Easy: how clean the line is, 0..1; how far the gas is pushing past the usual pace, 0..1
+  int32_t letting;               // which end of the car is letting go: 1 the front (understeer), 2 the rear (oversteer), 0 neither
+  float   saving;                // 1 while stability or traction control is at work, and for a moment after
+  int32_t helpOff;               // Manual with stability control off
   // the end of a run: finished goes to 1 and stays until the next start. The car brakes to a stop by itself
   int32_t finished, full;        // full: from the usual start, so the time counts as a best
   float   clean;                 // Easy: share of the time on a clean line, 0..1

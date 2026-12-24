@@ -23,7 +23,7 @@ Input Easy::drive(double dt, const Input& inp, const Ahead* near) {
 	const double need = fwd < 2 ? 7 : std::sqrt(mu / max(1e-4, std::fabs(kq) * .8)); double vt = min(min(V(k.s + u * .05), V(k.s + u * .25) + 1.5), max(7, need)); if (k.off) vt = min(vt, 17);
 	if (near && near->lat < 1.75 && near->gap > 0) vt = min(vt, max(4, near->v + (near->gap - 7) * .7)); // tucked in behind: steer out to pass
 	const double v1 = V(k.s + u * .35), v0 = V(k.s + u * .05), acc = (v1 * v1 - v0 * v0) / (2 * u * .3), e = vt - u; const bool wide = max(k.slip[0], k.slip[1]) > 1.05; const double lat = min(1, std::fabs(k.ay) / mu); double g = 0, b = 0;
-	if (e > 3 || (e > -.3 && acc > -1.5)) g = clamp(.4 + e * .5 + acc * .12, 0, 1) * (lat > .9 ? .8 : 1); else { b = clamp((-acc * .95 - e * 2.4) / c.brake, 0, 1); if (e > -.6 && acc > -2.5) b *= .3; } if (wide) { g *= .3; if (u > 12) b = max(b, .10); }
+	if (e > 3 || (e > -.3 && acc > -1.5)) g = clamp(.4 + e * .5 + acc * .12, 0, 1) * (lat > .9 ? .8 : 1); else { b = clamp((-acc * .95 - e * 2.4) / c.stop, 0, 1); if (e > -.6 && acc > -2.5) b *= .3; } if (wide) { g *= .3; if (u > 12) b = max(b, .10); }
 	// the player's own pedals come first. Gas pushes to the car's limit, with the brakes still there for the bends; Brake slows, stops and holds; let go of both and the car carries on
 	if (inp.throttle > .3 && e > .3) g = max(g, inp.throttle * (wide ? .4 : 1)); if (inp.brake > .05) { g = 0; b = max(b, inp.brake); }
 	// a light hand on the wheel: it takes out wobble and leans into the bend, but will not take the bend for you, and lets go when you steer the other way
@@ -43,7 +43,7 @@ Input lift(const Car& k, const Input& inp, const Line& prof) {
 	if (inp.throttle > .06 || inp.brake > .06 || k.rev) return inp;
 	Input o = inp; o.reverse = false; if (k.u < .6) { o.brake = .6; return o; } // holds still on a hill
 	const Track& t = k.tr; const double u = k.u; double b = .38 + .4 * clamp((4 - u) / 3, 0, 1); // firmer at the end, or the idling engine keeps it creeping in a high gear
-	for (double d = 12; d < u * u / 9 + 20; d += 8) { if (!t.closed && k.s + d > t.length) break; const double v = along(t, prof.v, k.s + d) * .97; if (v < u) b = max(b, (u * u - v * v) / (2 * max(6, d - u * .15)) / k.c.brake); }
+	for (double d = 12; d < u * u / 9 + 20; d += 8) { if (!t.closed && k.s + d > t.length) break; const double v = along(t, prof.v, k.s + d) * .97; if (v < u) b = max(b, (u * u - v * v) / (2 * max(6, d - u * .15)) / k.c.stop); }
 	o.brake = min(1, b); return o;
 }
 }
