@@ -1,7 +1,7 @@
 import sys,time;from geo import *;import torch.nn.functional as F, cv2
 torch.set_num_threads(1 if len(sys.argv)>3 else 4);c=sys.argv[1];stage=sys.argv[2];t0=time.time()
 Z=np.load('cams.npz');D=np.load(f'prep_{c}.npz');cams=[Cam(k) for k in Z['cams']];LM=torch.tensor(Z['X'],dtype=torch.float32);LN=list(Z['names'])
-bad={'cam0','plA','plB','exh','hubF','hubR','sillB'}|({'miA','miB','inC','refA','refB','blA','blB','fbA','fbB','rwTop','rwLow','lidGr','lidLamp','psO','psI','fsO','fsI','tlTip'} if c!='t' else set())
+bad={'cam0','plA','plB','exh','hubF','hubR','sillB'}|({'miA','miB','inC','refA','refB','blA','blB','fbA','fbB','rwTop','rwLow','lidGr','lidLamp','psO','psI','fsO','fsI','tlTip'} if c!='t' or stage=='s' else set()) # those were clicked on the T's first nose
 LM=LM[[i for i,n in enumerate(LN) if n not in bad]]
 S=Surf(base(c),[(14,7),(36,18),(80,40)]);flip=torch.tensor([-1.,1,1])
 lt=torch.zeros(6,9,requires_grad=True);sun=torch.tensor([[.55,.75,.35]]*4+[[-.4,.8,.2]]+[[.5,.75,-.35]],requires_grad=True);sk=torch.full((6,),.15,requires_grad=True);gain=torch.zeros(6,requires_grad=True);fr=torch.tensor(.5,requires_grad=True)
@@ -59,9 +59,16 @@ def vis(X,n):
         o.append((torch.tensor(np.where(sel)[0]),torch.tensor(e),torch.tensor(t.astype(np.float32))[:,None],torch.tensor(sel)))
     return o
 def rob(x,s):return torch.sqrt(1+(x/s)**2)-1
+ZONE=stage=='s' and c=='t'
 sched={'new':[(1,220,.004,14,8,0,3e2),(2,260,.0015,7,4,2,2e2),(3,300,.0006,4,2.2,4,8e1)]}.get(stage,[(2,150,.0012,9,5,.4,1.2e2),(3,450,.0006,4,2.2,1,3e1)])
 if len(sys.argv)>3 and sys.argv[3]=='fine':sched=[(3,400,.0004,3,1.4,5,4e1)]
 n0=normals(S.P0)
+if ZONE: # the T with the SportDesign Package is the S's body with more of it painted: only the parts that were bare black there may move
+    sched=[(3,500,.0006,4,2.2,3,5e1)]
+    with torch.no_grad():
+        P_=S.P(None);x_,y_,z_=P_.unbind(-1);sg=lambda q:torch.sigmoid(q)
+        zone=torch.maximum(torch.maximum(sg((-1.72-z_)/.03)*sg((.52-y_)/.015),sg((.285-y_)/.01)*sg((.95-z_.abs())/.02)),sg((z_-1.70)/.02)*sg((.25-y_)/.01)*sg((x_-.62)/.02));print('zone share',float(zone.mean()))
+        GM=[((l['U'].T@zone@l['E'])/(l['U'].sum(0)[:,None]*l['E'].sum(0)[None]+1e-6)).clamp(0,1) for l in S.L];GM=[(g>.15).float()*g for g in GM];S0=S.P(None).clone()
 for nl,it,lr,sd,sm,wsh,wb in sched:
     fw={1:0,2:1.,3:2.6}[nl];low=(torch.sigmoid((.235-S.P0[...,1])/.012))[...,None]
     Mb=[torch.tensor(cv2.GaussianBlur(m,(0,0),sm)[None,None]) for m in Mi]
@@ -97,6 +104,6 @@ for nl,it,lr,sd,sm,wsh,wb in sched:
         L['lm']=rob(((LM-P.reshape(-1,3)[ni])*n.reshape(-1,3)[ni]).sum(-1),.004).mean()*.3
         o=S.off(nl);b=(bw[1:-1]*(o[2:]-2*o[1:-1]+o[:-2])**2).sum(-1).mean()+(bw[:,1:-1]*(o[:,2:]-2*o[:,1:-1]+o[:,:-2])**2).sum(-1).mean()+2*((o[1:,1:]-o[1:,:-1]-o[:-1,1:]+o[:-1,:-1])**2).sum(-1).mean()
         L['bend']=b*wb*300;nm=torch.cat([n[:,1:3].flip(1)*flip,n],1);L['fair']=(rob((n[2:]-2*n[1:-1]+n[:-2]).norm(dim=-1)*bw[1:-1,:,0]**.5,.02).mean()+rob((nm[:,2:]-2*nm[:,1:-1]+nm[:,:-2]).norm(dim=-1)*bw[:,:,0].mean()**.0,.02)[:-3].mean())*fw;tn=o-(o*n.detach()).sum(-1,keepdim=True)*n.detach();L['tan']=(tn**2).mean()*30+(o[:,-8:]**2).mean()*900+(low*o**2).mean()*1500+(o[:6]**2).mean()*600+(o[-6:]**2).mean()*600+((o**2).sum(-1)*(bw[...,0]-1)).mean()*3;L['cam']=sum((k_.d[:3]**2).sum()*3e4+(k_.d[3:6]**2).sum()*100+k_.d[6]**2*300 for k_ in cams);L['fold']=(F.relu(.45-(n*n0).sum(-1))**2).mean()*400
-        l=sum(L.values());op.zero_grad();l.backward();op.step();sch.step()
-        if k%150==0 or k==it-1:print(nl,k,round(time.time()-t0,1),{a:round(float(b),4) for a,b in L.items()},flush=True)
+        l=sum(L.values());op.zero_grad();l.backward();[l_['C'].grad.mul_(g_) for l_,g_ in zip(S.L,GM) if l_['C'].grad is not None] if ZONE else 0;[k_.d.grad.zero_() for k_ in cams if k_.d.grad is not None] if ZONE else 0;op.step();sch.step()
+        if k%150==0 or k==it-1:print(nl,k,round(time.time()-t0,1),*([('moved mm %.1f'%(float((P.detach()-S0).norm(dim=-1).max())*1000))] if ZONE else []),{a:round(float(b),4) for a,b in L.items()},flush=True)
 torch.save(dict(C=[l['C'].detach() for l in S.L],light=LT,cam=[k.d.detach() for k in cams],P=S.P(None).detach(),n=normals(S.P(None)).detach()),f'fit_{c}.pt')

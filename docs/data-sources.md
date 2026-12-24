@@ -2,7 +2,7 @@
 
 | What | From | Terms |
 |---|---|---|
-| Car builds, prices, equipment | Owner's builds [PVHL67U0](https://porsche-code.com/PVHL67U0) (Carrera T, Vanadium Grey Metallic; for a while [PVGSCC12](https://porsche-code.com/PVGSCC12), the same car in Jet Black), [PVKA5UT6](https://porsche-code.com/PVKA5UT6); PDFs in `reference/builds/`. The Carrera S options were chosen by the agent to match, not by the owner | Porsche |
+| Car builds, prices, equipment | Owner's builds [PVF34RL1](https://porsche-code.com/PVF34RL1) (Carrera T, Vanadium Grey Metallic, SportDesign Package; before it [PVHL67U0](https://porsche-code.com/PVHL67U0), the same car without the package, and for a while [PVGSCC12](https://porsche-code.com/PVGSCC12), that one in Jet Black), [PVKA5UT6](https://porsche-code.com/PVKA5UT6); PDFs in `reference/builds/`. The Carrera S options were chosen by the agent to match, not by the owner | Porsche |
 | Car pictures: `reference/`, `assets/photos`, `cabin_*`, `wheel_*`, `side_*`, `skin_*` | Porsche configurator renders | Porsche; personal use |
 | Paint colours | The nine Shades and Dreams paints Porsche offers on the 2027 Carrera T, from the [configurator](https://configurator.porsche.com/en-US/mode/model/992182), 24 December 2026. The game's values were tuned by eye until its car matched Porsche's picture of each | Colour reference only |
 | `reference/ppf` | The owner's mock-ups of both colours under XPEL Stealth film, the target for the finish | Owner |

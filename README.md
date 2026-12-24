@@ -1,6 +1,6 @@
 # Three Pedals
 
-A 3D driving game and an 8-minute film, one lap of the Nürburgring, that compare three six-speed 911s: a 2027 Carrera T (`PVHL67U0`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Highway 1 at Big Sur, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca, Sebring, VIR and Road America. Press Play and steer: in Easy the car does the rest, and holding the gas or brake overrides it. Switch to Manual while you drive and the gas, brake and gears are yours. The podium ranks them by driving experience per dollar.
+A 3D driving game and an 8-minute film, one lap of the Nürburgring, that compare three six-speed 911s: a 2027 Carrera T (`PVF34RL1`), a 2027 Carrera S with MT Package, and a 2027 GT3 manual (`PVKA5UT6`). Drive them on Highway 1 at Big Sur, Tail of the Dragon, the full Nürburgring Nordschleife, Laguna Seca, Sebring, VIR and Road America. Press Play and steer: in Easy the car does the rest, and holding the gas or brake overrides it. Switch to Manual while you drive and the gas, brake and gears are yours. The podium ranks them by driving experience per dollar.
 
 A native app for Apple silicon Macs and iPhone, in C++ and SwiftUI on the open source [Wicked Engine](https://github.com/turanszkij/WickedEngine). It needs macOS or iOS 26.
 

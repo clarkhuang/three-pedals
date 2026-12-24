@@ -6,6 +6,26 @@ const geo = (v, id) => { const g = new THREE.BufferGeometry(); g.setAttribute('p
 const plate = (pts, holes, depth, bevel = .003) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[1], p[0]))); for (const h of holes) s.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[1], p[0])))); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 }); g.rotateY(-Math.PI / 2); return g; }; // points are [y, z]; the plate lies in the car's side plane
 const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], 0)), true, 'centripetal').getSpacedPoints(n).slice(0, n);
 
+// The SportDesign Package's painted lower edge: a blade round each front corner, one under each door and one round each rear corner. The skin stops where they begin (kSport in carskin.js).
+// Creases, ends and lower edges were found by crossing the lines of sight of the side, front, rear and three-quarter photos; they agree to 3 pixels. How far the skirt stands out is judged from its highlight.
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function sportDesign(K, M, paint, mk) {
+  // rows: one cross-section after another, from front to back, each a list of smooth pieces of [x, y, z]; the last piece is the bare underside, its last point the innermost. bare: which other piece is a dark line
+  const sweep = (rows, bare) => { for (const s of [1, -1]) {
+    rows[0].forEach((_, g) => { const n = rows[0][g].length, v = rows.flatMap(r => r[g].flatMap(p => [p[0] * s, p[1], p[2]])), id = []; for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < n; j++) { const a = i * n + j, b = a + n; id.push(...(s > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); } mk(geo(v, id), g === bare || g === rows[0].length - 1 ? M.black : paint); });
+    for (const [r, e] of [[rows[0], 1], [rows.at(-1), -1]]) { const o = r.flat(), v = o.flatMap(p => [p[0] * s, p[1], p[2]]), m = o.length - 1, id = []; for (let i = 0; i + 1 < m; i++) id.push(...(s * e > 0 ? [m, i + 1, i] : [m, i, i + 1])); mk(geo(v, id), M.black); }
+  } };
+  const side = []; for (let i = 0; i <= 60; i++) { const z = .838 - 1.667 * i / 60; let x = 0; for (let k = -4; k <= 4; k++) x += K.sideX(Math.max(-.80, Math.min(.80, z + k * .02)), .214) / 9; const y = .1698 - .0115 * z, k = sm(.84, .66, z) * sm(-.83, -.66, z), P = (o, h) => [x + o, h, z];
+    side.push([[P(-.0015, .226), P(-.0008, .212), P(-.0012, .198), P(-.003, y + .0015)], [P(-.003, y + .0015), P(-.010, y + .0005), P(-.010, y - .0005), P(-.002, y - .001)], [P(-.002, y - .001), P(.001 + .006 * k, y - .003), P(.002 + .010 * k, y - .009), P(.001 + .011 * k, y - .017), P(-.002 + .008 * k, y - .027), P(-.012 + .004 * k, .131), P(-.026, .1235), P(-.034, .1215)], [P(-.034, .1215), P(-.12, .121)]]); }
+  sweep(side, 1);
+  // corners. at: plan view from front to back, with the heights of the crease and of the lower edge; bulge and tuck: how far the face stands out and how far its foot goes back in; end: sideways slant of the last section
+  const corner = (at, bulge, tuck, end = () => 0) => { const C = new THREE.CatmullRomCurve3(at.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'), H = z => { let i = 0; while (i < at.length - 2 && z < at[i + 1][1]) i++; const t = Math.min(1, Math.max(0, (at[i][1] - z) / (at[i][1] - at[i + 1][1]))); return [2, 3].map(k => at[i][k] + (at[i + 1][k] - at[i][k]) * t); }, rows = [];
+    for (let i = 0; i <= 64; i++) { const u = i / 64, p = C.getPointAt(u), t = C.getTangentAt(u), L = Math.hypot(t.x, t.z), nx = -t.z / L, nz = t.x / L, [a, b] = H(p.z), k = bulge(p.z), e = tuck(p.z), f = end(u), P = (o, h) => { const q = Math.min(1, Math.max(0, h)); return [p.x + nx * o + f * q, a + (b - a) * h, p.z + nz * o + f * q * .65]; };
+      rows.push([[P(-.045, -.13), P(-.009, -.04), P(-.002, -.010), P(.001 + .5 * k, 0)], [P(.001 + .5 * k, 0), P(.003 + .6 * k, .06), P(.004 + .7 * k, .20), P(.001 + .7 * k, .42), P(-e * .20 + .4 * k, .66), P(-e * .62, .86), P(-e, 1)], [P(-e, 1), P(-e - .09, .9)]]); } sweep(rows, 0); };
+  corner([[.786, 1.926, .190, .154], [.806, 1.897, .189, .152], [.829, 1.853, .188, .149], [.853, 1.802, .187, .146], [.872, 1.752, .187, .144], [.880, 1.705, .187, .142], [.889, 1.650, .187, .140], [.903, 1.597, .187, .138]], z => .004 + .008 * sm(1.66, 1.88, z), z => .024 - .014 * sm(1.62, 1.90, z));
+  corner([[.893, -1.619, .209, .149], [.874, -1.725, .215, .156], [.853, -1.800, .219, .163], [.828, -1.872, .223, .170], [.803, -1.948, .228, .177], [.774, -2.003, .231, .181], [.735, -2.040, .233, .185], [.670, -2.086, .236, .193], [.583, -2.143, .239, .205]], z => .003 + .007 * sm(-1.70, -1.90, z), z => .050 - .020 * sm(-1.65, -2.05, z), u => Math.max(0, (u - .86) / .14) * .041);
+}
+
 export function addParts(c, K, M, paint, mk) {
   const bx = (w, h, d, m, x, y, z) => mk(new THREE.BoxGeometry(w, h, d), m, x, y, z);
   // wheel-arch liners start just inside the skin, so the paint edge itself draws the arch
@@ -18,7 +38,8 @@ export function addParts(c, K, M, paint, mk) {
   // front lip follows the nose in plan
   { const e = c.wing ? .055 : .018, half = []; for (let b = 0; b < K.CN; b++) { const o = b * 3; if (K.pos[o + 2] > 1.62) half.push([K.pos[o], K.pos[o + 2]]); } const all = [...half.slice(1).reverse().map(p => [-p[0], p[1]]), ...half], sh = new THREE.Shape(); all.forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](x * (1 + e * .3), z + e)); sh.lineTo(.78, 1.60); sh.lineTo(-.78, 1.60);
     const g = new THREE.ExtrudeGeometry(sh, { depth: .014, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2 }); g.rotateX(Math.PI / 2); mk(g, M.black, 0, c.wing ? .128 : .150, 0); }
-  for (const s of [1, -1]) { bx(.05, .05, 1.60, M.black, s * .80, .165, .0); if (c.wing) bx(.07, .012, 1.62, M.black, s * .855, .140, .0); }
+  if (c.sport) sportDesign(K, M, paint, mk);
+  for (const s of [1, -1]) { bx(.05, .05, 1.60, M.black, s * (c.sport ? .755 : .80), c.sport ? .150 : .165, .0); if (c.wing) bx(.07, .012, 1.62, M.black, s * .855, .140, .0); }
   // mirrors: the outline seen from behind, drawn forward into a rounded cap; dark band and foot underneath
   const ring = curve([[1.004, .925], [.985, .962], [.945, .981], [.880, .985], [.822, .980], [.797, .952], [.797, .900], [.815, .868], [.874, .853], [.940, .862], [.985, .886]], 44), N = 14;
   for (const s of [1, -1]) {

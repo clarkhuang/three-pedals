@@ -24,6 +24,8 @@ Step 6 also runs `gloss.py`, which makes the smooth directions that paint and gl
 
 `paths.py` holds the lines `redraw.py` follows, in texels of the 1408 x 3072 sheets, per car. The `l` sheet stores distances: red to the nearest gap (0 to 20 mm), green into the window glass and blue into a headlamp (both ±24 mm, 128 at the edge). `python3 cam.py compare s fl rl` puts Porsche's photo beside the game from the same camera without torch.
 
+The Carrera T has the SportDesign Package, so its body is the S's, panel for panel, with more of it painted. It is not fitted from scratch: `python3 fit.py t s par` starts from the S and lets only the skirts and lower corners move, and `python3 blend.py` (in place of step 4) smooths them back into the S's surface. Its painted lower edges are parts, see below. The T without the package is in the history at `8fd3feb`.
+
 To change only colours or masks, run 0, 2, 5, 6. To keep a new fit in the repo, run `python3 pack.py`.
 
 Needs `torch numpy scipy opencv-python-headless scikit-image numba trimesh embreex`.
@@ -42,6 +44,8 @@ Outline in each view, agreement of the paint mask between views, shading under f
 Wheels: `bash wheels.sh` puts each of Porsche's wheel close-ups, flattened to straight-on, above the game's wheel. Spoke paths in `js/wheelcast.js` are radius, degrees and width from those pictures.
 
 `js/carparts.js` and `js/cardetail.js`. Their coordinates were read from the renders with `unp.py`, which turns a pixel into metres on a chosen plane.
+
+The SportDesign Package's thin painted blades (`sportDesign` in `js/carparts.js`: round each front corner, along each skirt, round each rear corner) are swept shapes. Their lines were found by matching the same point in two or more photos, which agree to about 3 pixels. How far the skirt stands out from the door is judged from its highlight. `kSport` in `js/carskin.js` stops the skin where they begin, and `sport: true` in `js/specs.js` turns both on.
 
 ## Adding a car
 Capture it with `tools/capture/studio.cjs` in its own colour, white and black. Give it an id, start with `python3 fit.py <id> t`, add it to `CARS` and `ORDER` in `js/specs.js`, then add its wheel in `js/wheels.js` and its scores in `js/roi.js`.

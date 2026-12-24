@@ -2,11 +2,11 @@
 import * as THREE from 'three'; import { Pack, plain, post } from './pack.js'; import { REG, VERT } from '/js/carskin.js'; import { buildCar, PAINTS, FILM } from '/js/carbody.js'; import { loadBody, body as measured } from '/js/carnet.js'; import { CARS, LOADED } from '/js/specs.js'; import { stamps } from './stamps.js';
 const S = 4096, enc = 'vec3 enc(vec3 c){ c=clamp(c,0.,1.); return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); }';
 async function sheet(r, K, tx, frag, file) {
-  const t = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false }), m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, uniforms: { kTA: { value: tx.a }, kTM: { value: tx.m }, kTR: { value: tx.r }, kTL: { value: tx.l }, kCrest: { value: tx.crest }, kKeep: { value: tx.keep }, kTip: { value: tx.tip } },
+  const t = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false }), m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, uniforms: { kTA: { value: tx.a }, kTM: { value: tx.m }, kTR: { value: tx.r }, kTL: { value: tx.l }, kCrest: { value: tx.crest }, kKeep: { value: tx.keep }, kTip: { value: tx.tip }, kSport: { value: tx.sport } },
     vertexShader: `${VERT} void main(){ vL=position; vLN=normal; vK=uv; vSky=sky; float h=position.x<0.||(position.x==0.&&normal.x<0.)?1.:0.; h=float(gl_VertexID>=${K.geo.attributes.position.count / 2}); vec2 q=vec2(h>.5?1.-uv.x*.5:uv.x*.5,uv.y); gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.); }`,
-    fragmentShader: `${REG} ${enc} void main(){ vec3 kC,kM; skin(kC,kM); float paint=smoothstep(.30,.72,kM.x), hole=max(kGl,kLa); vec4 o; ${frag} gl_FragColor=o; }` });
+    fragmentShader: `float kCut=0.; ${REG.replace(/discard/g, 'kCut=1.')} ${enc} void main(){ vec3 kC,kM; skin(kC,kM); float paint=smoothstep(.30,.72,kM.x), hole=max(kGl,kLa); vec4 o; ${frag} gl_FragColor=o; }` });
   const g = new THREE.Mesh(K.geo, m); g.frustumCulled = false; const s = new THREE.Scene(); s.add(g); r.setRenderTarget(t); r.setClearColor(0, 0); r.clear(); r.render(s, new THREE.Camera()); const b = new Uint8ClampedArray(S * S * 4); r.readRenderTargetPixels(t, 0, 0, S, S, b); r.setRenderTarget(null); t.dispose();
-  // spread colour under the cut edges so filtering does not pull in black
+  // the sheets run on underneath the openings (kCut), so that filtering at a cut edge does not pull in nought: black, a mirror finish, a stray bump, or paint taken for trim
   const c = new OffscreenCanvas(S, S), row = S * 4, f = new Uint8ClampedArray(b.length); for (let y = 0; y < S; y++) f.set(b.subarray((S - 1 - y) * row, (S - y) * row), y * row); c.getContext('2d').putImageData(new ImageData(f, S, S), 0, 0); if (file) await post(file, await c.convertToBlob({ type: 'image/png' })); return f;
 }
 // Cut the skin along the edges of lamps, glass and paint as geometry: a texture's cut edge tears when the picture is small. The sheet holds the distance to each edge.
@@ -37,10 +37,10 @@ export async function car(r, id) {
   await loadBody(id, '/assets/'); const K = measured(id), roots = [CARS[id], { ...CARS[id], ...LOADED[id] }].map(buildCar), root = roots[0], ud = root.userData, p = new Pack(); p.dir = 'cars/'; p.prefix = id; for (const r of roots) r.updateMatrixWorld(true);
   const uvb = new Float32Array(K.geo.attributes.uv.array), half = uvb.length / 4; for (let i = 0; i < half * 2; i++) if (i >= half) uvb[i * 2] = 1 - uvb[i * 2] * .5; else uvb[i * 2] *= .5;
   const gap = 'float ln=1.-smoothstep(.0009,.0023,kGap), g1=min(mix(.18,1.,smoothstep(.45,.93,kM.x)),1.-.94*ln*step(.5,kM.x));';
-  const F = await sheet(r, K, K.tx, `o=vec4(clamp(kGl/.024+.5,0.,1.),clamp(kLa/.024+.5,0.,1.),clamp(kM.x-.01,0.,1.),1.);`), L = layers(K.geo, uvb, soften(F));
+  const F = await sheet(r, K, K.tx, `o=vec4(clamp(kGl/.024+.5,0.,1.),clamp(kLa/.024+.5,0.,1.),clamp(kM.x-.01,0.,1.),1.-kCut);`), L = layers(K.geo, uvb, soften(F));
   await sheet(r, K, K.tx, `${gap} o=vec4(enc(vec3(g1*mix(1.,shade,.8))),1.);`, `cars/${id}_paint.png`);
   await sheet(r, K, K.tx, `${gap} o=vec4(1.-.96*ln,1.,1.,1.);`, `cars/${id}_paint_s.png`);
-  await sheet(r, K, K.tx, `o=vec4(enc(kC*(vL.y<.62?1.9:1.)*kPit),1.);`, `cars/${id}_trim.png`);
+  await sheet(r, K, K.tx, `kC=mix(kC,min(kC,vec3(.006)),smoothstep(.01,.2,kM.x)*(1.-smoothstep(.2,.5,kM.z))); /* where paint fades into trim, no rim of the lighter studio paint */ o=vec4(enc(kC*(vL.y<.62?1.9:1.)*kPit),1.);`, `cars/${id}_trim.png`);
   await sheet(r, K, K.tx, `float gl=smoothstep(.2,.45,kM.z); o=vec4(1.,mix(.55,.14,gl),0.,1.);`, `cars/${id}_trim_s.png`);
   await sheet(r, K, K.tx, `o=vec4(enc(kC*smoothstep(.6,.95,kM.z)),1.);`, `cars/${id}_trim_e.png`);
   // height of the skin beside a gap, as a normal map: panels roll over into it
@@ -52,7 +52,7 @@ export async function car(r, id) {
   // the inside of the skin, near black, as in 1.x: without it daylight shows through the arches. Not behind the glass, so that the cabin can be seen
   p.mesh('inner', weld(L.whole), p.mat({ c: [.001, .001, .0014], r: 1, m: 0 }), { node: B, flip: true, m: new THREE.Matrix4().makeScale(.985, .985, .992).setPosition(0, .004, 0) });
   // 1.x lit wheels and discs with a brighter sky than it drew; here the light is the real one, so the metal has to be
-  for (const { M, wheels } of roots.map(r => r.userData)) { const dull = M === ud.M; if (dull || LOADED[id].wheel === CARS[id].wheel) { M.rim.color.multiplyScalar(Math.min(2.3, .46 / Math.max(M.rim.color.r, M.rim.color.g, M.rim.color.b))); /* no metal gives back more light than it gets */ M.rim.roughness = Math.max(M.rim.roughness, .47); } wheels.forEach(g => g.userData.blur.material.color.copy(M.rim.color)); M.disc.color.setScalar(.95); M.disc.metalness = M === ud.M && !CARS[id].ceramic || M !== ud.M && !LOADED[id].ceramic ? .45 : .1; }
+  for (const { M, wheels } of roots.map(r => r.userData)) { const dull = M === ud.M; if (dull && !CARS[id].rim || LOADED[id].wheel === CARS[id].wheel) { M.rim.color.multiplyScalar(Math.min(2.3, .46 / Math.max(M.rim.color.r, M.rim.color.g, M.rim.color.b))); /* no metal gives back more light than it gets */ M.rim.roughness = Math.max(M.rim.roughness, .47); } wheels.forEach(g => g.userData.blur.material.color.copy(M.rim.color)); M.disc.color.setScalar(.95); M.disc.metalness = M === ud.M && !CARS[id].ceramic || M !== ud.M && !LOADED[id].ceramic ? .45 : .1; }
   stamps(p, id, L.paint, weld, B);
   const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), q0 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Vector3();
   // group the rest by where it hangs and what it is made of
