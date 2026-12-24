@@ -303,3 +303,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 88. > it just did a hard crash.. I started playing it, and then it hard crashed (app just exited) in about 15 seconds
 
 89. > open iPhone 15 simulator or let me approve that for you
+
+90. > ok i approved all of these
+
+(Simulators for the 17e, 18 Pro, Duo and iPad.)
