@@ -4,11 +4,11 @@ description: Take pictures of the cars or the running game and check them by eye
 ---
 1. Pick the closest tool. All write to `dev/out/`.
    - Car alone: `node dev/shot.mjs "car.html?c=<t|s|g>" dev/out/a.png "<camera x,y,z>|<target x,y,z>|<fov>" ...` Add `&studio=1` for a plain studio.
-   - Game: `node dev/game.mjs <name> 1280 720 "<script>||<frames>" ...` Scripts can use `api`, `G`, `wait(fn)`. Use `gamehq.mjs` for full detail.
-     - Home: `"||6"`. Other car: `"api.show('g')||6"`.
-     - Drive: `"await api.drive({car:'t',scene:'drag',rivals:true,auto:true});api.cut('chase')||60"`
-     - Podium: `"api.podium();await wait(()=>api.state.active.length===3&&api.world?.id==='ring')||30"`
-   - A stretch of road: `node dev/w.mjs <bigsur|drag|ring|laguna|sebring|vir|roadamerica> <name> "<metres along>|<camera offset>|<fov>"`
+   - The game: `bash native/sheet.sh <name> "<commands>"` puts every `shot` on one sheet, `dev/out/n/<name>.jpg`. `bash native/ui.sh` does the same with menus and gauges.
+     - Drive: `"drive drag t easy 2400; follow 1; run 6; shot a"` (road, car, easy or manual, metres along; `follow 1` steers like a person).
+     - Contact: add `ram 1` to put a rival at your left side.
+     - Podium: `"podium; run 3; shot a"`. All commands are in `native/src/robot.cpp`.
+   - Longer than a minute: set `LIMIT=110`. Two games at once hung the graphics chip once, on 24 December 2026; one alone did not.
    - Against Porsche's photo: `bash tools/body/compare.sh <car> <name> fl rl` (run `unpack.py` and `prep.py` first).
 2. Open the picture and look. Check outline, wheel arches, glass edges and lamps before colour.
-3. Without a graphics card each picture takes 5 to 15 seconds. Run separate commands side by side.
+3. Export and bake first if roads, trees or colours changed, or you will be looking at the old ones.

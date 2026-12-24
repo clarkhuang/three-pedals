@@ -3,20 +3,19 @@
   "productName": "Three Pedals",
   "version": "2.0.0",
   "private": true,
-  "description": "A 3D driving game and film that compares three six-speed 911s",
+  "description": "A 3D driving game and film for Mac and iPhone that compares three six-speed 911s",
   "type": "module",
   "scripts": {
-    "serve": "node dev/serve.mjs",
     "check": "node dev/check.mjs",
-    "test": "node dev/check.mjs && node dev/smoke.mjs && node dev/phone.mjs && node dev/touch.mjs && node dev/snd.mjs && node dev/keys.mjs && node dev/menu.mjs && node dev/flow.mjs && node dev/film.mjs && node dev/fulllap.mjs laguna t && node dev/fulllap.mjs sebring g && node dev/fulllap.mjs vir s && node dev/fulllap.mjs roadamerica g && node dev/easy.mjs vir && node dev/easy.mjs bigsur && npm run easy",
-    "easy": "node tools/sim/easy.mjs",
-    "laps": "node tools/sim/lap.mjs",
-    "validate": "node tools/sim/validate.mjs",
-    "mac": "bash mac/build.sh"
+    "test": "node dev/check.mjs && bash native/sim.sh specs && bash native/sim.sh easy '' t",
+    "easy": "bash native/sim.sh easy",
+    "race": "bash native/sim.sh race",
+    "drift": "bash native/sim.sh drift",
+    "laps": "bash native/sim.sh laps",
+    "validate": "bash native/sim.sh specs",
+    "mac": "bash native/pack.sh"
   },
   "devDependencies": {
-    "@electron/packager": "20.3.1",
-    "@fontsource-variable/archivo": "5.3.1",
     "lz-string": "1.5.0",
     "playwright": "^1.50.0",
     "three": "0.170.0"

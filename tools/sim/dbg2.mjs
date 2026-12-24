@@ -1,6 +1,0 @@
-import { Track } from '../../js/track.js'; import { CARS } from '../../js/specs.js'; import { Car } from '../../js/physics.js';
-const flat = new Track({ name: 'flat', closed: false, width: 400, base: 0, names: [], step: 4, x: Array(3000).fill(0), z: Array.from({ length: 3000 }, (_, i) => i * 80), y: Array(3000).fill(0) });
-for (const id of (process.argv[2] || 'g').split('')) { const c = new Car(CARS[id], flat); c.place(10, 0, 0); c.stage(); let q = 0; for (let t = 0; t < 5; t += 1 / 120) { c.step(1 / 120, { throttle: 1, brake: 0, steer: 0, raw: true }); if (process.argv[3] && q++ % 30 === 0) console.log(t.toFixed(2), 'mph', c.mph.toFixed(1), 'ax', (c.ax / 9.81).toFixed(2), 'slip', c.slip[2].toFixed(2), 'rpm', c.rpm | 0, 'tc', c.tc.toFixed(2), 'cl', c.clutch.toFixed(2), 'g', c.gear, 'bst', c.boost.toFixed(2)); }
-  // skidpad: hold speed, ramp steer
-  let best = 0; for (let V = 26; V < 34; V += 1) { c.place(2000, 0, V); c.auto = false; let st = 0; for (let t = 0; t < 7; t += 1 / 120) { st = Math.min(0.25, st + 0.03 / 120); c.step(1 / 120, { throttle: Math.max(0, Math.min(1, (V - c.u) * .6 + .3)), brake: 0, steer: st, raw: true }); if (Math.abs(c.d) > 190) break; if (Math.abs(Math.atan2(c.v, c.u)) < .12) best = Math.max(best, Math.abs(c.ay) / 9.81); } }
-  console.log(id, 'peak lat g', best.toFixed(2)); }

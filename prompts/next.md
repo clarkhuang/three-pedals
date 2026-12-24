@@ -8,7 +8,7 @@ Paste one into an agent working in this repo.
 
 **My Carrera S.** "Here is my Porsche code for the Carrera S: ____. Capture its photos, update price and options in `js/specs.js`, and rebuild its body, cabin and pictures."
 
-**Sound, by ear.** "The ____ sounds too ____ at ____ rpm compared with ____ (link). Adjust `js/engine-worklet.js` and tell me what you changed."
+**Sound, by ear.** "The ____ sounds too ____ at ____ rpm compared with ____ (link). Adjust `native/sound` and tell me what you changed."
 
 **Weather and night.** "Add rain and dusk to Tail of the Dragon: wet road reflections, spray, less grip, headlights that light the road."
 

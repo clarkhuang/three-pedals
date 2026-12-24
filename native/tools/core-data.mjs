@@ -20,7 +20,7 @@ export function loadRoad(id) {
   const bare = tr.look.real ? Uint8Array.from(m, (_, i) => px.data[i * px.ch + 1]) : null, g = new Ground(tr, oj, m, bare); if (bare) { tr.paved = (x, z) => g.bareAt(x, z) > 110; tr.land = (x, z) => g.height(x, z); }
   return { id, tr, g, oj, bare };
 }
-// a straight flat road for the straight-line figures, as in tools/sim/validate.mjs
+// a straight flat road for the straight-line figures
 export const flatRoad = () => new Track({ name: 'flat', closed: false, width: 12, base: 0, names: [], step: 4, x: Array(3000).fill(0), z: Array.from({ length: 3000 }, (_, i) => i * 80), y: Array(3000).fill(0) });
 function writeTrack(dir, id, tr, oj, bare) {
   const T = tr.terrain, arrays = {}, parts = []; let at = 0;
