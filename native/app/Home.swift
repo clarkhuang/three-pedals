@@ -9,22 +9,25 @@ struct Home: View { let g: Game; @Environment(\.screen) private var s
     }.onAppear(perform: clear).onChange(of: s) { clear() }
   }
   // tell the game which part of the picture is free, so that it puts the car there
-  private func clear() { let w = s.size.width, h = s.size.height; if s.low { tp_clear(Float(s.safe.leading / w), 0.24, Float((w - s.safe.leading - side - 12) / w), 0.5) } else if s.tall { let p = Float((h - 360) / h); tp_clear(0, 0.17, 1, p - 0.17) } else { tp_clear(0.02, 0.12, 0.96, Float((h - 310) / h) - 0.12) } }
+  private func clear() { let w = s.size.width, h = s.size.height; if s.low { tp_clear(Float(s.safe.leading / w), 0.24, Float((w - s.safe.leading - side - 12) / w), 0.5) } else if s.tall { let p = Float((h - 360) / h); tp_clear(0, 0.17, 1, p - 0.17) } else { tp_clear(0.02, 0.12, 0.96, Float((h - (w < 1000 ? 328 : 310)) / h) - 0.12) } }
   private var side: CGFloat { min(400, s.size.width * 0.47) }
 
   private var wide: some View {
-    VStack(spacing: 0) {
-      HStack(alignment: .top) { VStack(alignment: .leading, spacing: 5) { Text("Three Pedals").font(.wide(34, .heavy)); Text("One of these six-speed 911s is going in your garage. Drive all three.").font(.text(16)).foregroundStyle(Ink.mid) }.overRoad(); Spacer(); Nav(g: g) }
+    let snug = s.size.width < 1000 // an open iPhone Duo, or a narrow window on an iPad: the full layout is wider than this, and ran off both sides
+    return VStack(spacing: 0) {
+      HStack(alignment: .top) { VStack(alignment: .leading, spacing: 5) { Text("Three Pedals").font(.wide(34, .heavy)); Text("One of these six-speed 911s is going in your garage. Drive all three.").font(.text(16)).foregroundStyle(Ink.mid) }.overRoad(); Spacer(); Nav(g: g, small: snug) }
       Spacer()
-      HStack(alignment: .bottom, spacing: 24) { VStack(alignment: .leading, spacing: 14) { CarName(g: g, size: 58); Spec(g: g, size: 17); Version(g: g) }.overRoad(); Spacer(); VStack(alignment: .trailing, spacing: 14) { Paints(g: g, d: 26); Cars(g: g, w: 142).padding(6).panel(22) } }.padding(.bottom, 18)
-      HStack(spacing: 14) { HStack(spacing: 4) { ForEach(g.ui.starts) { RoadCard(g: g, r: $0, stacked: true) } }.frame(maxWidth: .infinity); PlayButton(g: g, wide: false, h: 112) }.padding(10).panel(30)
+      HStack(alignment: .bottom, spacing: 24) { VStack(alignment: .leading, spacing: 14) { CarName(g: g, size: snug ? 48 : 58); Spec(g: g, size: snug ? 15 : 17); Version(g: g, small: snug) }.overRoad(); Spacer(); VStack(alignment: .trailing, spacing: 14) { Paints(g: g, d: snug ? 22 : 26); Cars(g: g, w: snug ? 122 : 142).padding(6).panel(22) } }.padding(.bottom, 18)
+      HStack(spacing: 14) {
+        if snug { VStack(spacing: 6) { ForEach([0, 4], id: \.self) { i in HStack(spacing: 6) { ForEach(Array(g.ui.starts.dropFirst(i).prefix(4))) { RoadCard(g: g, r: $0, stacked: false) } } } }.frame(maxWidth: .infinity) } else { HStack(spacing: 4) { ForEach(g.ui.starts) { RoadCard(g: g, r: $0, stacked: true) } }.frame(maxWidth: .infinity) }
+        PlayButton(g: g, wide: false, h: snug ? 130 : 112) }.padding(10).panel(30)
     }.padding(.top, s.top + 8).padding(.leading, s.left + 4).padding(.trailing, s.right + 4).padding(.bottom, max(s.safe.bottom, 24))
   }
   private var upright: some View {
-    let roomy = s.size.width > 640
+    let roomy = s.size.width > 640, m: CGFloat = roomy ? 32 : 16
     return VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline) { Text("Three Pedals").font(.wide(roomy ? 40 : 28, .heavy)).overRoad(); Spacer(minLength: 0) }
-      Nav(g: g, stretch: !roomy).padding(.top, 12)
+      Nav(g: g, stretch: !roomy).padding(.top, 12).padding(.leading, max(0, s.safe.leading - m)).padding(.trailing, max(0, s.safe.trailing - m)) // a closed iPhone Duo has its camera and clock in the top right corner
       Spacer()
       VStack(alignment: .leading, spacing: 8) { CarName(g: g, size: roomy ? 52 : 38); Spec(g: g, size: 15); Version(g: g, small: !roomy) }.overRoad().padding(.bottom, 14)
       VStack(spacing: 14) {
@@ -32,7 +35,7 @@ struct Home: View { let g: Game; @Environment(\.screen) private var s
         if roomy { LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) { ForEach(g.ui.starts) { RoadCard(g: g, r: $0, stacked: false) } } } else { RoadStrip(g: g).padding(.horizontal, -12) }
         PlayButton(g: g, wide: true, h: 58)
       }.padding(12).panel(32)
-    }.padding(.top, s.top + 4).padding(.horizontal, roomy ? 32 : 16).padding(.bottom, max(s.safe.bottom - 10, 12))
+    }.padding(.top, s.top + 4).padding(.horizontal, m).padding(.bottom, max(s.safe.bottom - 10, 12))
   }
   private var sideways: some View {
     HStack(spacing: 12) {
@@ -75,7 +78,7 @@ private struct RoadCard: View { let g: Game, r: StartInfo, stacked: Bool
     let sub = RoadInfo.miles((info.length - (r.start ?? 0)) / 1609.344)
     Button { withAnimation(.snappy(duration: 0.22)) { g.pick.road = r.id } } label: {
       Group { if stacked { VStack(alignment: .leading, spacing: 0) { HStack(alignment: .top) { art; Spacer(minLength: 0); Text(sub).font(.text(12, .medium)).opacity(0.7) }; Spacer(minLength: 4); Text(r.name).font(.text(15, .semibold)).lineLimit(1).minimumScaleFactor(0.7); Text(r.sub).font(.text(12)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7) }.padding(12).frame(maxWidth: .infinity, alignment: .leading).frame(height: 112) }
-        else { HStack(spacing: 10) { art; VStack(alignment: .leading, spacing: 1) { Text(r.name).font(.text(14, .semibold)).lineLimit(1).minimumScaleFactor(0.8); Text(r.sub).font(.text(12)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7); Text(sub).font(.text(12)).opacity(0.7) }; Spacer(minLength: 0) }.padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 62) } }
+        else { HStack(spacing: 10) { art; VStack(alignment: .leading, spacing: 1) { Text(r.name).font(.text(14, .semibold)).lineLimit(1).minimumScaleFactor(0.7); Text(r.sub).font(.text(12)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7); Text(sub).font(.text(12)).opacity(0.7) }; Spacer(minLength: 0) }.padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 62) } }
       .foregroundStyle(ink).background(on ? AnyShapeStyle(Ink.hi) : AnyShapeStyle(.white.opacity(stacked ? 0 : 0.07)), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }.buttonStyle(Bare()).accessibilityLabel("\(r.name), \(r.sub)").accessibilityAddTraits(on ? .isSelected : [])
   } }

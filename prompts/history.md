@@ -307,3 +307,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 90. > ok i approved all of these
 
 (Simulators for the 17e, 18 Pro, Duo and iPad.)
+
+91. > Fix it
+
+(The Settings button on the iPhone Duo, partly under the camera and clock.)

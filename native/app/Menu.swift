@@ -24,7 +24,7 @@ struct PauseMenu: View { let g: Game; @Environment(\.screen) private var s; @Sta
         Capsule().fill(.white.opacity(0.45)).frame(width: 40, height: 4)
       }.padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 9).frame(maxWidth: 700).panel(s.low ? 26 : 30).contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global).onChanged { push = min(0, $0.translation.height) }.onEnded { d in if d.translation.height < -36 { g.pause(false) }; withAnimation(.snappy) { push = 0 } })
-        .padding(.horizontal, max(s.safe.leading, 10)).padding(.top, max(s.safe.top, 10)).offset(y: push).transition(.move(edge: .top).combined(with: .opacity))
+        .padding(.leading, max(s.safe.leading, 10)).padding(.trailing, max(s.safe.trailing, 10)).padding(.top, max(s.safe.top, 10)).offset(y: push).transition(.move(edge: .top).combined(with: .opacity))
     } }
   private var modes: some View { let two = s.tall && s.phone, l = two ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8)) // two rows on an upright phone
     return l { Segments(["Easy", "Manual"], g.easy ? 0 : 1, h: 44, wide: two) { g.setEasy($0 == 0) }
