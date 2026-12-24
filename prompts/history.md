@@ -317,3 +317,5 @@ In order, in their own words, with what each one led to. Add new requests at the
 93. > Once I verify it on my own iOS device I'll give further instructions to release 2.0 to external testers
 
 94. > push it to github
+
+95. > the game is good.. iOS not crashing anymore. Send 2.0 to external testers now. you installed to my applications folder here?
