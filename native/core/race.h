@@ -4,7 +4,7 @@
 #include "easy.h"
 #include "rail.h"
 namespace tp {
-enum Knock { KNOCK_CAR, KNOCK_RAIL, KNOCK_CONCRETE, KNOCK_EARTH, KNOCKS }; // what was hit
+enum Knock { KNOCK_CAR, KNOCK_RAIL, KNOCK_CONCRETE, KNOCK_EARTH, KNOCK_TYRES, KNOCKS }; // what was hit
 // worth a word on the screen. n: which rival (Pass, Passed), how many bends in a row (Bends), tenths of a second (Slide)
 enum class Said { None, Pass, Passed, Bends, Slide, Tow, Hit };
 struct Rival { Rail* r = nullptr; double gap = 0, lat = 0, kr = 1, fl = .7, hitT = 0, guard = 0, d0 = 0, pass = 0, lane = 0; bool ahead = true, touching = false, front = true; };

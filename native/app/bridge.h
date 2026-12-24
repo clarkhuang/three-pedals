@@ -10,7 +10,7 @@ extern "C" {
 
 enum { TP_CAR_T, TP_CAR_S, TP_CAR_G };                                                                   // js/specs.js ORDER
 enum { TP_BIGSUR, TP_DRAG, TP_RING, TP_LAGUNA, TP_SEBRING, TP_VIR, TP_ROADAMERICA };                     // the order of `roads` in ui.json
-enum { TP_ICE, TP_VANADIUM, TP_GUARDS, TP_WHITE, TP_SHARK, TP_GENTIAN, TP_BLACK, TP_YELLOW };            // js/carbody.js PAINTS
+enum { TP_BLACK, TP_VANADIUM, TP_SILVER, TP_ICE, TP_GUARDS, TP_GENTIAN, TP_CARTAGENA, TP_PROVENCE, TP_LUGANO }; // js/carbody.js PAINTS
 enum { TP_CAM_DRIVER, TP_CAM_CABIN, TP_CAM_CHASE, TP_CAM_LOW, TP_CAM_HOOD, TP_CAM_WHEEL, TP_CAM_SIDE, TP_CAM_DRONE, TP_CAM_ORBIT, TP_CAM_TRACK, TP_CAM_FILM }; // 1.x's cameras.js DRIVE_CAMS; FILM cuts between them by itself
 enum { TP_BOOT, TP_HOME, TP_LOAD, TP_DRIVE, TP_FILM, TP_PODIUM };                                        // mode. LOAD: a drive was asked for and its road is not ready
 enum { TP_NOTE_NONE, TP_NOTE_REVERSE, TP_NOTE_STUCK, TP_NOTE_PUT_BACK,                                    // went into reverse; on the gas and not moving; Easy put the car back on the road

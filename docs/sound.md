@@ -10,6 +10,18 @@ Levels were set from the spectrum of real clips on Freesound, which are not in t
 - The C++ engine gave the same numbers as the JavaScript one before that was removed.
 
 ## Hits and rubbing
-`native/sound/knock.h` makes contact sounds the same way, from noise and resonances: `crash` once for a blow, `rub` for as long as something scrapes. Each has its own voice for another car (panels and plastic), a steel rail (it rings), concrete (dry grind) and a soft bank. Harder and faster is louder and brighter, and the sound comes from the side that touched. `native/sound/knocks.cpp` writes them to sound files to listen to; it is not in the game.
+`native/sound/knock.h` makes contact sounds the same way, from noise and resonances: `crash` once for a blow, `rub` for as long as something scrapes. Each has its own voice for another car, a steel rail (it rings), concrete (dry grind), tyres (a dull thump) and a soft bank. Harder and faster is louder and brighter, and the sound comes from the side that touched.
+
+Every blow has two parts: what was hit, and the car's own body giving way (`Crunch`). That is 36 weak panel tones spread unevenly from about 300 Hz up, each gone in a fraction of a second, with creases that snap at random, a clack of plastic, tearing, and trim landing after. Another car is only this second part. The first version was one strong low tone: 75 % of its energy lay below 200 Hz, and it sounded like a drum. Now 2 % does.
+
+## Tyres
+`native/sound/tyre.h` gives each wheel its own voice, fed with how far it slips, which way, how fast the rubber drags over the road, and its load.
+
+- **Cornering:** rough scrubbing first, then a squeal near the limit whose pitch falls as the slide grows and wanders with the road.
+- **Braking on the limit:** chirps, 10 to 15 a second, as the anti-lock lets go and grips again.
+- **Wheelspin:** a lower, harsher howl with the axle's patter under it, as at a flat-out start in first gear.
+- **Off the road:** stones and grit instead of squeal. **Rolling:** a soft roar that grows with speed.
+
+`native/sound/knocks.cpp` writes all of these to sound files to listen to or measure, alone and over the engine; it is not in the game.
 
 No agent has heard it. The owner's ears are the test; ask how it compares with the videos in `js/evidence.js`.

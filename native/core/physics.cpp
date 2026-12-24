@@ -9,6 +9,7 @@ using js::sin; using js::cos; using js::tan; using js::atan; using js::atan2; us
 namespace {
 constexpr double G = 9.81, RHO = 1.2;
 inline double MF(double r) { return sin(1.5 * atan(1.73 * r)); }
+constexpr double LOOSE = 1.0; // the clutch's hold that keeps tyres already spinning just so
 constexpr double MIX = .2; // side grip the driven tyres give up while they also pull or brake hard, beyond the friction circle, and only where a slide is wanted: 1.x's physics.js
 }
 bool Cars::load(const std::string& path) {
@@ -59,10 +60,33 @@ void Car::step(double dt, const Input& in) {
 	if (tr.closed) { if (ds < -L / 2) { ds += L; lap++; } if (ds > L / 2) { ds -= L; lap--; } } dist += ds; s = q.s; d = q.d; i = q.i;
 	if (autoShift && !rev && shiftT <= 0) autobox();
 }
-// the stretch of track we are on. Out on the run-off another stretch can be nearer: take it, unless its wall stands between us and it
+// the stretch of track we are on. Out on the run-off another stretch can be nearer: take it, unless a wall stands between us and it
 Near Car::near() const {
-	const Near q = tr.nearest(x, z, hint); if (hint < 0 || q.i == hint) return q; int di = std::abs(q.i - hint); if (tr.closed) di = std::min(di, tr.n - di);
-	return di > 12 && std::fabs(q.d) > tr.wallAt(q.i, q.d > 0) - 0.95 ? tr.nearest(x, z, hint, 1e9) : q;
+	const Near q = tr.nearest(x, z, hint); if (hint < 0 || q.i == hint) return q; int di = std::abs(q.i - hint); if (tr.closed) di = std::min(di, tr.n - di); if (di <= 12) return q;
+	return (tr.mapped() ? tr.walled(x, z, tr.x[q.i], tr.z[q.i]) : std::fabs(q.d) > tr.wallAt(q.i, q.d > 0) - 0.95) ? tr.nearest(x, z, hint, 1e9) : q;
+}
+// The body is three round bumpers in a row, nose, middle and tail, which come to 4.5 m by 1.86. lx: which one, ahead of the centre of mass. n points out of what was hit, deep is how far in it is
+constexpr double BUMP[3] = { 1.55, .25, -1.10 }, WIDE = .93;
+// what each thing does to the car: how much of the speed into it comes back, and how hard it holds on to what slides along it. Concrete and steel are smooth, tyres and bark are not
+constexpr double BACK[] = { .16, .10, .28, .08, .12, .22 }, HOLD[] = { .32, .30, .65, .5, .4, .32 };
+void Car::strike(double lx, double nx, double nz, double deep, int kind) {
+	const double S = sin(yaw), C = cos(yaw), nf = nx * S + nz * C, nl = nx * C - nz * S; x += nx * deep; z += nz * deep; rub = 1; struck = kind; if (std::fabs(nl) > .2) hitSide = -sign(nl);
+	const double px = lx - nf * WIDE, py = -nl * WIDE, vf = u - r * py, vl = v + r * px, vn = vf * nf + vl * nl; if (vn >= 0) return; hit = max(hit, -vn);
+	// one blow at the point that touches: it stops that point, turns the car, and drags it back along the wall. The wings fold, which takes the sting out of the turning
+	const double m = c.mass, I = c.inertia * 2.2, rn = px * nl - py * nf, rt = px * nf + py * nl, J = -(1 + BACK[kind]) * vn / (1 / m + rn * rn / I), Jt = clamp((vf * nl - vl * nf) / (1 / m + rt * rt / I), -HOLD[kind] * J, HOLD[kind] * J);
+	u += (J * nf - Jt * nl) / m; v += (J * nl + Jt * nf) / m; r += (J * rn + Jt * rt) / I;
+	if (tr.land()) { _vg = pitchG * u + bankG * v; vy = min(vy, _vg); } // the wall stops the climb up a bank as well
+}
+void Car::collide(const Near& nd, double rel, double x0, double z0) {
+	const double S = sin(yaw), C = cos(yaw), edge = tr.mapped() ? 60 : tr.wallAt(nd.i, nd.d > 0), h = yaw - rel; // past the last thing on the map, 60 m out, there is nothing more to drive on
+	if (std::fabs(nd.d) > edge + 1.05 && hasOk) { hit = max(hit, hypot(u, v)); x = okx; z = okz; u *= -0.25; v *= -0.25; r *= 0.5; return; } // the end of a parapet, or a limit that comes in all at once
+	for (const double lx : BUMP) { const double d = nd.d + lx * sin(rel), in = std::fabs(d) - (edge - .95); if (in > 0) strike(lx, -cos(h) * sign(d), sin(h) * sign(d), tr.mapped() ? min(in, .04) : in, VERGE); } // (that far out the road beside us can change at a stroke: ease the car back)
+	const std::vector<int>& L = tr.around(x, z); if (!L.empty()) for (int go = 0; go < 3; go++) { bool free = true;
+		for (const int i : L) { const Solid& q = tr.solid[i]; const double dx = q.bx - q.ax, dz = q.bz - q.az, l = dx * dx + dz * dz; if ((int)q.kind != TREE && l < 1e-6) continue;
+			for (const double lx : BUMP) { const double px = x + S * lx, pz = z + C * lx, t = l > 0 ? clamp(((px - q.ax) * dx + (pz - q.az) * dz) / l, 0, 1) : 0; double nx = px - q.ax - dx * t, nz = pz - q.az - dz * t; const double D = hypot(nx, nz), R = WIDE + q.r; if (D >= R || D < 1e-9) continue; nx /= D; nz /= D;
+				const bool past = t > 0 && t < 1 && nx * (x - q.ax) + nz * (z - q.az) < 0; free = false; strike(lx, past ? -nx : nx, past ? -nz : nz, past ? R + D : R - D, (int)q.kind); } } // past: that bumper is through already, so back to the side the car is on
+		if (free) break; }
+	if (tr.mapped() && hasOk && tr.walled(x0, z0, x, z)) { x = x0; z = z0; }
 }
 void Car::autobox() {
 	const double uu = max(0, u), rr = rpmFor(gear, uu), ld = thr;
@@ -112,19 +136,23 @@ void Car::sub(double h, const Input& inp) {
 	{ const double f = hasRf ? rf : rpm; rf = f + (rpm - f) * min(1, h * 80); hasRf = true; } if (rf > c.redline) lim = 0.045; if (lim > 0) { lim -= h; th = 0; }
 	// traction control: trims throttle when the rears run past peak slip
 	const double sw = min(1, std::fabs(slide) / .05), mix = MIX * max(sw, min(1, (1 - psm) / .65));
-	const double kr = max(slip[2], slip[3]); if (psm > 0 && inp.throttle > 0 && u > 4) { const double lm = (psm > 0.5 ? 1.0 : 1.7) + std::fabs(slide) / c.apk * 1.4, goal = clamp(1.05 - (kr - lm) * 0.55, 0.1, 1); tc = tc + (goal - tc) * min(1, h * 60); th *= tc; } else tc = 1;
+	const double kr = max(slip[2], slip[3]); if (psm > 0 && inp.throttle > 0 && u > 4) { const double lm = (psm > 0.5 ? 1.0 : 1.7) + std::fabs(slide) / c.apk * 1.4 + keen * 1.25 / (0.085 * max(u, 2.5)), goal = clamp(1.05 - (kr - lm) * 0.55, 0.1, 1); tc = tc + (goal - tc) * min(1, h * 60); th *= tc; } else tc = 1;
 	const double na = torqueAt(c, rpm), base = c.turbo ? 0.52 : 1, wantB = thr * clamp((rpm - 1200) / 1400, 0, 1);
 	boost += (wantB - boost) * (1 - exp(-h / (wantB > boost ? c.lag * (1 + 1500 / max(1500, rpm)) * 0.7 : 0.15)));
 	const double drag = (c.turbo ? 24 : 26) + rpm * (c.turbo ? 0.0058 : 0.0066); double Te = na * th * (base + (1 - base) * boost) - drag * (1 - th) * (rpm > c.idle ? 1 : 0);
 	if (rpm < c.idle) Te += (c.idle - rpm) * 0.6; torque = Te;
 	const double we = rpm / 9.549, wg = wr * gr, dw = we - wg; double Td = 0, Ieq = 0;
-	const bool slipping = clutch < 0.98 || (wg * 9.549 < c.idle * 1.25 && gear == 1) || std::fabs(dw) > 22;
+	const bool slipping = clutch < 0.98 || wg * 9.549 < c.idle * 1.25 /* in any gear: a wall can stop the car in third */ || std::fabs(dw) > 22;
 	if (slipping) {
 		/* on grass, and in reverse, let the clutch bite harder so the car can free itself */ const bool launch = gear == 1 && th > 0.1 && wg * 9.549 < c.launch;
-		const double trac = c.mu * mus * (W[2] + W[3]) * c.Rr / (std::fabs(gr) * c.eff) * (0.78 + 0.05 * clamp(u, 0, 4)) * (rev || isOff ? 1.6 : 1), cap = rev ? min(trac, max(0, Te) * clamp((rpm - 700) / 1200, 0.25, 0.98) + max(0, rpm - 1900) * 0.3) : launch ? min(trac, max(0, Te) * 0.98 + clamp((rpm - c.launch * (0.35 + 0.65 * th)) * 0.45, -Te, 420)) : 620;
-		Td = sign(dw) * max(0, cap) * clutch * min(1, std::fabs(dw) / 6); if (gear == 1 && th < 0.05 && std::fabs(u) < 5) Td = 0;
+		// flat to the floor from rest the clutch is dropped once the revs are up, not fed in: the tyres break loose, spin a while, and are caught again, by stability control or by the car's own speed. keen: how fast they are let spin, m/s
+		if (!launch || thr < 0.85 || isOff) drop = false; else if (u < 3 && rpm > c.launch * 0.88) drop = true;
+		keen = drop ? (psm > 0.5 ? 2.6 : psm > 0 ? 3.8 : 5) * clamp(1 - u / (psm > 0.5 ? 6 : 9), 0, 1) : 0;
+		const double spun = (skid[2] + skid[3]) / 2, bite = keen <= 0 ? 0.78 + 0.05 * clamp(u, 0, 4) : max(slip[2], slip[3]) > 1.3 ? clamp(LOOSE + (keen - spun) * 0.2, 0.6, 1.9) : 1.9;
+		const double trac = c.mu * mus * (W[2] + W[3]) * c.Rr / (std::fabs(gr) * c.eff) * (rev || isOff ? 1.6 * (0.78 + 0.05 * clamp(u, 0, 4)) : bite), cap = rev ? min(trac, max(0, Te) * clamp((rpm - 700) / 1200, 0.25, 0.98) + max(0, rpm - 1900) * 0.3) : keen > 0 ? min(trac, max(0, Te) + max(0, rpm - c.launch * 0.55) * 1.2) /* the flywheel's own energy goes into it */ : launch ? min(trac, max(0, Te) * 0.98 + clamp((rpm - c.launch * (0.35 + 0.65 * th)) * 0.45, -Te, 420)) : gear > 1 && shiftT <= 0 && wg * 9.549 < c.idle * 1.25 ? min(trac, max(0, Te) * 0.98 + clamp((rpm - c.idle * 1.8) * 0.45, -Te, 420)) : 620;
+		Td = sign(dw) * max(0, cap) * clutch * min(1, std::fabs(dw) / 6); if (th < 0.05 && (gear == 1 ? std::fabs(u) < 5 : wg * 9.549 < c.idle * 1.25)) Td = 0;
 		const bool lk = shiftT > 0 && clutch < 0.05; if (!(lk && (blip != 0 || up))) rpm = clamp((we + (Te - Td) / c.Ie * h) * 9.549, 300, c.redline * 1.03);
-	} else { Td = Te; Ieq = c.Ie * gr * gr / 2; rpm = wg * 9.549; }
+	} else { keen = 0; drop = false; Td = Te; Ieq = c.Ie * gr * gr / 2; rpm = wg * 9.549; }
 	const double Tw = Td * gr * (Td > 0 ? c.eff : 1) / 2, lsd = clamp((w[2] - w[3]) * 55, -c.lsd, c.lsd) + (std::fabs(w[2] - w[3]) > .5 ? sign(w[2] - w[3]) * std::fabs(Tw) * (Tw > 0 ? c.lockOn : c.lockOff) : 0);
 	// tyres
 	double Fx = 0, Fy = 0, Mz = 0; const double yb = brk * c.brake * m, st = steer, rsn = rs;
@@ -134,7 +162,7 @@ void Car::sub(double h, const Input& inp) {
 		const double ta = atan2(wy, den); alpha[q_] += (ta - alpha[q_]) * min(1, h * den / (front ? 0.26 : 0.32));
 		const double kap = (w[q_] * R - wx) / den, sx = kap / 0.085, sy = alpha[q_] / (front ? c.apk : c.apk * 0.86), rh = hypot(sx, sy) + 1e-6;
 		const double Fz = W[q_], mu = c.mu * mus * (front ? c.bal + 0.05 : c.rearMu) * (1 - 0.045 * (Fz / 3700 - 1)), F = mu * Fz * MF(rh);
-		const double fx = F * sx / rh, fy = -F * sy / rh * (front ? 1 : 1 - mix * min(1, std::fabs(sx))); slip[q_] = std::fabs(rh);
+		const double fx = F * sx / rh, fy = -F * sy / rh * (front ? 1 : 1 - mix * min(1, std::fabs(sx))); slip[q_] = std::fabs(rh); drive[q_] = sx; skid[q_] = hypot(w[q_] * R - wx, wy);
 		const double wt = W[0] + W[1] + W[2] + W[3] + 1, rb = 0.88 * (W[2] + W[3]) / wt, bias = front ? 1 - rb : rb; double Tb = yb * bias * R / 2; if (std::fabs(sx) > 1.0 && sx < 0) Tb *= clamp(1.9 - std::fabs(sx), 0.15, 1); // ABS
 		const double I = 1.35 + (front ? 0 : Ieq), T = front ? 0 : Tw + (left ? -lsd : lsd), dF = mu * Fz * 2.6 / 0.085 * R / den * (rh > 1.2 ? 0.2 : 1);
 		double nw = w[q_] + h * (T - fx * R) / (I + h * R * dF); const double db = h * Tb / (I + h * R * dF); nw = std::fabs(nw) <= db ? (std::fabs(wx) < 1 ? 0 : nw - sign(nw) * min(db, std::fabs(nw))) : nw - sign(nw) * db; w[q_] = nw; spin[q_] += nw * h;
@@ -146,16 +174,7 @@ void Car::sub(double h, const Input& inp) {
 	this->u += (axb + r * v) * h; this->v += (ayb - r * u) * h; this->r += Mz / c.inertia * h; if (hold) { this->u *= 0.9; this->v *= 0.9; this->r *= 0.8; }
 	if (this->u < -6) this->u = -6; const double kf = 1 - exp(-h * 18); ax += (Fx / m - ax) * kf; ay += (Fy / m - ay) * kf;
 	yaw += this->r * h; const double S = sin(yaw), C = cos(yaw); x += (S * this->u + C * this->v) * h; z += (C * this->u - S * this->v) * h;
-	// barrier
-	const double wall = tr.wallAt(nd.i, nd.d > 0);
-	if (std::fabs(nd.d) > wall + 1.05 && hasOk) { // drove into the end of a wall, or one that runs across: stop there
-		hit = max(hit, hypot(this->u, this->v)); x = okx; z = okz; this->u *= -0.25; this->v *= -0.25; this->r *= 0.5; if (tr.land()) vy = min(vy, 0);
-	} else if (std::fabs(nd.d) > wall - 0.95) {
-		const double sg = sign(nd.d), nx = -cos(p.h) * sg, nz = sin(p.h) * sg, ov = std::fabs(nd.d) - (wall - 0.95); x += nx * ov; z += nz * ov; rub = 1;
-		double wx = S * this->u + C * this->v, wz = C * this->u - S * this->v; const double vn = wx * nx + wz * nz;
-		if (vn < 0) { hit = max(hit, -vn); wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; const double f = 1 - min(0.45, -vn * 0.03) - (spd > 3 ? h * 0.25 : 0); /* bent metal, then the drag of leaning on it */ wx *= f; wz *= f; this->u = S * wx + C * wz; this->v = C * wx - S * wz; if (tr.land()) { _vg = gf * this->u + gl * this->v; vy = min(vy, _vg); } /* the wall stops the climb up a bank as well */ this->r *= 0.5; double e = yaw - p.h; e = atan2(sin(e), cos(e)); if (std::fabs(e) < 1.2) yaw -= e * 0.15; }
-	}
-	if (std::fabs(nd.d) <= wall + 1.05) { okx = x0; okz = z0; hasOk = true; }
+	collide(nd, yaw - p.h, x0, z0); if (std::fabs(nd.d) <= (tr.mapped() ? 60 : tr.wallAt(nd.i, nd.d > 0)) + 1.05) { okx = x0; okz = z0; hasOk = true; }
 	// visible body motion
 	const double tr0 = clamp(ay * (c.wing ? 0.0030 : 0.0042), -.06, .06), tp_ = clamp(-ax * (c.wing ? 0.0018 : 0.0026), -.04, .04);
 	vroll += ((tr0 - roll) * 130 - vroll * 15) * h; roll += vroll * h; vpitch += ((tp_ - pitch) * 150 - vpitch * 15) * h; pitch += vpitch * h;

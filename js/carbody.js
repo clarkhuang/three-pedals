@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { body as measured } from './carnet.js'; import { REG, VERT, VSET } from './carskin.js'; import { addParts } from './carparts.js'; import { buildWheel } from './wheels.js'; import { addDetail, addCabin } from './cardetail.js';
+// Porsche's Shades, then its Dreams, as the US configurator offered them for the 2027 Carrera T on 24 December 2026, in its order. Measured on its own pictures against the same car in white and in black, in the studio and in the sun: docs/data-sources.md
 export const PAINTS = {
-  ice: { name: 'Ice Grey Metallic', c: [.325, .366, .394], m: .55, r: .42 }, vanadium: { name: 'Vanadium Grey Metallic', c: [.150, .198, .262], m: .62, r: .42 }, guards: { name: 'Guards Red', c: [.62, .012, .012], m: 0, r: .5 }, white: { name: 'White', c: [.80, .80, .78], m: 0, r: .5 },
-  shark: { name: 'Shark Blue', c: [.008, .115, .40], m: 0, r: .5 }, gentian: { name: 'Gentian Blue Metallic', c: [.018, .040, .115], m: .7, r: .35 }, black: { name: 'Jet Black Metallic', c: [.012, .013, .015], m: .6, r: .35 }, yellow: { name: 'Racing Yellow', c: [.83, .53, .01], m: 0, r: .5 },
+  black: { name: 'Jet Black Metallic', set: 'Shades', c: [.012, .013, .015], m: .6, r: .35 }, vanadium: { name: 'Vanadium Grey Metallic', set: 'Shades', c: [.128, .164, .218], m: .62, r: .42 }, silver: { name: 'GT Silver Metallic', set: 'Shades', c: [.37, .38, .43], m: .6, r: .40 }, ice: { name: 'Ice Grey Metallic', set: 'Shades', c: [.52, .54, .59], m: .25, r: .42 },
+  guards: { name: 'Guards Red', set: 'Dreams', c: [.52, .004, .012], m: 0, r: .5 }, gentian: { name: 'Gentian Blue Metallic', set: 'Dreams', c: [.006, .024, .105], m: .6, r: .35 }, cartagena: { name: 'Cartagena Yellow Metallic', set: 'Dreams', c: [.80, .67, .24], m: .2, r: .42 }, provence: { name: 'Provence', set: 'Dreams', c: [.25, .205, .240], m: 0, r: .5 }, lugano: { name: 'Lugano Blue', set: 'Dreams', c: [.004, .125, .31], m: 0, r: .5 },
 };
 // satin paint protection film: a clear layer whose surface scatters. r: its roughness, base: what the metallic below looks like through it, haze: light it scatters back on its own, dim: how much darker the paint reads, coat: strength of its own sheen
 export const FILM = { r: .47, base: .56, haze: .003, dim: .76, coat: .62 };

@@ -11,7 +11,7 @@ func snap(_ f: (inout TPSnapshot) -> Void) { var s = TPSnapshot(); s.mode = Int3
 func cases() -> [Case] {
   let chase = "n/new1.png", hero = "ft1.png"; var L: [Case] = []; func all(_ n: String, _ b: String, _ k: [String] = ["mac", "land", "tall"], scroll: CGFloat = 0, _ f: @escaping (Game) -> Void) { for q in k { L.append(Case(n, b, q, scroll: scroll, f)) } }
   let home = { (_: Game) in snap { $0.mode = Int32(TP_HOME) } }
-  all("home", hero, ["mac", "land", "tall", "pad"], home); all("home2", "fs1.png", ["mac"]) { g in g.pick = Pick(car: "s", road: "ring:13820"); g.set(satin: false); home(g) }
+  all("home", hero, ["mac", "land", "tall", "pad"], home); all("home2", "fs1.png", ["mac"]) { g in g.pick = Pick(car: "s", road: "ring:13820"); home(g) }
   all("easy", chase, ["mac", "land", "tall", "pad"]) { _ in snap { _ in } }
   all("manual", chase, ["mac", "land", "tall", "pad"]) { g in g.pick.mode = "m"; snap { $0.easy = 0; $0.rpm = 7350; $0.gear = 2; $0.speed = 34.4; $0.brake = 0.1 } }
   all("note", chase, ["mac", "land", "tall"]) { _ in snap { $0.note = Int32(TP_NOTE_STUCK); $0.noteN = 1; $0.time = 4 } }

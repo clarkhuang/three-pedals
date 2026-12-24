@@ -2,7 +2,7 @@ import numpy as np,sys
 from PIL import Image,ImageFilter,ImageDraw
 A='../../assets/';V=['ext-low-front-left','ext-low-side-left','ext-low-rear-left','ext-high-rear-left','ext-low-front','ext-low-rear','ext-low-front-left-wheel','int-front-dashboard','int-front-seats','int-rear-seats'];E={'t':'Oasis','s':'Oasis','g':'WindTunnel'}
 import os;os.makedirs(A+'photos',exist_ok=True);tot=0
-n=sys.argv[1];src=lambda f:next(q for q in(f'../../reference/satin/{f}',f'../../reference/configurator/{f}') if os.path.exists(q)) # satin film version first
+n=sys.argv[1];src=lambda f:next(q for q in(f'../../reference/satin/{f}',f'../../reference/studio/{n}_black_'+f.split('_ext-')[-1] if n=='s' else '',f'../../reference/configurator/{f}') if os.path.exists(q)) # a satin film version first, if satin.py made one; then the S in Jet Black, which Porsche's studio pictures have
 for i,v in enumerate(V):
     im=Image.open(src(f'{n}_{E[n]}_{v}.jpg')).convert('RGB');p=A+f'photos/{n}{i}.webp';im.save(p,quality=88,method=5);im.resize((320,180),Image.LANCZOS).save(A+f'photos/{n}{i}s.webp',quality=78);tot+=os.path.getsize(p)
 print(n,tot//1024,'KB')

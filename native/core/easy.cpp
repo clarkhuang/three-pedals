@@ -5,7 +5,7 @@ namespace tp {
 using js::sin; using js::cos; using js::atan; using js::atan2;
 namespace { constexpr double G = 9.81; }
 Easy::Easy(Car& car, const Line& l, const Line& prof) : k(car), tr(car.tr), line(l) {
-	if (!tr.circuit) for (size_t i = 0; i < line.d.size(); i++) line.d.set(i, max(l.d[i], 1.75 - tr.width / 2));
+	if (!tr.circuit) for (size_t i = 0; i < line.d.size(); i++) line.d.set(i, max(l.d[i], 1.75 - tr.width / 2 + (tr.ap.empty() ? 0 : .4 * clamp(1 - tr.ap[i] / 28, 0, 1)))); // and more room beside a parapet
 	line.v = F32(tr.n);
 	LineOpts o; if (tr.circuit) { o.grip = tr.name == "ring" ? .91 : .96; o.brake = tr.name == "ring" ? .72 : .78; speedProfile(tr, car.c, line, o); } else line.v = prof.v;
 	push = line; push.v = F32(tr.n); LineOpts q; q.grip = tr.circuit ? tr.name == "ring" ? .97 : 1 : .82; q.brake = tr.circuit ? .88 : .72; speedProfile(tr, car.c, push, q); // how fast holding the gas may go

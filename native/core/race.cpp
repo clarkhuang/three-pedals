@@ -6,6 +6,7 @@ Race::Race(Car& car, const Line& l, Easy& ea) : k(car), tr(car.tr), line(l), e(e
 void Race::add(Rail& r, double gap, double pass) { Rival a; a.r = &r; a.gap = a.lane = gap; a.ahead = a.front = gap > 0; a.pass = pass; a.d0 = r.d; rivals.push_back(a); }
 void Race::say(Said s, int q, double hush) { if (quiet > 0) return; said = s; n = q; saidN++; quiet = hush; }
 Knock Race::beside(bool left) const {
+	switch (k.struck) { case CONCRETE: case BUILDING: return KNOCK_CONCRETE; case FENCE: return KNOCK_RAIL; case TYRES: return KNOCK_TYRES; case TREE: return KNOCK_EARTH; }
 	if (tr.id == "ring") return KNOCK_RAIL; if (tr.circuit) return KNOCK_CONCRETE; const double sd = left ? 1 : -1; const Pt p = tr.point(k.s, sd * (tr.width / 2 + 9)); // Big Sur and the Dragon: a rail where the ground falls away, as js/road.js builds it, and a bank everywhere else
 	return tr.at(k.s).y - tr.height(p.x, p.z) > 2.6 && (tr.sp.empty() || tr.ap[tr.wrap((int)jsround(k.s / tr.step))] > 3) ? KNOCK_RAIL : KNOCK_EARTH;
 }
@@ -63,7 +64,7 @@ void Race::step(double dt, bool over) {
 		if (a.ahead && a.gap < -3.5) { a.ahead = false; if (!over) { if (easy) e.flow = min(1, e.flow + .06); quiet = 0; say(Said::Pass, (int)i, 2.2); } } else if (!a.ahead && a.gap > 3.5) { a.ahead = true; if (!over) say(Said::Passed, (int)i, 2.2); }
 	}
 	const double was = tow; tow += clamp((draft ? 1 : 0) - tow, -dt / .7, dt / 1.3); k.wake = tow; e.tow = tow; if (easy && was < .9 && tow >= .9 && !over) say(Said::Tow, 0, 3);
-	const bool left = k.d > 0; wallT -= dt; if (k.hit > 1.2 && wallT <= 0) { wallT = .4; touches++; spoilt = true; bends = 0; const double q = min(1, .12 + (k.hit - 1) * .075); hit = { q, left ? 1. : -1., beside(left) }; lose(.08 + .35 * q); if (q > .4) say(Said::Hit, 1, 2.5); }
+	const bool left = k.struck == VERGE ? k.d > 0 : k.hitSide > 0; wallT -= dt; if (k.hit > 1.2 && wallT <= 0) { wallT = .4; touches++; spoilt = true; bends = 0; const double q = min(1, .12 + (k.hit - 1) * .075); hit = { q, left ? 1. : -1., beside(left) }; lose(.08 + .35 * q); if (q > .4) say(Said::Hit, 1, 2.5); }
 	if (k.rub > .5 && k.speed() > 2) { wall.level = clamp(.35 + k.speed() / 45, 0, 1); wall.slip = k.speed(); wall.side = left ? 1 : -1; wall.kind = beside(left); lose(.16 * dt); }
 	credit(dt, over);
 }

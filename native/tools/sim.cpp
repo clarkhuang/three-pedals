@@ -3,9 +3,12 @@
 //   sim laps [roads]       the rivals' lap times on every road, and a test driver's on the circuits
 //   sim easy [roads] [cars]   Easy driven by a stand-in for a person: left and right keys only, a fifth of a second late, aiming at the painted line; with and without the gas held, with Power Drift, and with nobody steering, which must not give a clean drive
 //   sim race [roads] [cars]   the same person racing the other two, tidy, average and clumsy: Easy should be won by the first, close for the second and lost by the third
+//   sim walls [roads]      drives at every wall on the map, at three angles and two speeds, then wanders for twenty minutes, and says where the car got through one
+//   sim bump                one wall, hit at three angles and three speeds: what the car does next
 //   sim drift [cars]       how each car slides on a flat pad, with stability control on, Sport and off, by someone who only holds the wheel and by someone who catches it
 #include "../core/race.h"
 #include "../src/json.h"
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -86,7 +89,27 @@ static int drift(const std::string& who) {
 	}
 	return 0;
 }
+// the walls as the picture draws them, straight from the map: kept apart from the driving's own idea of them, which is what is being tested
+struct Drawn { std::vector<std::array<double, 5>> seg; std::map<std::pair<int, int>, std::vector<int>> at; static constexpr double C = 25;
+	explicit Drawn(const Track& t) { for (const auto& w : t.walls) for (size_t k = 1; k + 3 < w.size(); k += 2) { const int n = (int)seg.size(); seg.push_back({ w[k], w[k + 1], w[k + 2], w[k + 3], w[0] }); const double l = std::hypot(w[k + 2] - w[k], w[k + 3] - w[k + 1]); std::pair<int, int> was{ 1 << 30, 0 }; for (double q = 0; q <= l + 2; q += 2) { const double f = l > 0 ? min(1, q / l) : 0; const std::pair<int, int> c{ (int)std::floor((w[k] + (w[k + 2] - w[k]) * f) / C), (int)std::floor((w[k + 1] + (w[k + 3] - w[k + 1]) * f) / C) }; if (c != was) at[was = c].push_back(n); } } }
+	int crossed(double ax, double az, double bx, double bz) const { const int i = (int)std::floor(bx / C), j = (int)std::floor(bz / C); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { const auto l = at.find({ i + a, j + b }); if (l == at.end()) continue; for (const int n : l->second) { const auto& s = seg[n]; auto side = [](double px, double pz, double qx, double qz, double x, double z) { return (qx - px) * (z - pz) - (qz - pz) * (x - px); }; if (side(s[0], s[1], s[2], s[3], ax, az) * side(s[0], s[1], s[2], s[3], bx, bz) < 0 && side(ax, az, bx, bz, s[0], s[1]) * side(ax, az, bx, bz, s[2], s[3]) < 0) return n; } } return -1; }
+};
+// one wall, hit at three angles and three speeds: how hard, what is left of the speed, which way the car ends up pointing against the wall, and how far it bounced off
+static int bump() {
+	Track tr; if (!road(tr, "flat")) return 1; for (const CarSpec& c : cars.all) for (double turn : { 10., 30., 80. }) { printf("%-14s %2.0f degrees", c.name.c_str(), turn); for (double mph : { 30., 70., 120. }) { Car k(c, tr); k.place(5000, 3, mph / 2.23694); k.yaw += turn / 57.2958; k.psm = 1; Input q; q.throttle = .3; double hard = 0, t = 0, off = 0, most = 0, first = -1; for (; t < 4 && (first < 0 || t < first + 1.5); t += 1 / 120.) { q.steer = 0; k.step(1 / 120., q); hard = max(hard, k.hit); if (k.hit > 1 && first < 0) first = t; if (first >= 0) { off = max(off, 9.25 - k.d); most = max(most, std::fabs(std::remainder(k.yaw - tr.h[0], 2 * PI)) * 57.3); } }
+		printf(" | %3.0f mph: blow %4.1f m/s, then %3.0f mph at %4.0f deg (most %3.0f), %.1f m off it", mph, hard, k.mph(), std::remainder(k.yaw - tr.h[0], 2 * PI) * 57.3, most, off); } puts(""); }
+	return 0;
+}
+static int walls(const std::string& id) {
+	Track tr; if (!road(tr, id)) return 1; if (tr.walls.empty()) { printf("%-11s no mapped walls\n", id.c_str()); return 0; } const Drawn D(tr); const CarSpec& c = cars.all[0]; int runs = 0, through = 0, hits = 0, stuck = 0, jumps = 0; double worst = 0; std::map<int, int> where; const double dt = 1 / 60.;
+	auto go = [&](Car& k, const Input& in) { const double ax = k.x, az = k.z; k.step(dt, in); const double far = std::hypot(k.x - ax, k.z - az); worst = max(worst, far - k.speed() * dt); if (far > k.speed() * dt + 1.5) { jumps++; if (getenv("TELL")) printf("  %s: moved %.1f m at %.0f, %.1f from the middle, against %d\n", id.c_str(), far, k.s, k.d, k.struck); } if (D.crossed(ax, az, k.x, k.z) < 0) return true; where[int(k.s / 50) * 50]++; return false; };
+	for (double s = 0; s < tr.length; s += 9) for (int sd : { 1, -1 }) for (double turn : { .28, .75, 1.45 }) for (double v : { 22., 55. }) {
+		Car k(c, tr); k.place(s, 0, v); k.yaw += sd * turn; runs++; bool in = true, hit = false; Input q; q.raw = true; q.throttle = 1; for (double t = 0; t < 3.2 && in; t += dt) { q.steer = t > 1.6 ? sd * .2 : 0; in = go(k, q); hit |= k.hit > 1; } through += !in; hits += hit;
+	}
+	const int straight = through; { uint32_t seed = 7; auto R = [&] { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed * 2.3283064e-10; }; Car k(c, tr); k.place(190, 0, 20); Input q; q.reverse = true; double hold = 0, slow = 0; for (double t = 0; t < 1200; t += dt) { if ((hold -= dt) < 0) { hold = .4 + R() * 2.2; q.steer = R() * 2 - 1; q.throttle = R() < .85; q.brake = !q.throttle && R() < .7; } if (!go(k, q)) { through++; k.place(k.s, 0, 20); } slow = k.speed() < 1 ? slow + dt : 0; if (slow > 5) { stuck++; slow = 0; k.place(k.s, 0, 20); } } }
+	std::string at; for (auto& q : where) at += " " + std::to_string(q.first) + (q.second > 1 ? "x" + std::to_string(q.second) : ""); const bool ok = !through && !jumps; printf("%s %-11s %d runs at the walls, %d hit something, %d got through; wandering, %d got through, stuck %d; moved %.1f m in one step at worst (%d over 1.5)%s%s\n", ok ? "ok  " : "FAIL", id.c_str(), runs, hits, straight, through - straight, stuck, worst, jumps, at.empty() ? "" : "; at", at.c_str()); return !ok;
+}
 int main(int n, char** a) {
 	const std::string job = n > 1 ? a[1] : ""; if (!cars.load(root + "/data/cars.json")) { puts("no data: run node native/tools/core-data.mjs"); return 2; } const char* all = "bigsur,drag,ring,laguna,sebring,vir,roadamerica"; int bad = 0;
-	if (job == "specs") bad = specs(); else if (job == "drift") bad = drift(n > 2 ? a[2] : "tsg"); else for (const std::string& r : list(n > 2 ? a[2] : all)) bad += job == "easy" ? easy(r, n > 3 ? a[3] : "t") : job == "race" ? race(r, n > 3 ? a[3] : "t") : job == "laps" ? laps(r) : 1; return bad ? 1 : 0;
+	if (job == "specs") bad = specs(); else if (job == "bump") bad = bump(); else if (job == "drift") bad = drift(n > 2 ? a[2] : "tsg"); else for (const std::string& r : list(n > 2 ? a[2] : all)) bad += job == "easy" ? easy(r, n > 3 ? a[3] : "t") : job == "race" ? race(r, n > 3 ? a[3] : "t") : job == "laps" ? laps(r) : job == "walls" ? walls(r) : 1; return bad ? 1 : 0;
 }

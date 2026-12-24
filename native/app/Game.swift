@@ -29,7 +29,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   struct PhotoAt: Equatable { var car: String, i = 0 }
 
   init() {
-    input = Input(keys); let at = { (p: String) in Res.ui.paints.firstIndex { $0.id == p } ?? 0 }; paint = Dictionary(uniqueKeysWithValues: Res.ui.cars.flatMap { [($0.id, at($0.paint)), ($0.id + "+", at($0.loaded.paint))] }); satin = Dictionary(uniqueKeysWithValues: Res.ui.order.flatMap { [($0, true), ($0 + "+", false)] })
+    input = Input(keys); let at = { (p: String) in Res.ui.paints.firstIndex { $0.id == p } ?? 0 }; paint = Dictionary(uniqueKeysWithValues: Res.ui.cars.flatMap { [($0.id, at($0.paint)), ($0.id + "+", at($0.loaded.paint))] }); satin = Dictionary(uniqueKeysWithValues: Res.ui.order.flatMap { [($0, false), ($0 + "+", false)] })
     #if os(iOS)
     touch = true
     #else

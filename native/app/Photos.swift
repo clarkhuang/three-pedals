@@ -14,7 +14,7 @@ struct PhotosPage: View { let g: Game; @Environment(\.screen) private var s; @St
         HStack { Segments(g.ui.cars.map(\.name), g.ui.index(p.car), h: 44, size: s.phone ? 14 : 15, glassy: true) { g.photos!.car = g.ui.order[$0] }; Spacer(); Button { g.photos = nil } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)) }.buttonStyle(Pill(pad: 0)).accessibilityLabel("Close") }
         Spacer()
         Text(P.views[p.i]).font(.wide(s.phone ? 19 : 30, .heavy)).overRoad()
-        Text("\(Text("\(c.name), \(P.paint[p.car]!)\(p.i > 6 ? "" : p.car == "s" ? ". Recoloured from Porsche’s Vanadium Grey picture, satin film added" : ". Satin film added to Porsche’s picture")\(s.phone ? "\n" : "  ")").foregroundStyle(Ink.mid))\(Text(.init("[Open it on porsche.com](\(P.links[p.car]!))")))").font(.text(s.phone ? 13 : 15)).tint(Ink.hi).padding(.top, 4).overRoad()
+        Text("\(Text("\(c.name), \(P.paint[p.car]!)\(s.phone ? "\n" : "  ")").foregroundStyle(Ink.mid))\(Text(.init("[Open it on porsche.com](\(P.links[p.car]!))")))").font(.text(s.phone ? 13 : 15)).tint(Ink.hi).padding(.top, 4).overRoad()
         if !s.low { thumbs(p).padding(.top, 14) }
       }.padding(.leading, s.left).padding(.trailing, s.right).padding(.top, s.top + 4).padding(.bottom, max(s.safe.bottom, 20))
     }.foregroundStyle(Ink.hi).animation(.easeOut(duration: 0.22), value: p) }

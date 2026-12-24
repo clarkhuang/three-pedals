@@ -35,10 +35,10 @@ Road lines and terrain heights (`assets/geo`), aerial photos, building outlines,
 | `native/fetch.sh` | Gets the engine at its pinned version, applies `engine.patch`, links our shaders in |
 | `native/export.sh`, `native/tools/` | Turns the cars, roads, trees and cabins into packs under `build/native` |
 | `native/src/` | `game` the modes, `stage` the light and picture, `pack` materials, `forest` trees and grass, `carmodel`, `cabin`, `rig` cameras, `pace` picture quality, `robot` test scripts |
-| `native/core/`, `native/sound/` | Physics, Easy, the race against the rivals (`race`), the painted line (`guide`), engine sound and contact sound (`knock.h`) |
+| `native/core/`, `native/sound/` | Physics, Easy, the race against the rivals (`race`), the painted line (`guide`), engine sound, contact sound (`knock.h`) and tyre sound (`tyre.h`) |
 | `native/app/` | Menus in SwiftUI, shared by Mac and iPhone |
 | `native/shaders/` | Road and ground surfaces, sun through leaves and cloud shadows (`tpSun`), sky, haze, film grade, motion blur |
-| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, drifting |
+| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, drifting, blows at a wall (`bump`), and thousands of runs at every wall to see that none gets through (`walls`) |
 | `native/mac/`, `native/ios/` | The two hosts |
 
 ```bash

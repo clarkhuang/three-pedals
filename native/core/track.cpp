@@ -8,7 +8,8 @@
 namespace tp {
 using js::sin; using js::cos; using js::hypot;
 namespace {
-constexpr double CELL = 40;
+constexpr double CELL = 40, SQ = 8, REACH = 2.8; // REACH: from a car's middle to the end of its nose, and a little
+inline int64_t square(int a, int b) { return (int64_t)a << 32 | (uint32_t)b; }
 std::string slurp(const std::string& p) { std::string r; if (FILE* f = fopen(p.c_str(), "rb")) { char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) r.append(b, n); fclose(f); } return r; }
 // floor(x/40)*73856093 ^ floor(z/40)*19349663 with JS's ToInt32; collisions are kept, they decide the order of a search
 inline int32_t key(double cx, double cz) { return (int32_t)(uint32_t)(int64_t)(cx * 73856093) ^ (int32_t)(uint32_t)(int64_t)(cz * 19349663); }
@@ -19,8 +20,8 @@ bool Track::load(const std::string& dir) {
 	id = j["id"].s; name = j["name"].s; closed = j["closed"].n != 0; width = j["width"].n; step = j["step"].n; length = j["length"].n; n = (int)j["n"].n; hasSea = j.has("sea") && j["sea"].type == Json::Num; sea = j["sea"].n;
 	const Json& L = j["look"]; look = Look(); look.circuit = circuit = L["circuit"].n != 0; look.real = L["real"].n != 0; look.hasWall = L["wall"].n != 0; if (look.hasWall) look.wall = L["wall"].n; look.grip = L["grip"].n; if (L.has("fill")) look.fill = L["fill"].n; look.homeS = L["home"][0].n; look.homePace = L["home"][1].n;
 	const Json& A = j["arrays"];
-	auto take = [&](const char* k, auto& v) { v.clear(); if (!A.has(k)) return; v.resize((size_t)A[k][1].n); std::memcpy(v.data(), bin.data() + (size_t)A[k][0].n, v.size() * sizeof(v[0])); };
-	take("x", x.a); take("z", z.a); take("y", y.a); take("h", h.a); take("k", k.a); take("bank", bank.a); take("g", g.a); take("kv", kv.a); take("sp", sp.a); take("ap", ap.a); take("wl0", wl[0].a); take("wl1", wl[1].a); take("terrain", terrain); take("bare", bare);
+	auto take = [&](const char* k, auto& v, size_t unit = 0) { if (!unit) unit = sizeof(v[0]); v.clear(); if (!A.has(k)) return; v.resize((size_t)A[k][1].n * unit / sizeof(v[0])); std::memcpy(v.data(), bin.data() + (size_t)A[k][0].n, v.size() * sizeof(v[0])); };
+	take("x", x.a); take("z", z.a); take("y", y.a); take("h", h.a); take("k", k.a); take("bank", bank.a); take("g", g.a); take("kv", kv.a); take("sp", sp.a); take("ap", ap.a); take("wl0", wl[0].a); take("wl1", wl[1].a); take("terrain", terrain); take("bare", bare); take("solid", solid, 4); /* counted in numbers, six to a wall */
 	names.clear(); for (const Json& q : j["names"].a) names.push_back({ q[0].n, q[1].s });
 	walls.clear(); for (const Json& w : j["walls"].a) { walls.emplace_back(); for (const Json& v : w.a) walls.back().push_back(v.n); }
 	spans.clear(); for (const Json& q : j["spans"].a) spans.push_back({ q[0].n, q[1].n });
@@ -28,7 +29,17 @@ bool Track::load(const std::string& dir) {
 	const Json& T = j["terrain"]; tx0 = T["x0"].n; tz0 = T["z0"].n; tcell = T["cell"].n; tnx = (int)T["nx"].n; tnz = (int)T["nz"].n;
 	const Json& G = j["ground"]; gx0 = G["x0"].n; gz0 = G["z0"].n; gcell = G["cell"].n; gw = (int)G["w"].n; gh = (int)G["h"].n;
 	hash.clear(); for (int i = 0; i < n; i++) hash[key(std::floor(x[i] / CELL), std::floor(z[i] / CELL))].push_back(i);
+	near.clear(); for (int i = 0; i < (int)solid.size(); i++) { // every square that comes within a car's reach of it
+		const Solid& q = solid[i]; const double R = REACH + q.r; const int x0 = (int)std::floor((std::min(q.ax, q.bx) - R) / SQ), x1 = (int)std::floor((std::max(q.ax, q.bx) + R) / SQ), z0 = (int)std::floor((std::min(q.az, q.bz) - R) / SQ), z1 = (int)std::floor((std::max(q.az, q.bz) + R) / SQ);
+		for (int a = x0; a <= x1; a++) for (int b = z0; b <= z1; b++) { const double cx = (a + .5) * SQ, cz = (b + .5) * SQ, dx = q.bx - q.ax, dz = q.bz - q.az, l = dx * dx + dz * dz, t = l > 0 ? clamp(((cx - q.ax) * dx + (cz - q.az) * dz) / l, 0, 1) : 0; if (std::hypot(cx - q.ax - dx * t, cz - q.az - dz * t) < R + SQ * .7072) near[square(a, b)].push_back(i); }
+	}
 	return true;
+}
+const std::vector<int>& Track::around(double px, double pz) const { static const std::vector<int> none; const auto l = near.find(square((int)std::floor(px / SQ), (int)std::floor(pz / SQ))); return l == near.end() ? none : l->second; }
+bool Track::walled(double ax, double az, double bx, double bz) const {
+	auto side = [](double px, double pz, double qx, double qz, double x, double z) { return (qx - px) * (z - pz) - (qz - pz) * (x - px); }; const int m = (int)std::ceil(std::hypot(bx - ax, bz - az) / 3) + 1;
+	for (int k = 0; k <= m; k++) for (const int i : around(ax + (bx - ax) * k / m, az + (bz - az) * k / m)) { const Solid& q = solid[i]; if ((int)q.kind != TREE && side(q.ax, q.az, q.bx, q.bz, ax, az) * side(q.ax, q.az, q.bx, q.bz, bx, bz) < 0 && side(ax, az, bx, bz, q.ax, q.az) * side(ax, az, bx, bz, q.bx, q.bz) < 0) return true; }
+	return false;
 }
 double Track::wrapS(double s) const { const double L = length; return closed ? std::fmod(std::fmod(s, L) + L, L) : max(0, min(L, s)); }
 Pt Track::at(double s) const {

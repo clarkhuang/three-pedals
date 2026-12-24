@@ -3,5 +3,5 @@
 namespace sfx {
 struct Car { char id; double rpm, load, boost, x, y, z, vx, vz; };
 void start(); void volume(double v); void clunk(bool up, bool inside); void crash(int kind, double strength, double side, bool inside); void rub(int kind, double level, double slip, double side, bool inside); /* kinds: native/sound/knock.h */ void quiet();
-void update(const Car* cars, int n, char focus, bool inside, const double ear[7] /* place, velocity x z, right x z */, double speed, double slip, bool off);
+void update(const Car* cars, int n, char focus, bool inside, const double ear[7] /* place, velocity x z, right x z */, double speed, const double tyre[4][4], bool off, double pace);
 }

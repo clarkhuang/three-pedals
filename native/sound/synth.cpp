@@ -1,6 +1,7 @@
 #include "synth.h"
 #include "flat6.h"
 #include "knock.h"
+#include "tyre.h"
 #include "webaudio.h"
 #include <atomic>
 namespace tp {
@@ -18,16 +19,16 @@ double C(double v, double a, double b) { return std::max(a, std::min(b, v)); }
 }
 struct Synth::Impl {
   static constexpr int QN = 256, Shots = 32;
-  double sr; uint32_t rs; long long frame = 0; Voice v[3]; Param master, rev; Convolver conv; Compressor comp; std::vector<float> nb; Loop wind, road, sq1, sq2, grav; Shot shots[Shots]; int shot = 0; knock::All knocks;
+  double sr; uint32_t rs; long long frame = 0; Voice v[3]; Param master, rev; Convolver conv; Compressor comp; std::vector<float> nb; Loop wind, road; Shot shots[Shots]; int shot = 0; knock::All knocks; tyre::Set tyres;
   Cmd q[QN]; std::atomic<unsigned> head{0}, tail{0}; float outL[Q], outR[Q]; int used = Q;
   double random() { rs += 0x6D2B79F5u; uint32_t t = rs; t = (t ^ (t >> 15)) * (t | 1u); t ^= t + (t ^ (t >> 7)) * (t | 61u); return (t ^ (t >> 14)) / 4294967296.0; }
   Impl(double rate, const std::array<CarSpec, 3>& cars, uint32_t seed) : sr(rate), rs(seed) {
-    knocks.sr = sr; master.init(sr, 0); rev.init(sr, .25); comp.init(sr, -14, 30, 5, .004f, .16f);
+    knocks.sr = sr; tyres.init(sr); master.init(sr, 0); rev.init(sr, .25); comp.init(sr, -14, 30, 5, .004f, .16f);
     { std::vector<float> ir[2]; for (auto& d : ir) { d.resize((size_t)(int)(sr * .9)); double l = 0; for (size_t i = 0; i < d.size(); i++) { const double t = i / sr; l += ((random() * 2 - 1) - l) * .25; d[i] = (float)(l * std::exp(-t * 6.5) * (t < .02 ? 0 : 1)); } } conv.init(ir, sr); } // short outdoor slap for exterior shots
     for (int i = 0; i < 3; i++) v[i].init(sr, cars[i]);
     nb.resize((size_t)(sr * 3)); for (float& d : nb) d = (float)(random() * 2 - 1);
     auto ns = [&](Loop& l, Biquad::Type type, double f, double Qv) { l.src.buf = &nb; l.src.rate = (float)(.9 + random() * .2); l.b.init(sr, type, f, (float)Qv); l.g.init(sr, 0); l.src.pos = random() * 2 * sr; };
-    ns(wind, Biquad::Band, 420, .5); ns(road, Biquad::Low, 210, .7); ns(sq1, Biquad::Band, 920, 9); ns(sq2, Biquad::Band, 1390, 12); ns(grav, Biquad::Band, 1800, .6); master.set(.8, .3);
+    ns(wind, Biquad::Band, 420, .5); ns(road, Biquad::Low, 210, .7); master.set(.8, .3);
   }
   void push(const Cmd& c) { const unsigned h = head.load(std::memory_order_relaxed); if (h - tail.load(std::memory_order_acquire) >= QN) return; q[h % QN] = c; head.store(h + 1, std::memory_order_release); } // a full queue (audio stopped for seconds) drops the call
   Shot& take() { Shot& s = shots[shot]; shot = (shot + 1) % Shots; return s; }
@@ -40,7 +41,7 @@ struct Synth::Impl {
     else if (c.type == Cmd::Clunk) { const double F[2][4] = {{0, 190, .30, .05}, {.085, 320, .42, .035}}; for (auto& h : F) burst(now + h[0], h[1] * (c.up ? 1 : 1.12), 3, Biquad::Band, true, h[2] * (c.inside ? 1 : .12), h[3] * 2.2, .2); }
     else if (c.type == Cmd::Crash) knocks.hit(c.kind, c.a, c.side, c.inside);
     else if (c.type == Cmd::Rub) knocks.rub(c.kind, c.a, c.b, c.side, c.inside);
-    else if (c.type == Cmd::Quiet) { knocks.quiet(); for (auto& x : v) x.g.set(0, .08); for (Loop* l : {&wind, &road, &sq1, &sq2, &grav}) l->g.set(0, .08); }
+    else if (c.type == Cmd::Quiet) { knocks.quiet(); tyres.quiet(); for (auto& x : v) x.g.set(0, .08); for (Loop* l : {&wind, &road}) l->g.set(0, .08); }
     else update(c);
   }
   void update(const Cmd& u) {
@@ -54,13 +55,14 @@ struct Synth::Impl {
       S(w.pn.pan, mine ? 0 : C((dx * ear.rx + dz * ear.rz) / r * .85, -.9, .9)); }
     for (int j = 0; j < 3; j++) if (!seen[j]) S(v[j].g, 0, .1); S(rev, inside ? .02 : .30);
     const Amb& amb = u.amb; const double sp = amb.speed; S(wind.g, C(sp * sp / 5200, 0, 1) * (inside ? .20 : .11)); S(wind.b.f, 300 + sp * 9); S(road.g, C(sp / 60, 0, 1) * (inside ? .34 : .10));
-    const double sq = C((amb.slip - .92) * 1.7, 0, 1) * C(sp / 9, 0, 1) * (amb.off ? 0 : 1); S(sq1.g, sq * .55 * (inside ? .5 : 1), .03); S(sq2.g, sq * .30 * (inside ? .4 : 1), .03); S(sq1.b.f, 820 + sp * 3 + amb.slip * 60); S(grav.g, amb.off ? C(sp / 25, 0, .5) : 0);
+for (int i = 0; i < 4; i++) tyres.in[i] = {amb.w[i].slip, amb.w[i].drive, amb.w[i].skid, amb.w[i].load, amb.w[i].off}; tyres.speed = (float)sp; tyres.pitch = (float)amb.pace; tyres.inside = inside; tyres.near = 1; tyres.pan = 0; tyres.wide = inside ? .45f : .3f;
+    if (!inside) for (int i = 0; i < u.n; i++) if (const Car& c = u.cars[i]; c.id == u.focus) { const double dx = c.x - ear.x, dy = c.y - ear.y, dz = c.z - ear.z, r = std::max(1.2, std::hypot(dx, dy, dz)); tyres.near = (float)C(1.67 / (1 + std::pow(r / 7.5, 1.35)), 0, 1.3); tyres.pan = (float)C((dx * ear.rx + dz * ear.rz) / r * .85, -.9, .9); tyres.wide = (float)C(1.7 / r, .02, .4); tyres.pitch *= (float)C(343 / (343 + ((c.vx - ear.vx) * dx + (c.vz - ear.vz) * dz) / r), .72, 1.4); }
   }
   void quantum() {
     for (unsigned t = tail.load(std::memory_order_relaxed), h = head.load(std::memory_order_acquire); t != h; tail.store(++t, std::memory_order_release)) apply(q[t % QN]);
     float L[Q] = {}, R[Q] = {}, send[Q] = {};
     for (auto& w : v) { w.process(); float x[Q]; std::copy(w.raw, w.raw + Q, x); w.lp.run(x, Q); w.lo.run(x, Q); w.pr.run(x, Q); for (int i = 0; i < Q; i++) { x[i] = (float)(x[i] * w.g.next()); send[i] += x[i]; } w.pn.add(x, L, R); }
-    for (Loop* l : {&wind, &road, &sq1, &sq2, &grav}) { float x[Q]; for (float& s : x) s = l->src.next(); l->b.run(x, Q); for (int i = 0; i < Q; i++) { const float s = (float)(x[i] * l->g.next()); L[i] += s; R[i] += s; } }
+    for (Loop* l : {&wind, &road}) { float x[Q]; for (float& s : x) s = l->src.next(); l->b.run(x, Q); for (int i = 0; i < Q; i++) { const float s = (float)(x[i] * l->g.next()); L[i] += s; R[i] += s; } }
     for (auto& s : shots) if (s.on) for (int i = 0; i < Q; i++) { const long long f = frame + i; if (f < s.start) continue; if (f >= s.end) { s.on = false; break; }
       float in = 0; if (f < s.stop) { const int n = (int)nb.size(), a = (int)s.pos, b = a + 1 < n ? a + 1 : a; in = a < n ? (float)(nb[a] + (s.pos - a) * ((double)nb[b] - nb[a])) : 0.f; s.pos += 1; }
       // clunk: 3 ms linear attack, then exponential to .0008.
@@ -68,7 +70,7 @@ struct Synth::Impl {
       if (s.ramp) g = dt < .003 ? s.amp * std::max(0.0, dt) / .003 : s.amp > 0 ? s.amp * std::pow(.0008 / s.amp, std::min(1.0, (dt - .003) / (s.len - .003))) : 0;
       else g = s.amp > 0 ? s.amp * std::pow(.001 / s.amp, std::min(1.0, std::max(0.0, dt) / s.len)) : 0;
       const float o = (float)(s.b.tick(in) * g); L[i] += o; R[i] += o; }
-    knocks.run(L, R, send, Q);
+    tyres.run(L, R, send, Q); knocks.run(L, R, send, Q);
     for (float& s : send) s = (float)(s * rev.next()); conv.run(send, L, R);
     for (int i = 0; i < Q; i++) { const double g = master.next(); L[i] = (float)(L[i] * g); R[i] = (float)(R[i] * g); }
     comp.run(L, R); std::copy(L, L + Q, outL); std::copy(R, R + Q, outR); frame += Q;

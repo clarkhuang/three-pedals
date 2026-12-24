@@ -11,6 +11,9 @@ struct CarSpec;
 struct Pt { double x = 0, y = 0, z = 0, k = 0, bank = 0, g = 0, kv = 0, h = 0, s = 0; };
 struct Near { int i = 0; double s = 0, d = 0, dist = 0; };
 struct Probe { double d = 0, y = 0; int i = 0; double la = 0, al = 0; };
+// something to hit, from js/solid.js: a line on the ground, half its thickness, and what it is
+enum { CONCRETE, FENCE, TYRES, TREE, BUILDING, VERGE /* no map of what stands there: the edge of the verge */ };
+struct Solid { float ax, az, bx, bz, r, kind; };
 struct Bowl { double s = 0, half = 0, slope = 0, side = 0, ramp = 34; };
 // js/looks.js, the parts the driving reads
 struct Look { bool circuit = false, real = false, hasWall = false; double wall = 4.2, grip = 0, fill = 37, homeS = 0, homePace = 0; };
@@ -28,6 +31,10 @@ public:
 	double cross(double s, double d, double bank) const;
 	Near nearest(double px, double pz, int hint = -1, double far = 900) const;
 	double wallAt(int i, bool left) const;
+	bool mapped() const { return look.real; } // the walls stand where the map has them, not at a set distance from the road
+	const std::vector<int>& around(double px, double pz) const; // the solids a car standing here can touch
+	bool walled(double ax, double az, double bx, double bz) const; // does a wall or a building stand between the two?
+	std::vector<Solid> solid;
 	const std::string& sectionAt(double s) const;
 	// terrain.js: the public elevation, and the ground cut and filled to meet the road
 	double dem(double px, double pz) const;
@@ -40,7 +47,7 @@ public:
 	std::vector<float> terrain; double tx0 = 0, tz0 = 0, tcell = 0; int tnx = 0, tnz = 0;
 	std::vector<uint8_t> bare; double gx0 = 0, gz0 = 0, gcell = 0; int gw = 0, gh = 0;
 private:
-	std::unordered_map<int32_t, std::vector<int>> hash;
+	std::unordered_map<int32_t, std::vector<int>> hash; std::unordered_map<int64_t, std::vector<int>> near;
 };
 // the racing line and its speed profile
 struct Line { F32 d, k, ds, v; double time = 0; };

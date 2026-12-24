@@ -9,7 +9,8 @@ namespace tp {
 struct CarSpec { char id; double redline; }; // id is 't', 's' or 'g'
 struct Car { char id; double rpm, load, boost, x, y, z, vx, vz; };
 struct Ear { double x, y, z, vx, vz, rx, rz; }; // the listener: position, velocity, camera right vector
-struct Amb { double speed, slip; bool off; };
+struct Wheel { double slip, drive, skid, load; bool off; }; // tyre.h says what each is
+struct Amb { double speed; Wheel w[4]; double pace = 1; }; // front left, front right, rear left, rear right. pace: under 1 in slow motion
 class Synth {
 public:
   explicit Synth(double sampleRate, std::array<CarSpec, 3> cars = {{{'t', 7500}, {'s', 7500}, {'g', 9000}}}, uint32_t seed = 1);

@@ -1,7 +1,7 @@
 // node native/tools/core-data.mjs : what native/core reads. Facts stay in js/; this computes the arrays the way the game does and writes them out.
 // build/native/data/cars.json, build/native/roads/<id>/track.{json,bin}
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath } from 'url';
-import { Track } from '../../js/track.js'; import { Ground } from '../../js/terrain.js'; import { CARS, ORDER } from '../../js/specs.js'; import { GRIP, REF } from '../../js/rail.js';
+import { Track } from '../../js/track.js'; import { Ground } from '../../js/terrain.js'; import { CARS, ORDER } from '../../js/specs.js'; import { GRIP, REF } from '../../js/rail.js'; import { grove } from '../../js/flora.js'; import { solids } from '../../js/solid.js';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const ROADS = ['bigsur', 'drag', 'ring', 'laguna', 'sebring', 'vir', 'roadamerica'];
 const read = f => fs.readFileSync(path.join(ROOT, 'assets', f)), json = f => JSON.parse(read(f));
@@ -22,17 +22,17 @@ export function loadRoad(id) {
 }
 // a straight flat road for the straight-line figures
 export const flatRoad = () => new Track({ name: 'flat', closed: false, width: 12, base: 0, names: [], step: 4, x: Array(3000).fill(0), z: Array.from({ length: 3000 }, (_, i) => i * 80), y: Array(3000).fill(0) });
-function writeTrack(dir, id, tr, oj, bare) {
+function writeTrack(dir, id, tr, oj, bare, solid) {
   const T = tr.terrain, arrays = {}, parts = []; let at = 0;
   const put = (name, a) => { if (!a) return; const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - b.length % 4) % 4; arrays[name] = [at, a.length]; parts.push(b, Buffer.alloc(pad)); at += b.length + pad; };
   for (const k of ['x', 'z', 'y', 'h', 'k', 'bank', 'g', 'kv', 'sp', 'ap']) put(k, tr[k]);
-  if (tr.wl) { put('wl0', tr.wl[0]); put('wl1', tr.wl[1]); } put('terrain', T?.h); put('bare', bare);
+  if (tr.wl) { put('wl0', tr.wl[0]); put('wl1', tr.wl[1]); } put('terrain', T?.h); put('bare', bare); put('solid', solid);
   const head = { id, name: tr.name, closed: !!tr.closed, width: tr.width, step: tr.step, length: tr.length, n: tr.n, names: tr.names, walls: tr.walls, spans: tr.spans, bowls: tr.bowls, look: tr.look, sea: tr.sea, tone: tr.tone, terrain: T && { x0: T.x0, z0: T.z0, cell: T.cell, nx: T.nx, nz: T.nz }, ground: oj && { x0: oj.x0, z0: oj.z0, cell: oj.mask.cell, w: oj.mask.w, h: oj.mask.h }, arrays };
   fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'track.json'), JSON.stringify(head)); fs.writeFileSync(path.join(dir, 'track.bin'), Buffer.concat(parts)); return at;
 }
 export function writeData(out = path.join(ROOT, 'build/native')) {
   fs.mkdirSync(path.join(out, 'data'), { recursive: true }); fs.writeFileSync(path.join(out, 'data/cars.json'), JSON.stringify({ order: ORDER, cars: CARS, grip: GRIP, ref: REF }));
-  const sizes = {}; for (const id of ROADS) { const r = loadRoad(id); sizes[id] = writeTrack(path.join(out, 'roads', id), id, r.tr, r.oj, r.bare); }
+  const sizes = {}; for (const id of ROADS) { const r = loadRoad(id); sizes[id] = writeTrack(path.join(out, 'roads', id), id, r.tr, r.oj, r.bare, solids(r.tr, r.g, json(`buildings_${id}.json`), grove(r.g))); }
   writeTrack(path.join(out, 'check/flat'), 'flat', flatRoad()); return sizes;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log('track.bin bytes', writeData());

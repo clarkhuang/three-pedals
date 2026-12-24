@@ -1,6 +1,6 @@
 #include "carmodel.h"
 using namespace wi::ecs; using namespace wi::scene;
-static const char* PAINTS[] = { "ice", "vanadium", "guards", "white", "shark", "gentian", "black", "yellow" };
+static const char* PAINTS[] = { "black", "vanadium", "silver", "ice", "guards", "gentian", "cartagena", "provence", "lugano" };
 void CarModel::load(Scene& S, const std::string& data, const std::string& i) {
 	id = i; pack.load(S, data + "/cars/", i, true); for (int k = 0; k < 17 && k < (int)pack.nodes.size(); k++) node[k] = pack.nodes[k]; parts.resize(17); only.resize(17); size_t o = 0; for (const Json& m : pack.j["meshes"].a) { int n = m["node"].i(-1); if (n >= 0) { parts[n].push_back(pack.objects[o]); only[n].push_back(m["b"].i(-1)); } o++; } pack.close();
 	show(S, false);

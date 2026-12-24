@@ -331,3 +331,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 99. > Why do you have JavaScript stuff still? Is it needed? We don't build a web version of this app anymore.
 
 100. > If it's not used by the iOS or macOS apps and part of a web version it can be removed
+
+101. > also I want my default Porsche 911 T to be Vanadium Grey Metallic color, turn off Satin film defaults on the color, and make the Carrera S MT default jet black metallic. Use the same color pallet found on porsche configurator website as our color choices (use Shades and Dreams colors)
+
+102. > the new follow lines are fire.. love them. the car hitting car sound could use more work, it's like hitting a drum vs another aluminum car. And I was able to just go through one barrier on Laguna seca but generally I'm contained by most barriers, so take a look at those physics around hitting barriers and obstacles. Lastly, let's improve the tire sounds during braking, drifting, corning, acceleration to be as realistic as possible, like a max full throttle 1st gear start might create a bit of tire spin (and sounds to go with it).

@@ -29,6 +29,8 @@ void main(){ vec4 a=texture2D(tA,vUv); float lod=max(0.,.5*log2(max(dot(dFdx(vUv
   vec3 amb=mix(uGnd,uSky,n.y*.5+.5)*ao; vec3 c=al0*(uSunC*(dif*mix(.45,1.,ao)+tr*vec3(.75,1.,.28)*ao*.55)+amb); gl_FragColor=vec4(c,al);
   #endif
 }`;
+// the same planting without the pictures, for js/solid.js
+export const grove = ground => ({ g: ground, name: ground.tr.name, mix: MIX[ground.tr.name], cells: new Map(), cell: Flora.prototype.cell });
 export class Flora {
   constructor(ground, tex, info, sky, q) {
     this.g = ground; this.name = ground.tr.name; this.mix = MIX[this.name]; this.cells = new Map(); this.group = new THREE.Group(); this.kinds = {}; this.R = q.treeR; this.max = q.trees; this.last = new THREE.Vector3(1e9, 0, 0); this.queue = [];
