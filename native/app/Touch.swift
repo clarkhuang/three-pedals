@@ -1,4 +1,4 @@
-// Driving on glass: the thumb steers from wherever it lands, the pedals are under the other one. As js/input.js slider() and touch().
+// Driving on glass: the thumb steers from wherever it lands, the pedals are under the other one. As 1.x's input.js slider() and touch().
 import SwiftUI
 
 struct TouchControls: View { let g: Game; @Environment(\.screen) private var s; @State private var at: CGPoint?; @State private var x0: CGFloat = 0; @State private var used = false

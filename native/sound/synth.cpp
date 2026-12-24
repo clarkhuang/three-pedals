@@ -1,11 +1,12 @@
 #include "synth.h"
 #include "flat6.h"
+#include "knock.h"
 #include "webaudio.h"
 #include <atomic>
 namespace tp {
 using namespace wa;
 namespace {
-struct Cmd { enum { Volume, Clunk, Thud, Update, Quiet } type; double a; bool up, inside; char focus; int n; Car cars[3]; Ear ear; Amb amb; };
+struct Cmd { enum { Volume, Clunk, Update, Quiet, Crash, Rub } type; double a, b, side; int kind; bool up, inside; char focus; int n; Car cars[3]; Ear ear; Amb amb; };
 struct Voice { // one car: the worklet processor, then lowpass, low shelf, peak, gain and pan
   char id = 0; double red = 7500, pl = 0; FlatSix e; Param rpm, load, boost, dop, turbo, g; Biquad lp, lo, pr; Panner pn; float raw[Q] = {};
   void init(double sr, const CarSpec& c) { id = c.id; red = c.redline; e.init(sr, c.id); rpm.init(sr, 800); load.init(sr, 0); boost.init(sr, 0); dop.init(sr, 1); turbo.init(sr, 1); g.init(sr, 0); pn.pan.init(sr, 0); lp.init(sr, Biquad::Low, 9000, .4f); lo.init(sr, Biquad::Shelf, 160); pr.init(sr, Biquad::Peak, 700, .9f); }
@@ -17,11 +18,11 @@ double C(double v, double a, double b) { return std::max(a, std::min(b, v)); }
 }
 struct Synth::Impl {
   static constexpr int QN = 256, Shots = 32;
-  double sr; uint32_t rs; long long frame = 0; Voice v[3]; Param master, rev; Convolver conv; Compressor comp; std::vector<float> nb; Loop wind, road, sq1, sq2, grav; Shot shots[Shots]; int shot = 0;
+  double sr; uint32_t rs; long long frame = 0; Voice v[3]; Param master, rev; Convolver conv; Compressor comp; std::vector<float> nb; Loop wind, road, sq1, sq2, grav; Shot shots[Shots]; int shot = 0; knock::All knocks;
   Cmd q[QN]; std::atomic<unsigned> head{0}, tail{0}; float outL[Q], outR[Q]; int used = Q;
   double random() { rs += 0x6D2B79F5u; uint32_t t = rs; t = (t ^ (t >> 15)) * (t | 1u); t ^= t + (t ^ (t >> 7)) * (t | 61u); return (t ^ (t >> 14)) / 4294967296.0; }
   Impl(double rate, const std::array<CarSpec, 3>& cars, uint32_t seed) : sr(rate), rs(seed) {
-    master.init(sr, 0); rev.init(sr, .25); comp.init(sr, -14, 30, 5, .004f, .16f);
+    knocks.sr = sr; master.init(sr, 0); rev.init(sr, .25); comp.init(sr, -14, 30, 5, .004f, .16f);
     { std::vector<float> ir[2]; for (auto& d : ir) { d.resize((size_t)(int)(sr * .9)); double l = 0; for (size_t i = 0; i < d.size(); i++) { const double t = i / sr; l += ((random() * 2 - 1) - l) * .25; d[i] = (float)(l * std::exp(-t * 6.5) * (t < .02 ? 0 : 1)); } } conv.init(ir, sr); } // short outdoor slap for exterior shots
     for (int i = 0; i < 3; i++) v[i].init(sr, cars[i]);
     nb.resize((size_t)(sr * 3)); for (float& d : nb) d = (float)(random() * 2 - 1);
@@ -37,8 +38,9 @@ struct Synth::Impl {
     const double now = frame / sr;
     if (c.type == Cmd::Volume) master.set(c.a, .06);
     else if (c.type == Cmd::Clunk) { const double F[2][4] = {{0, 190, .30, .05}, {.085, 320, .42, .035}}; for (auto& h : F) burst(now + h[0], h[1] * (c.up ? 1 : 1.12), 3, Biquad::Band, true, h[2] * (c.inside ? 1 : .12), h[3] * 2.2, .2); }
-    else if (c.type == Cmd::Thud) burst(now, 420, 1, Biquad::Low, false, C(c.a * .2, 0, 1.2), .28, .3);
-    else if (c.type == Cmd::Quiet) { for (auto& x : v) x.g.set(0, .08); for (Loop* l : {&wind, &road, &sq1, &sq2, &grav}) l->g.set(0, .08); }
+    else if (c.type == Cmd::Crash) knocks.hit(c.kind, c.a, c.side, c.inside);
+    else if (c.type == Cmd::Rub) knocks.rub(c.kind, c.a, c.b, c.side, c.inside);
+    else if (c.type == Cmd::Quiet) { knocks.quiet(); for (auto& x : v) x.g.set(0, .08); for (Loop* l : {&wind, &road, &sq1, &sq2, &grav}) l->g.set(0, .08); }
     else update(c);
   }
   void update(const Cmd& u) {
@@ -61,11 +63,12 @@ struct Synth::Impl {
     for (Loop* l : {&wind, &road, &sq1, &sq2, &grav}) { float x[Q]; for (float& s : x) s = l->src.next(); l->b.run(x, Q); for (int i = 0; i < Q; i++) { const float s = (float)(x[i] * l->g.next()); L[i] += s; R[i] += s; } }
     for (auto& s : shots) if (s.on) for (int i = 0; i < Q; i++) { const long long f = frame + i; if (f < s.start) continue; if (f >= s.end) { s.on = false; break; }
       float in = 0; if (f < s.stop) { const int n = (int)nb.size(), a = (int)s.pos, b = a + 1 < n ? a + 1 : a; in = a < n ? (float)(nb[a] + (s.pos - a) * ((double)nb[b] - nb[a])) : 0.f; s.pos += 1; }
-      // clunk: 3 ms linear attack, then exponential to .0008. thud: exponential from the hit to .001
+      // clunk: 3 ms linear attack, then exponential to .0008.
       const double dt = f / sr - s.t; double g;
       if (s.ramp) g = dt < .003 ? s.amp * std::max(0.0, dt) / .003 : s.amp > 0 ? s.amp * std::pow(.0008 / s.amp, std::min(1.0, (dt - .003) / (s.len - .003))) : 0;
       else g = s.amp > 0 ? s.amp * std::pow(.001 / s.amp, std::min(1.0, std::max(0.0, dt) / s.len)) : 0;
       const float o = (float)(s.b.tick(in) * g); L[i] += o; R[i] += o; }
+    knocks.run(L, R, send, Q);
     for (float& s : send) s = (float)(s * rev.next()); conv.run(send, L, R);
     for (int i = 0; i < Q; i++) { const double g = master.next(); L[i] = (float)(L[i] * g); R[i] = (float)(R[i] * g); }
     comp.run(L, R); std::copy(L, L + Q, outL); std::copy(R, R + Q, outR); frame += Q;
@@ -77,7 +80,8 @@ double Synth::sampleRate() const { return m->sr; }
 const float* Synth::voice(int car) const { return m->v[car].raw; }
 void Synth::volume(double v) { Cmd c{}; c.type = Cmd::Volume; c.a = v; m->push(c); }
 void Synth::clunk(bool up, bool inside) { Cmd c{}; c.type = Cmd::Clunk; c.up = up; c.inside = inside; m->push(c); }
-void Synth::thud(double a) { Cmd c{}; c.type = Cmd::Thud; c.a = a; m->push(c); }
+void Synth::crash(int kind, double strength, double side, bool inside) { Cmd c{}; c.type = Cmd::Crash; c.kind = kind; c.a = strength; c.side = side; c.inside = inside; m->push(c); }
+void Synth::rub(int kind, double level, double slip, double side, bool inside) { Cmd c{}; c.type = Cmd::Rub; c.kind = kind; c.a = level; c.b = slip; c.side = side; c.inside = inside; m->push(c); }
 void Synth::quiet() { Cmd c{}; c.type = Cmd::Quiet; m->push(c); }
 void Synth::update(const Car* cars, int n, char focus, bool inside, const Ear& ear, const Amb& amb) { Cmd c{}; c.type = Cmd::Update; c.n = std::min(n, 3); for (int i = 0; i < c.n; i++) c.cars[i] = cars[i]; c.focus = focus; c.inside = inside; c.ear = ear; c.amb = amb; m->push(c); }
 void Synth::render(float* L, float* R, int n) {

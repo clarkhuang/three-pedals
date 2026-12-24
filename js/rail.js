@@ -2,7 +2,7 @@
 // so relative pace comes from the cars' published figures, not from scripting.
 import { torqueAt } from './specs.js'; import { raceLine, speedProfile } from './track.js';
 const C = (v, a, b) => v < a ? a : v > b ? b : v;
-// Grip that makes each car's simulated Nürburgring lap match those times (tools/sim/lap.mjs prints it). The other circuits use it as is.
+// Grip that makes each car's simulated Nürburgring lap match those times (bash native/sim.sh laps prints them). The other circuits use it as is.
 export const GRIP = { t: 1.020, s: 1.020, g: 1.042 };
 export const REF = { s: 453.52, g: 424.58 }; // sport auto Nordschleife laps: Carrera S (PDK) 7:33.52, GT3 manual 7:04.58
 export function profiles(w, cars) {

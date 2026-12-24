@@ -1,4 +1,4 @@
-// The film grade, in place of the engine's plain ACES curve: 1.x's (js/post.js) with a deeper toe, cool shadows and warm light, and grain.
+// The film grade, in place of the engine's plain ACES curve: 1.x's (1.x's post.js) with a deeper toe, cool shadows and warm light, and grain.
 inline half3 tpGrade(half3 c, float2 uv, float2 rcp) {
 	c = ACESFitted(c * 1.42); half l = dot(c, half3(.2126, .7152, .0722)); c = lerp(l.xxx, c, 1.20); c = max(c - .006, 0) * 1.012; c = lerp(c * c * (3 - 2 * c), c, .45);
 	c *= lerp(half3(.88, .98, 1.16), half3(1.03, 1.0, .945), smoothstep(.03, .85, l));

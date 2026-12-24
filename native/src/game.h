@@ -1,9 +1,10 @@
-// The game: js/main.js in C++. Who drives, who wins, what the film shows, and the answers bridge.h gives the screens.
+// The game: 1.x's main.js in C++. Who drives, who wins, what the film shows, and the answers bridge.h gives the screens.
 #pragma once
 #include "stage.h"
 #include "pace.h"
+#include "../core/race.h"
 #include "../app/bridge.h"
-struct Actor { int car = 0; std::unique_ptr<tp::Rail> r; std::unique_ptr<tp::Car> k; View v; double rel = 0, pass = 0, gap = 0, kr = 1, fl = .7, hitT = 0; int shifts = 0; };
+struct Actor { int car = 0; std::unique_ptr<tp::Rail> r; std::unique_ptr<tp::Car> k; View v; double rel = 0; int shifts = 0; }; // rel: metres ahead of the player
 struct Game : Stage {
 	void begin(const std::string& data); void Update(float dt) override;
 	// commands: see bridge.h
@@ -14,11 +15,11 @@ struct Game : Stage {
 	std::vector<Actor> act;
 private:
 	enum Goal { NONE, HOME, DRIVE, FILM, PODIUM } goal = HOME; bool placed = false, card = false; int focus = 0, paints[3] = { TP_BLACK, TP_ICE, TP_VANADIUM }; bool satins[3] = { true, true, true }; int builds[3] = {}; double time = 0, ts = 1, fade = 0, fadeTo = 0, bar = 0; std::string where = "bigsur"; int homeCar = 0, order[3] = { 0, 1, 2 };
-	TPDrive trip{}; std::unique_ptr<tp::Easy> easy; double lapT = 0, safeS = 0, stuckT = 0, thudT = 0, cineT = 0, given[3] = {}; bool over = false, full = false, cine = false; int cam = 2, cineI = -1, note = 0, noteN = 0, place = 1; double cleanShare = 1;
+	TPDrive trip{}; std::unique_ptr<tp::Easy> easy; std::unique_ptr<tp::Race> contest; double lapT = 0, safeS = 0, stuckT = 0, cineT = 0, given[3] = {}; bool over = false, full = false, cine = false; int cam = 2, cineI = -1, note = 0, noteN = 0, noteV = 0, heard = 0, bumps = 0, place = 1; float bump = 0; double cleanShare = 1;
 	struct { int phase = 0, shot = -1; double clock = 0, t = 0, T = 0, d = 0, slow = 1, goalT = 1e9, out[3] = {}; } fl; Json reel;
 	CabinView cv{};
-	void start(Goal g, const std::string& road); void put(); void run(); Actor rail(int car, double s, double bias = 0, double v = -1); Actor& get(int car); void seeRail(Actor& a); void seeCar(Actor& a); void say(int n) { note = n; noteN++; } void homeCut();
-	void stepDrive(double dt); void race(Actor& r, int i, double gap, double dt, bool near, double lat); void shot(int k); void stepFilm(double dt); void stepLap(); double along(const Actor& a) const { return a.r->s + a.r->lap * road->track.length; } void gaps(double u, double g[3]) const; void sound(double dt); void pace(float dt);
+	void start(Goal g, const std::string& road); void put(); void run(); Actor rail(int car, double s, double bias = 0, double v = -1); Actor& get(int car); void seeRail(Actor& a); void seeCar(Actor& a); void say(int n, int v = 0) { note = n; noteV = v; noteN++; } void homeCut();
+	void stepDrive(double dt); void grid(); void shot(int k); void stepFilm(double dt); void stepLap(); double along(const Actor& a) const { return a.r->s + a.r->lap * road->track.length; } void gaps(double u, double g[3]) const; void sound(double dt); void pace(float dt);
 	const tp::Line& prof(int c) const { return road->prof.prof.at(cars.all[c].id); }
 };
 extern Game* game; // the one the bridge speaks to

@@ -1,4 +1,4 @@
-// js/cameras.js: every camera in the game. Works in the game's own axes (+x is the car's left); Stage turns the result round for the engine.
+// 1.x's cameras.js: every camera in the game. Works in the game's own axes (+x is the car's left); Stage turns the result round for the engine.
 #pragma once
 #include "../core/physics.h"
 #include <map>

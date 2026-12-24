@@ -319,3 +319,15 @@ In order, in their own words, with what each one led to. Add new requests at the
 94. > push it to github
 
 95. > the game is good.. iOS not crashing anymore. Send 2.0 to external testers now. you installed to my applications folder here?
+
+96. > ok that is fine, just keep a check couple times a day on this until it's out there.
+
+(Apple's review of 2.0.0 (5) for outside testers.)
+
+97. > send build 10 to my M1
+
+98. > Make power drift mode default on (unless a user pref has turned it off). Go through another round of updates to continue to refine the driving/playing experience for auto mode to keep it fun but challenging. Make crashing into obstacles or other cars a little more "bad" start with sounds (like if rubbing against another car it should sound like that). But don't worry about making the car look damaged yet (but put that in the repo roadmap). Continue to work to make the scenary, backgrounds, and tracks more realistic. I really like the driving lines that show the best path and cooor coding of acceleration (soft to hard) and braking (soft to hard).
+
+99. > Why do you have JavaScript stuff still? Is it needed? We don't build a web version of this app anymore.
+
+100. > If it's not used by the iOS or macOS apps and part of a web version it can be removed

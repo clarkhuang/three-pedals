@@ -1,4 +1,4 @@
-// Full-screen viewer for Porsche's own configurator pictures of the three builds, as js/photos.js.
+// Full-screen viewer for Porsche's own configurator pictures of the three builds, as 1.x's photos.js.
 import SwiftUI
 
 struct PhotosPage: View { let g: Game; @Environment(\.screen) private var s; @State private var drag: CGFloat = 0

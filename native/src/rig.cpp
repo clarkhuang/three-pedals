@@ -1,7 +1,7 @@
 #include "rig.h"
 using tp::clamp; static double lerp(double a, double b, double t) { return a + (b - a) * t; } static double hash(double n) { double x = tp::js::sin(n * 91.17) * 47453.5; return x - std::floor(x); }
 static double wob(double t, double s) { return std::sin(t * 1.3 + s) * .5 + std::sin(t * 2.9 + s * 2.1) * .3 + std::sin(t * 6.1 + s * .7) * .2; }
-static constexpr double VFOV = 56 * tp::PI / 180, PITCH = 17.4 * tp::PI / 180; // js/cabin.js: how the cabin pictures were taken
+static constexpr double VFOV = 56 * tp::PI / 180, PITCH = 17.4 * tp::PI / 180; // 1.x's cabin.js: how the cabin pictures were taken
 void Rig::cut(const std::string& k, const Opts& op) { kind = k; o = op; t = 0; fresh = true; hasYaw = false; hasFix = false; inside = k == "driver" || k == "cabin"; }
 // is the car in plain view from the roadside? Only over the road and its verges: past the barrier there are rails, fences and trees
 bool Rig::sees(const tp::Track& tr, V3 from, V3 car, int hint) const {
@@ -30,7 +30,7 @@ bool Rig::update(double dt, const View& st, const std::vector<View>& all, const 
 		pos = p = at + car.turn(body.turn({ .36, 1.13, -.22 })); fwd = all3.turn({ 0, 0, -1 }); up = all3.turn({ 0, 1, 0 }); l = pos + fwd; near = .25; fov = 2 * std::atan(std::tan(VFOV / 2) * f[3] / 1080); shiftX = -(f[0] + f[2] / 2 - 960) * 2 / f[2]; shiftY = (f[1] + f[3] / 2 - 540) * 2 / f[3]; ap = 0; vel = F * sp; fresh = false; return now;
 	}
 	const double narrow = W / H < 1 ? 1.35 : 1;
-	if (kind == "chase") { P = beh(q("d", 6.3) + sp * .014, q("h", 1.62), q("s", 0) + st.steer * -2); T = off(0, .82, 3.2); fv1 = 47 + sp * .20; if (W < H) T.y += .55; } // upright phones carry the rev counter where the car would be
+	if (kind == "chase") { P = beh(q("d", 6.3) + sp * .014, q("h", 2.02), q("s", 0) + st.steer * -2); T = off(0, 1.02, 3.2); /* high enough to see the painted line over the roof */ fv1 = 47 + sp * .20; if (W < H) T.y += .55; } // upright phones carry the rev counter where the car would be
 	else if (kind == "low") { P = beh(4.9 + sp * .012, .52, q("s", 1)); T = off(-.2, .72, 2.5); fv1 = 42 + sp * .22; }
 	else if (kind == "at") { P = off(q("x", 0), q("y", 1), q("z", 5)); T = off(q("tx", 0), q("ty", .6), q("tz", 0)); fv1 = q("fov", 40); }
 	else if (kind == "hood") { P = off(0, 1.02, 1.02); T = off(0, .72, 14); fv1 = 58 + sp * .12; }

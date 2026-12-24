@@ -67,7 +67,7 @@ struct Revs: View { let g: Game
 
 // ---------------------------------------------------------------- the film
 struct FilmHud: View { let g: Game; @Environment(\.screen) private var s
-  static func bar(_ z: CGSize) -> CGFloat { z.width / z.height < 2.2 && z.width > z.height ? max(0, 0.5 - z.width / 2.39 / z.height / 2) * z.height : 0 } // widescreen bars, as js/main.js
+  static func bar(_ z: CGSize) -> CGFloat { z.width / z.height < 2.2 && z.width > z.height ? max(0, 0.5 - z.width / 2.39 / z.height / 2) * z.height : 0 } // widescreen bars, as 1.x's main.js
   var body: some View { let b = Self.bar(s.size)
     ZStack {
       VStack { Rectangle().fill(.black).frame(height: b); Spacer(); Rectangle().fill(.black).frame(height: b) }

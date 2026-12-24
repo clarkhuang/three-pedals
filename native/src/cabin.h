@@ -1,4 +1,4 @@
-// The driver's view (js/cabin.js): Porsche's cabin renders in layers, drawn by one shader over the finished picture.
+// The driver's view (1.x's cabin.js): Porsche's cabin renders in layers, drawn by one shader over the finished picture.
 #pragma once
 #include "WickedEngine.h"
 #include <string>

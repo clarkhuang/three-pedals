@@ -1,4 +1,4 @@
-// js/engine-worklet.js in C++: the FlatSix voice, one for one. Doubles throughout, floats only where the JS has a Float32Array.
+// 1.x's engine-worklet.js in C++: the FlatSix voice, one for one. Doubles throughout, floats only where the JS has a Float32Array.
 #pragma once
 #include <cstdint>
 #include <vector>

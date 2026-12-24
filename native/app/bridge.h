@@ -11,9 +11,10 @@ extern "C" {
 enum { TP_CAR_T, TP_CAR_S, TP_CAR_G };                                                                   // js/specs.js ORDER
 enum { TP_BIGSUR, TP_DRAG, TP_RING, TP_LAGUNA, TP_SEBRING, TP_VIR, TP_ROADAMERICA };                     // the order of `roads` in ui.json
 enum { TP_ICE, TP_VANADIUM, TP_GUARDS, TP_WHITE, TP_SHARK, TP_GENTIAN, TP_BLACK, TP_YELLOW };            // js/carbody.js PAINTS
-enum { TP_CAM_DRIVER, TP_CAM_CABIN, TP_CAM_CHASE, TP_CAM_LOW, TP_CAM_HOOD, TP_CAM_WHEEL, TP_CAM_SIDE, TP_CAM_DRONE, TP_CAM_ORBIT, TP_CAM_TRACK, TP_CAM_FILM }; // js/cameras.js DRIVE_CAMS; FILM cuts between them by itself
+enum { TP_CAM_DRIVER, TP_CAM_CABIN, TP_CAM_CHASE, TP_CAM_LOW, TP_CAM_HOOD, TP_CAM_WHEEL, TP_CAM_SIDE, TP_CAM_DRONE, TP_CAM_ORBIT, TP_CAM_TRACK, TP_CAM_FILM }; // 1.x's cameras.js DRIVE_CAMS; FILM cuts between them by itself
 enum { TP_BOOT, TP_HOME, TP_LOAD, TP_DRIVE, TP_FILM, TP_PODIUM };                                        // mode. LOAD: a drive was asked for and its road is not ready
-enum { TP_NOTE_NONE, TP_NOTE_REVERSE, TP_NOTE_STUCK, TP_NOTE_PUT_BACK };                                 // went into reverse; on the gas and not moving; Easy put the car back on the road
+enum { TP_NOTE_NONE, TP_NOTE_REVERSE, TP_NOTE_STUCK, TP_NOTE_PUT_BACK,                                    // went into reverse; on the gas and not moving; Easy put the car back on the road
+       TP_NOTE_PASS, TP_NOTE_PASSED, TP_NOTE_BENDS, TP_NOTE_SLIDE, TP_NOTE_TOW, TP_NOTE_HIT };            // Easy: you passed noteV (a car); noteV passed you; noteV clean bends in a row; held a slide noteV tenths of a second; in a slipstream; a hard knock, noteV 0 a car, 1 a barrier
 
 typedef struct {
   int32_t road, car;
@@ -26,7 +27,7 @@ typedef struct {
 } TPDrive;
 
 typedef struct {
-  float steer;                   // -1 full right .. 1 full left (+x is the car's left). Already smoothed, as js/input.js read() returns it
+  float steer;                   // -1 full right .. 1 full left (+x is the car's left). Already smoothed, as 1.x's input.js read() returns it
   float throttle, brake;         // 0..1, smoothed. In Easy they override the car's own pedals. Brake held at a standstill selects reverse in Manual
   float clutch, handbrake;       // 0..1. Always 0 today: the game has no key or button for them
 } TPInput;
@@ -62,9 +63,10 @@ typedef struct {
   // the end of a run: finished goes to 1 and stays until the next start. The car brakes to a stop by itself
   int32_t finished, full;        // full: from the usual start, so the time counts as a best
   float   clean;                 // Easy: share of the time on a clean line, 0..1
-  float   simLap;                // this car's simulated lap here (js/main.js: prof.time * 1.024), 0 where the game does not quote one
+  float   simLap;                // this car's simulated lap here (1.x's main.js: prof.time * 1.024), 0 where the game does not quote one
   // things to say
-  int32_t note, noteN;           // TP_NOTE_*; noteN goes up by one each time
+  int32_t note, noteN, noteV;    // TP_NOTE_*; noteN goes up by one each time; noteV is what the note is about
+  int32_t bumpN; float bump;     // knocks against cars and barriers: how many so far, and how hard the last one was, 0..1
   int32_t shot;                  // film: index into film.shots in ui.json, which holds the caption. -1: none
   float   film;                  // film: 0..1 of the whole
 } TPSnapshot;

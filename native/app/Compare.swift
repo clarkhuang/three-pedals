@@ -1,4 +1,4 @@
-// Which one, and why: the value model with its sliders, the builds, the scores, the numbers, and every source. Words as in js/ui.js, figures from ui.json.
+// Which one, and why: the value model with its sliders, the builds, the scores, the numbers, and every source. Words as in 1.x's ui.js, figures from ui.json.
 import SwiftUI
 
 struct ComparePage: View { let g: Game; @Environment(\.screen) private var s

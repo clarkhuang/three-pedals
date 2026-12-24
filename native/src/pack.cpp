@@ -25,7 +25,7 @@ Entity Pack::merged(Scene& S, const std::string& start, const XMFLOAT3& tint) {
 	for (const Json& m : j["meshes"].a) { if (m["name"].s.rfind(start, 0)) continue; size_t n = m["nv"].i(), ni = m["ni"].i(); uint32_t b = (uint32_t)M.vertex_positions.size(); const XMFLOAT3 *p = at<XMFLOAT3>(m["p"]), *q = at<XMFLOAT3>(m["n"]); const XMFLOAT2* u = at<XMFLOAT2>(m["uv"]); const uint32_t* ix = at<uint32_t>(m["i"]); const float* w = m.has("w") ? at<float>(m["w"]) : nullptr;
 		M.vertex_positions.insert(M.vertex_positions.end(), p, p + n); M.vertex_normals.insert(M.vertex_normals.end(), q, q + n); M.vertex_uvset_0.insert(M.vertex_uvset_0.end(), u, u + n); if (w) for (size_t i = 0; i < n; i++) M.vertex_windweights.push_back(uint8_t(255 * std::min(1.f, w[i] * w[i])));
 		MeshComponent::MeshSubset sub; sub.materialID = mats[m["mat"].i()]; sub.indexOffset = (uint32_t)M.indices.size(); sub.indexCount = (uint32_t)ni; M.subsets.push_back(sub); for (size_t i = 0; i < ni; i++) M.indices.push_back(b + ix[i]);
-		if (j["mats"][m["mat"].i()].has("at")) { MaterialComponent& L = *S.materials.GetComponent(sub.materialID); L.baseColor = XMFLOAT4(tint.x, tint.y, tint.z, 1); L.subsurfaceScattering = XMFLOAT4(.55f, .75f, .18f, .35f); L.SetDirty(); } }
+		if (j["mats"][m["mat"].i()].has("at")) { MaterialComponent& L = *S.materials.GetComponent(sub.materialID); L.baseColor = XMFLOAT4(tint.x, tint.y, tint.z, 1); L.subsurfaceScattering = XMFLOAT4(.62f, .72f, .20f, .55f); L.SetDirty(); } }
 	M.CreateRenderData(); return me;
 }
 // two lighter versions of a car's part, for when it is small on the screen or only throws a shadow. The error is a share of the part's own size: about half a pixel where the engine changes over (half and a quarter of the view, see lod in Stage::Update)

@@ -13,12 +13,12 @@ Easy::Easy(Car& car, const Line& l, const Line& prof) : k(car), tr(car.tr), line
 Input Easy::drive(double dt, const Input& inp, const Ahead* near) {
 	const Track& t_ = tr; const Line& l = line; const double u = max(3, k.u); const CarSpec& c = k.c; const double D = along(t_, l.d, k.s), out = std::fabs(k.d - D); const bool busy = near && near->gap < 16;
 	// flow builds while the car is kept near the line, and buys speed
-	hot = clamp(hot + dt * (inp.throttle > .3 && !(inp.brake > .05) ? 2.2 : -2.8), 0, 1); const bool good = !k.off && (out < 1.9 || (busy && out < 4.5)); flow = clamp(flow + dt * (k.off ? -.5 : good ? .085 : -.10 * clamp(out - 1.9, 0, 2)), 0, 1); t += dt; if (good) clean += dt;
-	const double look = 7 + u * .55; const Pt p = t_.point(k.s + look, clamp(along(t_, l.d, k.s + look) + (busy ? clamp(k.d - D, -3, 3) * .8 : 0), -t_.width / 2 + 1.2, t_.width / 2 - 1.2));
+	hot = clamp(hot + dt * (inp.throttle > .3 && !(inp.brake > .05) ? 2.2 : -2.8), 0, 1); const bool good = !k.off && (out < 1.9 || (busy && out < 4.5)); flow = clamp(flow + dt * (k.off ? -.5 : good ? .085 * clamp((busy ? 4.5 : 1.9) - out, 0, .8) / .8 : -.10 * clamp(out - 1.9, 0, 2)), 0, 1); t += dt; if (good) clean += dt;
+	const double look = 7 + u * .55; double aim = along(t_, l.d, k.s + look) + (busy ? clamp(k.d - D, -3, 3) * .8 : 0); if (near && std::fabs(near->gap) < 8) aim = k.d > near->d ? max(aim, near->d + 2.2) : min(aim, near->d - 2.2); /* never into the car beside */ const Pt p = t_.point(k.s + look, clamp(aim, -t_.width / 2 + 1.2, t_.width / 2 - 1.2));
 	const double bt = atan2(k.v, u), sw = min(1, std::fabs(k.slide) / .05), dir = k.yaw + bt * sw; // sliding, it is where the car goes that counts, not where it points
 	const double dx = p.x - k.x, dz = p.z - k.z, S = sin(dir), Q = cos(dir), fwd = dx * S + dz * Q, left = dx * Q - dz * S, kq = 2 * left / max(9, fwd * fwd + left * left), mu = c.mu * G;
 	// speed: what the line allows here, less if the car has to turn harder than that to get back to it
-	const double pace = t_.circuit ? .95 + .09 * flow : .95 + (t_.name == "drag" ? .02 : .11) * flow;
+	const double pace = (t_.circuit ? .93 + .105 * flow : t_.name == "drag" ? .94 + .04 * flow : .93 + .13 * flow) + .04 * tow;
 	auto V = [&](double s) { const double v = along(t_, l.v, s) * pace; return hot != 0 ? v + max(0, along(t_, push.v, s) - v) * hot : v; };
 	const double need = fwd < 2 ? 7 : std::sqrt(mu / max(1e-4, std::fabs(kq) * .8)); double vt = min(min(V(k.s + u * .05), V(k.s + u * .25) + 1.5), max(7, need)); if (k.off) vt = min(vt, 17);
 	if (near && near->lat < 1.75 && near->gap > 0) vt = min(vt, max(4, near->v + (near->gap - 7) * .7)); // tucked in behind: steer out to pass

@@ -1,4 +1,4 @@
-// The Web Audio nodes js/audio.js builds, after the Web Audio spec. The compressor's detector, which the spec leaves open, follows the
+// The Web Audio nodes 1.x's audio.js builds, after the Web Audio spec. The compressor's detector, which the spec leaves open, follows the
 // WebKit/Blink kernel, because that is what the current app is heard through. Everything is sized up front.
 #pragma once
 #include <algorithm>

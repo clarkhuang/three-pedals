@@ -1,4 +1,4 @@
-// The screens' view of the game: reads the snapshot once a frame, sends commands, and decides what is shown. The rules are those of js/main.js and js/ui.js.
+// The screens' view of the game: reads the snapshot once a frame, sends commands, and decides what is shown. The rules are those of 1.x's main.js and 1.x's ui.js.
 import SwiftUI
 
 enum Mode: Int32 { case boot, home, load, drive, film, podium }
@@ -24,7 +24,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   var hideHud = false; var note = ""; var caption: (String, String)?; var stirred = false; private(set) var padUsed = false
   var touch: Bool                                      // steer and brake on the glass
   @ObservationIgnored private var raw = TPSnapshot(); @ObservationIgnored private var trip = TPDrive(road: 0, car: 0, start: -1, easy: 1, rivals: 1, stability: 1, liftBrake: 0, drift: 0, camera: 2); @ObservationIgnored private var last: Date?
-  private struct Quiet { var camI: Int32 = 2, noteT = 0.0, noteN: Int32 = 0, stirT = 0.0, coach = 9, coachT = 0.0, ready = false, finished = false } // kept between frames, never shown
+  private struct Quiet { var camI: Int32 = 2, noteT = 0.0, noteN: Int32 = 0, bumpN: Int32 = 0, stirT = 0.0, coach = 9, coachT = 0.0, ready = false, finished = false } // kept between frames, never shown
   @ObservationIgnored private var q = Quiet()
   struct PhotoAt: Equatable { var car: String, i = 0 }
 
@@ -62,7 +62,8 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     put(\.gear, Int(r.gear)); put(\.shifting, r.shifting != 0); put(\.limiter, r.limiter != 0); put(\.easy, r.easy != 0); put(\.place, Int(r.place)); put(\.section, roadInfo.section(C.first?.s ?? 0))
     if Int(r.shot) != shot { shot = Int(r.shot); let cap = ui.film.shots.indices.contains(shot) ? ui.film.shots[shot].cap : nil; caption = cap.map { (($0[0] ?? "").replacingOccurrences(of: "{winner}", with: ui.car(value.first).name), $0.count > 1 ? $0[1] ?? "" : "") } }
     if mode == .drive && was != .drive { say(easy ? easyHint : manualHint, 4.2); q.coach = easy ? 0 : 9; q.coachT = 0; q.noteN = r.noteN }
-    if r.noteN != q.noteN { q.noteN = r.noteN; heard(r.note) }
+    if r.noteN != q.noteN { q.noteN = r.noteN; heard(r.note, r.noteV) }
+    if r.bumpN != q.bumpN { if r.bumpN > q.bumpN { knock(r.bump) }; q.bumpN = r.bumpN }
     if !paused { if q.noteT > 0 { q.noteT -= dt; if q.noteT <= 0 { note = "" } }; if easy && outcome == nil && mode == .drive { teach(dt) } }
     if q.stirT > 0 { q.stirT -= dt; if q.stirT <= 0 { stirred = false } }
     if mode == .drive && r.finished != 0 && !q.finished { end(r) }; q.finished = r.finished != 0; if !q.finished { put(\.outcome, nil) }
@@ -76,11 +77,25 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   func say(_ t: String, _ s: Double = 1.8) { note = t; q.noteT = s }
   private var easyHint: String { touch ? "Slide anywhere to steer. The car does the rest" : "Steer with \(keys.first("left")) and \(keys.first("right")). The car does the rest" }
   private var manualHint: String { touch ? "Manual: gas, brake and gears are yours" : "Manual: \(keys.first("gas")) gas, \(keys.first("brake")) brake, \(keys.first("up")) and \(keys.first("down")) shift. \(keys.first("box")) for Easy" }
-  private func heard(_ n: Int32) { switch Int(n) {
+  private func heard(_ n: Int32, _ v: Int32) { switch Int(n) {
     case TP_NOTE_REVERSE: say(touch ? "Reverse. Gas drives forward again" : "Reverse. \(keys.first("gas")) drives forward again")
     case TP_NOTE_STUCK: say(touch ? "Stuck? Hold Brake to back up, or tap Reset" : "Stuck? Hold \(keys.first("brake")) to back up, or press \(keys.first("reset")) to reset", 4.5)
     case TP_NOTE_PUT_BACK: say("Back on the road")
+    case TP_NOTE_PASS: word("Past the \(ui.car(ui.order[Int(v)]).name)")
+    case TP_NOTE_PASSED: word("The \(ui.car(ui.order[Int(v)]).name) is past you")
+    case TP_NOTE_BENDS: word("\(v) clean bends in a row. Quicker now")
+    case TP_NOTE_SLIDE: word(String(format: "Held that slide for %.1f s", Double(v) / 10))
+    case TP_NOTE_TOW: word("Slipstream. Pull out and pass")
+    case TP_NOTE_HIT: word(v == 0 ? "That knock cost you pace" : "The barrier cost you pace")
     default: break } }
+  private func word(_ t: String) { if q.coach > 1 || q.noteT <= 0 { say(t, 1.7) } } // the race speaks, but never over the first lessons
+  // a knock is felt in the hand on a phone
+  #if os(iOS)
+  private let light = UIImpactFeedbackGenerator(style: .medium), heavy = UIImpactFeedbackGenerator(style: .heavy)
+  private func knock(_ hard: Float) { (hard > 0.4 ? heavy : light).impactOccurred(intensity: CGFloat(min(1, 0.35 + hard))) }
+  #else
+  private func knock(_ hard: Float) {}
+  #endif
   private func teach(_ dt: Double) {
     guard q.coach < 2, (Store.get("seen", Int.self) ?? 0) <= 2 else { return }; q.coachT += dt
     if q.coach == 0 && q.coachT > 8 { q.coach = 1; if live.push < 0.1 { say(touch ? "Hold Gas to push harder, Brake to slow down" : "Hold \(keys.first("gas")) to push harder, \(keys.first("brake")) to slow down", 4.2) } }

@@ -1,4 +1,4 @@
-// Keyboard, touch and game controller, joined into one smoothed set of pedals and steering: a port of js/input.js.
+// Keyboard, touch and game controller, joined into one smoothed set of pedals and steering: a port of 1.x's input.js.
 import SwiftUI
 import GameController
 

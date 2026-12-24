@@ -25,19 +25,20 @@ Reflections decide it. A car is mostly a mirror, and ray traced reflections are 
 - An engine does not make a model. Cars, trees and trackside have to be remade, and that is most of the work.
 
 ## What carries over
-Road lines and terrain heights (`assets/geo`), aerial photos, building outlines, published specs, evidence and value model, lap times to check against, the fitted body shapes as a measured guide, and the design of Easy, the menu and the film. Physics and sound are rewritten in C++ and must match the JavaScript numbers. The Three.js drawing code does not carry over.
+Road lines and terrain heights (`assets/geo`), aerial photos, building outlines, published specs, evidence and value model, lap times to check against, the fitted body shapes as a measured guide, and the design of Easy, the menu and the film. Physics and sound were rewritten in C++ and matched the JavaScript numbers before that code was removed. The Three.js drawing code does not carry over.
 
 ## The code
-`native/` holds everything; the roads, cars and menus' data are exported from the 1.x JavaScript, which stays as the source for them.
+`native/` holds everything; the roads, cars and menus' data are exported from the builders and facts in `js/`.
 
 | Where | What |
 |---|---|
 | `native/fetch.sh` | Gets the engine at its pinned version, applies `engine.patch`, links our shaders in |
-| `native/export.sh`, `native/tools/` | Turns the 1.x cars, roads, trees and cabins into packs under `build/native` |
+| `native/export.sh`, `native/tools/` | Turns the cars, roads, trees and cabins into packs under `build/native` |
 | `native/src/` | `game` the modes, `stage` the light and picture, `pack` materials, `forest` trees and grass, `carmodel`, `cabin`, `rig` cameras, `pace` picture quality, `robot` test scripts |
-| `native/core/`, `native/sound/` | Physics, Easy, laps and engine sound in C++, checked against the JavaScript numbers |
+| `native/core/`, `native/sound/` | Physics, Easy, the race against the rivals (`race`), the painted line (`guide`), engine sound and contact sound (`knock.h`) |
 | `native/app/` | Menus in SwiftUI, shared by Mac and iPhone |
-| `native/shaders/` | Road and ground surfaces, sky, haze, film grade, motion blur |
+| `native/shaders/` | Road and ground surfaces, sun through leaves and cloud shadows (`tpSun`), sky, haze, film grade, motion blur |
+| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, drifting |
 | `native/mac/`, `native/ios/` | The two hosts |
 
 ```bash
@@ -60,4 +61,4 @@ Memory: model files are read where they lie on the disk (`Mapped` in `native/src
 - Trees and spectators are still simple close up.
 
 ## Where it is going
-The owner's standing goal: "Like a real movie. Fast and the Furious style car chases. Another goal to eventually get to iteratively". In order: cameras that chase, shake and duck behind traffic; other cars that block, dive and swap paint; traffic and near misses on the public roads; smoke, sparks, dust and debris; then staged chases with a beginning and an end.
+The plan is in `docs/roadmap.md`. The owner's standing goal: "Like a real movie. Fast and the Furious style car chases. Another goal to eventually get to iteratively". In order: cameras that chase, shake and duck behind traffic; other cars that block, dive and swap paint; traffic and near misses on the public roads; smoke, sparks, dust and debris; then staged chases with a beginning and an end.

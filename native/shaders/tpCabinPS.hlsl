@@ -1,4 +1,4 @@
-// js/cabin.js and the cabin part of js/post.js in one pass: the layers in linear light, then the 1.x grade, blended over the finished picture.
+// 1.x's cabin.js and the cabin part of 1.x's post.js in one pass: the layers in linear light, then the 1.x grade, blended over the finished picture.
 #include "globals.hlsli"
 static const half3x3 ACESIn = { 0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777 };
 static const half3x3 ACESOut = { 1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602 };

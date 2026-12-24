@@ -1,12 +1,12 @@
-// js/easy.js: who works the pedals.
+// 1.x's easy.js: who works the pedals.
 #pragma once
 #include "physics.h"
 namespace tp {
-// the closest car ahead
-struct Ahead { double gap = 0, lat = 0, v = 0; };
+// the closest car ahead or beside: how far on it is, how far to the side, how fast, and where it is across the road
+struct Ahead { double gap = 0, lat = 0, v = 0, d = 0; };
 class Easy {
 public:
-	Car& k; const Track& tr; Line line, push; double flow = .5, clean = 0, t = 0, stuck = 0, hot = 0; bool drift = false; // drift: Power Drift is on
+	Car& k; const Track& tr; Line line, push; double flow = .5, clean = 0, t = 0, stuck = 0, hot = 0, tow = 0; bool drift = false; // drift: Power Drift is on. tow: in the slipstream of the car ahead (race.h)
 	// line: the road's own racing line. prof: this car's speed profile on this road (rail.h)
 	Easy(Car& car, const Line& line, const Line& prof);
 	// inp: what the player gave. Returns pedals plus the player's steering with a light hand on it

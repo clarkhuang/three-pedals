@@ -1,6 +1,6 @@
 #ifndef TP_AIR
 #define TP_AIR
-// Haze, sky photo and film grade carried over from 1.x (js/post.js, js/world.js).
+// Haze, sky photo and film grade carried over from 1.x (1.x's post.js, js/world.js).
 // The weather's horizon is the haze colour, its zenith the light coming off the ground, fog.start how much the sun lights the haze.
 inline half3 tpHazeColor(float3 D) { float s = max(dot(D, GetSunDirection()), 0.0); return GetHorizonColor() + GetSunColor() * GetWeather().fog.start * (0.030 * pow(s, 4.0) + 0.10 * pow(s, 24.0)); }
 inline half4 tpHaze(float dist, float3 O, float3 D) { float k = GetWeather().fog.density, h = exp(-max(0.0, D.y * dist + 40.0) * 0.0025); return half4(tpHazeColor(D), min(1.0 - exp(-dist * k * lerp(0.6, 1.25, h) - pow(dist * k * 0.55, 2.0)), 0.97)); }

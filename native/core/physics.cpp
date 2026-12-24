@@ -9,7 +9,7 @@ using js::sin; using js::cos; using js::tan; using js::atan; using js::atan2; us
 namespace {
 constexpr double G = 9.81, RHO = 1.2;
 inline double MF(double r) { return sin(1.5 * atan(1.73 * r)); }
-constexpr double MIX = .2; // side grip the driven tyres give up while they also pull or brake hard, beyond the friction circle, and only where a slide is wanted: js/physics.js
+constexpr double MIX = .2; // side grip the driven tyres give up while they also pull or brake hard, beyond the friction circle, and only where a slide is wanted: 1.x's physics.js
 }
 bool Cars::load(const std::string& path) {
 	std::string t; if (FILE* f = fopen(path.c_str(), "rb")) { char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) t.append(b, n); fclose(f); }
@@ -53,7 +53,7 @@ void Car::step(double dt, const Input& in) {
 	Input inp = in;
 	if (rev) { if (!inp.reverse || (inp.throttle > 0.05 && u > -0.6)) rev = false; } else { held = inp.reverse && inp.brake > 0.3 && inp.throttle < 0.05 && speed() < 0.6 ? held + dt : 0; if (held > 0.35) { rev = true; held = 0; gear = shiftTo = 1; shiftT = 0; } }
 	if (rev) { inp.throttle = in.brake; inp.brake = in.throttle; }
-	const double n = max(1, std::ceil(dt * 480)), h = min(dt, 0.05) / n; hit *= exp(-dt * 5);
+	const double n = max(1, std::ceil(dt * 480)), h = min(dt, 0.05) / n; hit *= exp(-dt * 5); rub *= exp(-dt * 9);
 	for (int q = 0; q < (int)n; q++) sub(h, inp);
 	const Near q = near(); hint = q.i; double ds = q.s - s; const double L = tr.length;
 	if (tr.closed) { if (ds < -L / 2) { ds += L; lap++; } if (ds > L / 2) { ds -= L; lap--; } } dist += ds; s = q.s; d = q.d; i = q.i;
@@ -140,7 +140,7 @@ void Car::sub(double h, const Input& inp) {
 		double nw = w[q_] + h * (T - fx * R) / (I + h * R * dF); const double db = h * Tb / (I + h * R * dF); nw = std::fabs(nw) <= db ? (std::fabs(wx) < 1 ? 0 : nw - sign(nw) * min(db, std::fabs(nw))) : nw - sign(nw) * db; w[q_] = nw; spin[q_] += nw * h;
 		Fx += fx * cs - fy * sn; Fy += fx * sn + fy * cs; Mz += lx * (fx * sn + fy * cs) - ly * (fx * cs - fy * sn);
 	}
-	const double spd = hypot(u, v), Dg = q * c.cda + (isOff ? 0.09 : 0.012) * N * min(1, spd); Fx -= sign(u) * Dg;
+	const double spd = hypot(u, v), Dg = q * c.cda * (1 - 0.3 * wake) + (isOff ? 0.09 : 0.012) * N * min(1, spd); Fx -= sign(u) * Dg;
 	if (psm > 0 && spd > 6) { const double rt = clamp(u * tan(st - rsn) / (c.wb * (1 + 0.0016 * u * u)), -c.mu * G * 1.1 / spd, c.mu * G * 1.1 / spd), beta = atan2(v, au); if (sw > 0) Mz += sw * m * 9 * (ay / max(8, spd) + 3 * (beta - slide) - r); /* Power Drift: turn the car until it sits at the angle asked for, and no further */ if (sw < 1 && (std::fabs(beta) > 0.075 / psm || std::fabs(r - rt) > 0.2 / psm)) Mz += (1 - sw) * ((rt - r) * m * 3.5 * psm + sign(beta) * max(0, std::fabs(beta) - 0.075) * m * 34 * psm); }
 	const double axb = Fx / m - G * gf * (N > 100 ? 1 : 0), ayb = Fy / m - G * gl * (N > 100 ? 1 : 0); const bool hold = spd < 0.4 && inp.throttle < 0.02;
 	this->u += (axb + r * v) * h; this->v += (ayb - r * u) * h; this->r += Mz / c.inertia * h; if (hold) { this->u *= 0.9; this->v *= 0.9; this->r *= 0.8; }
@@ -151,9 +151,9 @@ void Car::sub(double h, const Input& inp) {
 	if (std::fabs(nd.d) > wall + 1.05 && hasOk) { // drove into the end of a wall, or one that runs across: stop there
 		hit = max(hit, hypot(this->u, this->v)); x = okx; z = okz; this->u *= -0.25; this->v *= -0.25; this->r *= 0.5; if (tr.land()) vy = min(vy, 0);
 	} else if (std::fabs(nd.d) > wall - 0.95) {
-		const double sg = sign(nd.d), nx = -cos(p.h) * sg, nz = sin(p.h) * sg, ov = std::fabs(nd.d) - (wall - 0.95); x += nx * ov; z += nz * ov;
+		const double sg = sign(nd.d), nx = -cos(p.h) * sg, nz = sin(p.h) * sg, ov = std::fabs(nd.d) - (wall - 0.95); x += nx * ov; z += nz * ov; rub = 1;
 		double wx = S * this->u + C * this->v, wz = C * this->u - S * this->v; const double vn = wx * nx + wz * nz;
-		if (vn < 0) { hit = max(hit, -vn); wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; const double f = 1 - min(0.25, -vn * 0.02); wx *= f; wz *= f; this->u = S * wx + C * wz; this->v = C * wx - S * wz; if (tr.land()) { _vg = gf * this->u + gl * this->v; vy = min(vy, _vg); } /* the wall stops the climb up a bank as well */ this->r *= 0.5; double e = yaw - p.h; e = atan2(sin(e), cos(e)); if (std::fabs(e) < 1.2) yaw -= e * 0.15; }
+		if (vn < 0) { hit = max(hit, -vn); wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; const double f = 1 - min(0.45, -vn * 0.03) - (spd > 3 ? h * 0.25 : 0); /* bent metal, then the drag of leaning on it */ wx *= f; wz *= f; this->u = S * wx + C * wz; this->v = C * wx - S * wz; if (tr.land()) { _vg = gf * this->u + gl * this->v; vy = min(vy, _vg); } /* the wall stops the climb up a bank as well */ this->r *= 0.5; double e = yaw - p.h; e = atan2(sin(e), cos(e)); if (std::fabs(e) < 1.2) yaw -= e * 0.15; }
 	}
 	if (std::fabs(nd.d) <= wall + 1.05) { okx = x0; okz = z0; hasOk = true; }
 	// visible body motion

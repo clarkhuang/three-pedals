@@ -169,20 +169,37 @@ index f73f420..ca23fa9 100644
  	}
  
  	coverage = AlphaToCoverage(alpha, material.GetAlphaTest(), input.GetDither(), input.pos);
+diff --git a/WickedEngine/shaders/impostorPS.hlsl b/WickedEngine/shaders/impostorPS.hlsl
+index b88a969..4f588fe 100644
+--- a/WickedEngine/shaders/impostorPS.hlsl
++++ b/WickedEngine/shaders/impostorPS.hlsl
+@@ -47,7 +47,7 @@ float4 main(VSOut input) : SV_Target
+ 	[branch]
+ 	if (camera.texture_ao_index >= 0)
+ 	{
+-		surface.occlusion *= bindless_textures_half4[descriptor_index(camera.texture_ao_index)].SampleLevel(sampler_linear_clamp, ScreenCoord, 0).r;
++		surface.occlusion *= lerp(1, bindless_textures_half4[descriptor_index(camera.texture_ao_index)].SampleLevel(sampler_linear_clamp, ScreenCoord, 0).r, .6); // Three Pedals: as the near trees in objectHF.hlsli
+ 	}
+ #endif // TRANSPARENT
+ #endif // ENVMAPRENDERING
 diff --git a/WickedEngine/shaders/impostor_prepareCS.hlsl b/WickedEngine/shaders/impostor_prepareCS.hlsl
-index d5d3248..4bff7ad 100644
+index d5d3248..ea9638f 100644
 --- a/WickedEngine/shaders/impostor_prepareCS.hlsl
 +++ b/WickedEngine/shaders/impostor_prepareCS.hlsl
-@@ -46,7 +46,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+@@ -46,8 +46,10 @@ void main(uint3 DTid : SV_DispatchThreadID)
  		center = position + float3(offset.x * c + offset.z * s, offset.y, -offset.x * s + offset.z * c);
  		radius = push.radius * scale;
  		sliceOffset = push.slice_offset;
 -		fadeDistance = 0; // never swapped in by distance, its creator removes it when it is replaced with a real object
+-		color = ~0u;
 +		fadeDistance = push.swap;
- 		color = ~0u;
++		uint h = data.x * 73856093u ^ data.z * 19349663u; h = (h ^ (h >> 13u)) * 1274126177u; h ^= h >> 16u; // Three Pedals: no two trees the same green. The same sum as Forest::update in native/src/forest.cpp
++		const float3 f = float3(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u) / 255;
++		color = pack_rgba(float4((f.z > .94 ? float3(1, .84, .42) : lerp(float3(1, .93, .62), float3(.80, 1, .86), f.y)) * (.68 + .32 * f.x), 1));
  	}
  	else
-@@ -70,7 +70,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
+ 	{
+@@ -70,7 +72,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
  	sphere.center = center;
  	sphere.radius = radius;
  
@@ -192,10 +209,30 @@ index d5d3248..4bff7ad 100644
  	// Optimization: reduce to 1 atomic operation per wave
  	const uint waveAppendCount = WaveActiveCountBits(visible);
 diff --git a/WickedEngine/shaders/lightingHF.hlsli b/WickedEngine/shaders/lightingHF.hlsli
-index d656c89..0b3da23 100644
+index d656c89..dd82229 100644
 --- a/WickedEngine/shaders/lightingHF.hlsli
 +++ b/WickedEngine/shaders/lightingHF.hlsli
-@@ -512,6 +512,9 @@ inline void light_rect(in ShaderEntity light, in Surface surface, inout Lighting
+@@ -51,8 +51,10 @@ inline void ApplyLighting(in Surface surface, in Lighting lighting, inout half4
+ }
+ 
+ //#define CASCADE_DITHERING
++#include "tpSun.hlsli"
+ inline void light_directional(in ShaderEntity light, in Surface surface, inout Lighting lighting, in half shadow_mask = 1)
+ {
++	const half tpF = tpFleck(surface.P, light.GetDirection()); shadow_mask = max(shadow_mask, tpF) * tpCloud(surface.P, light.GetDirection()); // Three Pedals
+ 	if (shadow_mask <= 0.001)
+ 		return; // shadow mask zero
+ 	if ((light.layerMask & surface.layerMask) == 0)
+@@ -119,7 +121,7 @@ inline void light_directional(in ShaderEntity light, in Surface surface, inout L
+ 					}
+ 				}
+ 
+-				light_color *= shadow;
++				light_color *= max(shadow, tpF);
+ 			}
+ 		}
+ 		
+@@ -512,6 +514,9 @@ inline void light_rect(in ShaderEntity light, in Surface surface, inout Lighting
  inline half3 GetAmbient(in float3 N)
  {
  	half3 ambient = 0;
@@ -291,7 +328,7 @@ index 89e5549..8e8e1b5 100644
  
  	//color = float4(sum.www, 1);
 diff --git a/WickedEngine/shaders/objectHF.hlsli b/WickedEngine/shaders/objectHF.hlsli
-index b124e5f..54723f8 100644
+index b124e5f..e690fbd 100644
 --- a/WickedEngine/shaders/objectHF.hlsli
 +++ b/WickedEngine/shaders/objectHF.hlsli
 @@ -513,6 +513,9 @@ PixelInput main(VertexInput input)
@@ -329,6 +366,15 @@ index b124e5f..54723f8 100644
  	}
  	[branch]
  	if (camera.texture_ssgi_index >= 0)
+@@ -1032,7 +1045,7 @@ float4 main(PixelInput input, in bool is_frontface : SV_IsFrontFace APPEND_COVER
+ 	[branch]
+ 	if (camera.texture_ao_index >= 0)
+ 	{
+-		surface.occlusion *= bindless_textures_half4[descriptor_index(camera.texture_ao_index)].SampleLevel(sampler_linear_clamp, ScreenCoord, 0).r;
++		surface.occlusion *= lerp(1, bindless_textures_half4[descriptor_index(camera.texture_ao_index)].SampleLevel(sampler_linear_clamp, ScreenCoord, 0).r, any(surface.sss) ? .45 : 1); // Three Pedals: light passes through leaves, so a crown is not black inside
+ 	}
+ #endif // CARTOON
+ #endif // TRANSPARENT
 diff --git a/WickedEngine/shaders/skyHF.hlsli b/WickedEngine/shaders/skyHF.hlsli
 index 2a882b6..72de60c 100644
 --- a/WickedEngine/shaders/skyHF.hlsli
