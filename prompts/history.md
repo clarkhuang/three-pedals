@@ -301,3 +301,5 @@ In order, in their own words, with what each one led to. Add new requests at the
 87. > Test it with iPhone 17 and 16 and 15 simulators in xCode here to see for yourself if you can reproduce... come up with base iPhone model you need for this to work
 
 88. > it just did a hard crash.. I started playing it, and then it hard crashed (app just exited) in about 15 seconds
+
+89. > open iPhone 15 simulator or let me approve that for you
