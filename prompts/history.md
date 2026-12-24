@@ -351,3 +351,7 @@ In order, in their own words, with what each one led to. Add new requests at the
 109. > the "paper crumble" sound when the cars hit the edges or bumpers needs to get improved. Driving onto rumble strip edges is a very useful racing technique but the sound is like hitting a rumble strip, so it needs to sound like that on making contact with the red/white rumble strips but if just hitting grass that should sound different (or dirt). There is also this static type sound on the braking which seems unnecessary.
 
 110. > My Carrera T looks really good by the way. Let's make the GT3 the Ice Grey as default, and the Carrera S MT a metallic blue color so the default car colors are more pronounced, especially for the video film.
+
+111. > Forgot how to go reverse. For the next build we need reverse gear in advanced mode and come up with a good reverse for easy mode.
+
+    > but let's finish this build up, the MacOS version plays well

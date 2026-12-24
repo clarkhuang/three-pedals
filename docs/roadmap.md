@@ -2,6 +2,12 @@
 
 What the owner wants next, and what earlier rounds left open. Nothing here has a date.
 
+## Next build: reverse
+Asked for on 24 December 2026, after the owner forgot how to back up. Today it is hidden: stop, keep holding the brake, and the car backs up; the gas drives it forward again.
+
+- **Manual:** a real reverse gear, shown as R.
+- **Easy:** an obvious way to back up. Today a stuck car is put back on the road instead.
+
 ## Crashes you can see
 Asked for on 24 December 2026: hits should feel "a little more bad", sounds first. The sounds, the shake and the lost speed are in. The car still looks new afterwards. Next, in order:
 
