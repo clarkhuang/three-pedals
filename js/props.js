@@ -1,6 +1,6 @@
 // Buildings from OpenStreetMap footprints, trackside furniture, signs, crowds and the finish gantry.
 import * as THREE from 'three';
-import { circuitProps } from './circuit.js';
+import { circuitProps } from './circuit.js'; import { gates } from './solid.js';
 const rnd = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };
 const signBack = new THREE.MeshStandardMaterial({ color: 0x6f7476, metalness: .4, roughness: .6 });
 export function board(draw, w, h, px = 256) { const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext('2d'); draw(g, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: .6, side: THREE.DoubleSide }); }
@@ -57,6 +57,11 @@ export function buildProps(w, B, L) {
     if (w.id === 'drag') sign(60, -(hw + 1.9), 1.5, 1.1, 1.3, (g, a, b) => { g.fillStyle = '#e9e7df'; g.fillRect(0, 0, a, b); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(10, 10, a - 20, b - 20); txt(g, 'US 129', a / 2, b * .33, b * .2, '#111'); txt(g, '318 curves', a / 2, b * .62, b * .2, '#111'); });
     else { for (const s of [60, 3000, 7400, 10400]) { sign(s, -(hw + 1.8), .9, .95, 1.4, (g, a, b) => { g.clearRect(0, 0, a, b); g.beginPath(); g.moveTo(a * .5, b * .02); g.bezierCurveTo(a * .62, b * .22, a * .98, b * .36, a * .96, b * .66); g.bezierCurveTo(a * .94, b * .98, a * .60, b * .98, a * .5, b * .86); g.bezierCurveTo(a * .40, b * .98, a * .06, b * .98, a * .04, b * .66); g.bezierCurveTo(a * .02, b * .36, a * .38, b * .22, a * .5, b * .02); g.fillStyle = '#0d5b36'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#eef1ea'; g.stroke(); txt(g, 'CALIFORNIA', a / 2, b * .38, b * .10, '#eef1ea'); txt(g, '1', a / 2, b * .66, b * .46, '#eef1ea'); }); G.children.at(-1).children[0].material.alphaTest = .5; } }
     if (w.id === 'bigsur') for (const [a, , n] of tr.spans) sign(a - 26, -(hw + 1.7), 2.0, .46, 1.0, (g, q, b) => { g.fillStyle = '#0d5b36'; g.fillRect(0, 0, q, b); g.strokeStyle = '#eef1ea'; g.lineWidth = 5; g.strokeRect(7, 7, q - 14, b - 14); txt(g, n, q / 2, b * .53, b * .40, '#eef1ea'); });
+  }
+  for (const [s, e] of gates(tr)) { // barricades of three striped rails, side by side across the road, and one sign
+    const rail = board((g, a, b) => { g.fillStyle = '#efeee8'; g.fillRect(0, 0, a, b); g.fillStyle = '#e4570f'; for (let x = -b; x < a + b; x += b * 1.5) { g.beginPath(); g.moveTo(x, b); g.lineTo(x + b * .75, b); g.lineTo(x + b * 1.75, 0); g.lineTo(x + b, 0); g.fill(); } }, 1.9, .2), n = Math.round(e * 2 / 2.1), W = e * 2 / n;
+    for (let k = 0; k < n; k++) { const g = new THREE.Group(); for (const y of [.55, .98, 1.41]) { const r = box(W - .14, .2, .03, rail); r.position.y = y; g.add(r); } for (const x of [-1, 1]) { const u = box(.05, 1.55, .05, steel), f = box(.06, .06, 1.1, steel); u.position.set(x * (W / 2 - .3), .78, .05); f.position.set(x * (W / 2 - .3), .03, .05); g.add(u, f); } place(g, s, -e + W * (k + .5)); }
+    for (const f of [0, Math.PI]) sign(s + (f ? -.12 : .12), 0, 1.22, .76, 1.05, (g, a, b) => { g.fillStyle = '#f1f0ea'; g.fillRect(0, 0, a, b); g.strokeStyle = '#111'; g.lineWidth = a * .02; g.strokeRect(a * .03, a * .03, a * .94, b - a * .06); txt(g, 'ROAD', a / 2, b * .32, b * .30, '#111'); txt(g, 'CLOSED', a / 2, b * .68, b * .30, '#111'); }, f);
   }
   return { group: G };
 }

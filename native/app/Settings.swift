@@ -50,11 +50,11 @@ struct SettingsPage: View { let g: Game; @Environment(\.screen) private var s
       if i == 6 { head("Everything else") }
       HStack(spacing: 8) { Text(a.name).font(.text(15)); Spacer(); ForEach(0..<2, id: \.self) { j in KeyCap(k: k, a: a.id, name: a.name, j: j) } }.padding(.vertical, 4)
     }
-    Text("Changes save as you make them. Escape always goes to the main menu.").font(.text(14)).foregroundStyle(Ink.mid).padding(.top, 14)
+    Text("Changes save as you make them. Escape opens the menu while you drive.").font(.text(14)).foregroundStyle(Ink.mid).padding(.top, 14)
   }
   @ViewBuilder private var pad: some View {
     head("Controller")
-    Text("Triggers for the pedals, left stick to steer. A or right bumper shifts up, X or left bumper shifts down, Y changes camera, B resets, Menu pauses.").font(.text(14)).foregroundStyle(Ink.mid).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+    Text("Triggers for the pedals, left stick to steer. A or right bumper shifts up, X or left bumper shifts down, and into reverse once stopped. In Easy, hold the left trigger to stop and back up. Y changes camera, B resets, Menu pauses.").font(.text(14)).foregroundStyle(Ink.mid).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
   }
 }
 private struct KeyCap: View { let k: Bindings, a: String, name: String, j: Int

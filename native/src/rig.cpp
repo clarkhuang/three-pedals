@@ -24,13 +24,13 @@ bool Rig::update(double dt, const View& st, const std::vector<View>& all, const 
 	auto off = [&](double x, double u, double z) { return at + L * x + F * z + V3{ 0, u + z * st.pitchG * (std::fabs(z) < 12 ? 1 : .6), 0 }; };
 	const double go = h + clamp(st.skid, -.6, .6) * .8; // it follows where the car goes, so a slide is seen from behind as one
 	yaw = hasYaw ? yaw + std::atan2(std::sin(go - yaw), std::cos(go - yaw)) * (1 - std::exp(-dt * q("lag", 5.5))) : h; hasYaw = true; const V3 yF{ std::sin(yaw), 0, std::cos(yaw) }, yL{ std::cos(yaw), 0, -std::sin(yaw) };
-	auto beh = [&](double d, double u, double s = 0) { return at - yF * d + yL * s + V3{ 0, u - d * st.pitchG * .8, 0 }; }; shiftX = shiftY = 0;
+	auto beh = [&](double d, double u, double s = 0) { return at - yF * d + yL * s + V3{ 0, u - d * st.pitchG * .8, 0 }; }; shiftX = shiftY = 0; back += ((st.gear < 0) - back) * (1 - std::exp(-dt * 3));
 	if (inside) {
 		const Quat car = about(1, h) * about(0, -std::atan(st.pitchG)) * about(2, std::atan(st.bankG)), body = about(0, st.pitch) * about(2, st.roll), look = about(1, tp::PI) * about(0, -PITCH + sk * .0012 * wob(time * 9, 1) * clamp(sp / 40, 0, 1)), all3 = car * body * look;
 		pos = p = at + car.turn(body.turn({ .36, 1.13, -.22 }) + V3{ 0, st.heave, 0 }); fwd = all3.turn({ 0, 0, -1 }); up = all3.turn({ 0, 1, 0 }); l = pos + fwd; near = .25; fov = 2 * std::atan(std::tan(VFOV / 2) * f[3] / 1080); shiftX = -(f[0] + f[2] / 2 - 960) * 2 / f[2]; shiftY = (f[1] + f[3] / 2 - 540) * 2 / f[3]; ap = 0; vel = F * sp; fresh = false; return now;
 	}
 	const double narrow = W / H < 1 ? 1.35 : 1;
-	if (kind == "chase") { P = beh(q("d", 6.3) + sp * .014, q("h", 2.02), q("s", 0) + st.steer * -2); T = off(0, 1.02, 3.2); /* high enough to see the painted line over the roof */ fv1 = 47 + sp * .20; if (W < H) T.y += .55; } // upright phones carry the rev counter where the car would be
+	if (kind == "chase") { P = beh(q("d", 6.3) + sp * .014 + back * 2.6, q("h", 2.02) + back * 1.5, q("s", 0) + st.steer * -2 * (1 - back)); T = off(0, 1.02 - back * .5, 3.2 - back * 4.4); /* in reverse it stands back and looks down at the ground the car is backing over */ /* high enough to see the painted line over the roof */ fv1 = 47 + sp * .20; if (W < H) T.y += .55; } // upright phones carry the rev counter where the car would be
 	else if (kind == "low") { P = beh(4.9 + sp * .012, .52, q("s", 1)); T = off(-.2, .72, 2.5); fv1 = 42 + sp * .22; }
 	else if (kind == "at") { P = off(q("x", 0), q("y", 1), q("z", 5)); T = off(q("tx", 0), q("ty", .6), q("tz", 0)); fv1 = q("fov", 40); }
 	else if (kind == "hood") { P = off(0, 1.02, 1.02); T = off(0, .72, 14); fv1 = 58 + sp * .12; }

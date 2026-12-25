@@ -38,7 +38,7 @@ Road lines and terrain heights (`assets/geo`), aerial photos, building outlines,
 | `native/core/`, `native/sound/` | Physics, Easy, the race against the rivals (`race`), the painted line (`guide`), engine sound, contact sound (`knock.h`) and tyre sound (`tyre.h`) |
 | `native/app/` | Menus in SwiftUI, shared by Mac and iPhone |
 | `native/shaders/` | Road and ground surfaces, sun through leaves and cloud shadows (`tpSun`), sky, haze, film grade, motion blur |
-| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, Manual with the help on and off (`manual`), what the car does at its limit (`feel`), drifting, blows at a wall (`bump`), and thousands of runs at every wall to see that none gets through (`walls`) |
+| `native/sim.sh` | Drives without a picture: published figures, laps, Easy, whole races, Manual with the help on and off (`manual`), what the car does at its limit (`feel`), drifting, blows at a wall (`bump`), the reverse gear (`gearR`), backing out of walls in Easy (`back`), ten minutes of random pedals a car and road (`monkey`), and thousands of runs at every wall to see that none gets through (`walls`) |
 | `native/mac/`, `native/ios/` | The two hosts |
 
 ```bash

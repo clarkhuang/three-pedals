@@ -13,8 +13,10 @@ enum { TP_BIGSUR, TP_DRAG, TP_RING, TP_LAGUNA, TP_SEBRING, TP_VIR, TP_ROADAMERIC
 enum { TP_BLACK, TP_VANADIUM, TP_SILVER, TP_ICE, TP_GUARDS, TP_GENTIAN, TP_CARTAGENA, TP_PROVENCE, TP_LUGANO }; // js/carbody.js PAINTS
 enum { TP_CAM_DRIVER, TP_CAM_CABIN, TP_CAM_CHASE, TP_CAM_LOW, TP_CAM_HOOD, TP_CAM_WHEEL, TP_CAM_SIDE, TP_CAM_DRONE, TP_CAM_ORBIT, TP_CAM_TRACK, TP_CAM_FILM }; // 1.x's cameras.js DRIVE_CAMS; FILM cuts between them by itself
 enum { TP_BOOT, TP_HOME, TP_LOAD, TP_DRIVE, TP_FILM, TP_PODIUM };                                        // mode. LOAD: a drive was asked for and its road is not ready
-enum { TP_NOTE_NONE, TP_NOTE_REVERSE, TP_NOTE_STUCK, TP_NOTE_PUT_BACK,                                    // went into reverse; on the gas and not moving; Easy put the car back on the road
-       TP_NOTE_PASS, TP_NOTE_PASSED, TP_NOTE_BENDS, TP_NOTE_SLIDE, TP_NOTE_TOW, TP_NOTE_HIT };            // Easy: you passed noteV (a car); noteV passed you; noteV clean bends in a row; held a slide noteV tenths of a second; in a slipstream; a hard knock, noteV 0 a car, 1 a barrier
+enum { TP_NOTE_NONE, TP_NOTE_REVERSE, TP_NOTE_STUCK, TP_NOTE_PUT_BACK,                                    // went into reverse, noteV: 0 the player's gear lever, 1 Easy with Brake held, 2 Easy getting itself out; on the gas and not moving; Easy put the car back on the road
+       TP_NOTE_PASS, TP_NOTE_PASSED, TP_NOTE_BENDS, TP_NOTE_SLIDE, TP_NOTE_TOW, TP_NOTE_HIT,
+       TP_NOTE_STOP, TP_NOTE_ASK, TP_NOTE_WRONG };                                                        // Manual: too fast for that gear, reverse or out of it; standing on the brake, so perhaps looking for reverse; driving the wrong way
+                 // Easy: you passed noteV (a car); noteV passed you; noteV clean bends in a row; held a slide noteV tenths of a second; in a slipstream; a hard knock, noteV 0 a car, 1 a barrier
 
 typedef struct {
   int32_t road, car;
@@ -28,7 +30,7 @@ typedef struct {
 
 typedef struct {
   float steer;                   // -1 full right .. 1 full left (+x is the car's left). Already smoothed, as 1.x's input.js read() returns it
-  float throttle, brake;         // 0..1, smoothed. In Easy they override the car's own pedals. Brake held at a standstill selects reverse in Manual
+  float throttle, brake;         // 0..1, smoothed. In Easy they override the car's own pedals, and Brake held on once stopped backs the car up. In reverse gear the gas backs up and the brake brakes
   float clutch, handbrake;       // 0..1. Always 0 today: the game has no key or button for them
 } TPInput;
 
@@ -70,6 +72,7 @@ typedef struct {
   // things to say
   int32_t note, noteN, noteV;    // TP_NOTE_*; noteN goes up by one each time; noteV is what the note is about
   int32_t bumpN; float bump;     // knocks against cars and barriers: how many so far, and how hard the last one was, 0..1
+  float rumble;                  // the car is on a kerb, grass or dirt: how much of that comes through the wheels, 0..1
   int32_t shot;                  // film: index into film.shots in ui.json, which holds the caption. -1: none
   float   film;                  // film: 0..1 of the whole
 } TPSnapshot;
@@ -87,7 +90,7 @@ void tp_skip(void);                                             // film: on to t
 // while driving or watching
 void tp_pause(int32_t on);                                      // also sent at the start screen and podium while a full page covers them: nothing needs drawing
 void tp_reset(void);                                            // back on the road, standing still
-void tp_shift(int32_t dir);                                     // 1 up, -1 down. Pressed in Easy, the screens send tp_easy(0) right after it
+void tp_shift(int32_t dir);                                     // 1 up, -1 down, and down from first once stopped is reverse. Pressed in Easy, the screens send tp_easy(0) right after it
 void tp_easy(int32_t on);
 void tp_assist(int32_t stability, int32_t liftBrake, int32_t drift);
 void tp_camera(int32_t cam);

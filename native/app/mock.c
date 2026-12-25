@@ -26,7 +26,7 @@ static void step(float dt) {
   if (S.easy || film) { S.push += C((I.throttle > .3f) - S.push, -2.8f * dt, 2.2f * dt); aim *= 1 + .15f * S.push; if (b < .05f) { g = C((aim - S.speed) * .2f + .3f, 0, 1); b = C((S.speed - aim) * .12f, 0, 1); } else g = 0; }
   if (S.finished) { g = 0; b = .5f; }
   float was = S.speed; S.speed = C(S.speed + (g * (9 - S.speed * .1f) - b * 11 - .2f) * dt, 0, 88); S.throttle = g; S.brake = b; S.steer = film || fabsf(I.steer) < .02f ? .3f * sinf(S.cars[0].s / 60) : I.steer;
-  if (was > 0 && S.speed == 0 && b > .3f && !S.easy && S.gear > 0) { S.gear = -1; S.note = TP_NOTE_REVERSE; S.noteN++; } if (S.gear < 0 && g > .3f) S.gear = 1;
+  (void)was; if (S.easy && S.speed == 0 && b > .3f && S.gear > 0) { S.gear = -1; S.note = TP_NOTE_REVERSE; S.noteV = 1; S.noteN++; } if (S.easy && S.gear < 0 && b < .3f) S.gear = 1;
   int c = S.car, q = S.gear < 1 ? 0 : S.gear - 1; float rpm = S.speed / TYRE[c] * RATIO[c][q] * FINAL[c] * 9.549f; if (S.easy || film) { if (rpm > RED[c] * .96f && S.gear < 6) S.gear++, shiftT = .3f; else if (rpm < RED[c] * .45f && S.gear > 1) S.gear--, shiftT = .25f; }
   shiftT -= dt; S.shifting = shiftT > 0; S.limiter = rpm > RED[c]; S.rpm = C(rpm, 850, RED[c]); S.boost += (g * (c != TP_CAR_G) - S.boost) * C(dt * 3, 0, 1); S.flow = C(S.flow + dt * (.12f - .22f * (sinf(S.time * .4f) > .7f)), 0, 1); if (S.speed > 1 && !S.finished) S.time += dt;
   S.cars[0].s = fmodf(S.cars[0].s + S.speed * dt, L); S.place = 1; for (int i = 1; i < S.ncars; i++) { gap[i] += sinf(S.time * .3f + i * 2) * dt * 4; S.cars[i].gap = gap[i]; S.cars[i].s = fmodf(S.cars[0].s + gap[i] + L, L); if (gap[i] > 0) S.place++; }
@@ -43,7 +43,7 @@ void tp_podium(const int32_t o[3]) { memcpy(order, o, sizeof order); S.mode = TP
 void tp_skip(void) { tp_podium(order); }
 void tp_pause(int32_t on) { S.paused = on; }
 void tp_reset(void) { S.speed = 0; S.gear = 1; }
-void tp_shift(int32_t d) { S.gear = S.gear < 0 ? 1 : (int)C(S.gear + d, 1, 6); shiftT = .3f; }
+void tp_shift(int32_t d) { if (S.gear < 0 ? d > 0 : d < 0 && S.gear == 1) { if (S.speed > 2.2f) S.note = TP_NOTE_STOP; else { S.gear = S.gear < 0 ? 1 : -1; S.note = S.gear < 0 ? TP_NOTE_REVERSE : 0; S.noteV = 0; } S.noteN++; } else if (S.gear > 0) S.gear = (int)C(S.gear + d, 1, 6); shiftT = .3f; }
 void tp_easy(int32_t on) { S.easy = on; }
 void tp_assist(int32_t a, int32_t b, int32_t c) { D.stability = a; D.liftBrake = b; D.drift = c; }
 void tp_camera(int32_t c) { S.camera = c; }

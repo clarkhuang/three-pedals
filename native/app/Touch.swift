@@ -26,10 +26,10 @@ private struct Pedals: View { let g: Game; @Environment(\.screen) private var s
   var body: some View { let w: CGFloat = s.tall ? min(212, s.size.width * 0.52) : 232
     VStack(spacing: 10) {
       if s.phone && s.tall && !(g.inside && g.dash) { Revs(g: g).padding(.bottom, 4) }
-      if !g.easy { HStack(spacing: 10) { Hold("Shift down", { g.shift(-1) }) { on in Label("Gear", systemImage: "minus").modifier(Plate(on: on, h: 50)) }; Hold("Shift up", { g.shift(1) }) { on in Label("Gear", systemImage: "plus").modifier(Plate(on: on, h: 50)) } }.font(.text(15, .semibold)).transition(.opacity) }
+      if !g.easy { HStack(spacing: 10) { Hold(g.gear < 0 || g.gear == 1 && g.stopped ? "Reverse" : "Shift down", { g.shift(-1) }) { on in Group { if g.gear < 0 || g.gear == 1 && g.stopped { Text("Reverse") } else { Label("Gear", systemImage: "minus") } }.modifier(Plate(on: on || g.gear < 0, h: 50)) }; Hold(g.gear < 0 ? "First gear" : "Shift up", { g.shift(1) }) { on in Group { if g.gear < 0 { Text("First") } else { Label("Gear", systemImage: "plus") } }.modifier(Plate(on: on, h: 50)) } }.font(.text(15, .semibold)).transition(.opacity) }
       HStack(alignment: .bottom, spacing: 10) {
-        Hold("Brake", down: { g.input.brake = true }, up: { g.input.brake = false }) { on in VStack(spacing: 2) { Text("Brake").font(.text(17, .semibold)); Text(g.easy ? "slow down" : "hold to reverse").font(.text(11.5, .medium)).opacity(0.8) }.modifier(Plate(on: on, h: 82)) }
-        Hold("Gas", down: { g.input.gas = true }, up: { g.input.gas = false }) { on in VStack(spacing: 2) { Text("Gas").font(.text(17, .semibold)); if g.easy { Text("push harder").font(.text(11.5, .medium)).opacity(0.8) } }.modifier(Plate(on: on, h: 82)) }
+        Hold("Brake", down: { g.input.brake = true }, up: { g.input.brake = false }) { on in VStack(spacing: 2) { Text("Brake").font(.text(17, .semibold)); if g.easy { Text(g.gear < 0 ? "backing up" : g.stopped ? "hold to back up" : "slow down").font(.text(11.5, .medium)).opacity(0.8) } }.modifier(Plate(on: on, h: 82)) }
+        Hold("Gas", down: { g.input.gas = true }, up: { g.input.gas = false }) { on in VStack(spacing: 2) { Text("Gas").font(.text(17, .semibold)); if g.easy { Text(g.gear < 0 ? "go forward" : "push harder").font(.text(11.5, .medium)).opacity(0.8) } }.modifier(Plate(on: on, h: 82)) }
       }
     }.frame(width: w).animation(.snappy(duration: 0.25), value: g.easy) } }
 private struct Plate: ViewModifier { let on: Bool, h: CGFloat

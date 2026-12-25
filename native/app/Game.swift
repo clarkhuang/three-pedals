@@ -18,7 +18,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   var assume = Res.ui.roi.def                          // the sliders on the comparison page
   // what the game is doing. Each changes only when it has to, so that a screen is redrawn only when it must be
   private(set) var mode = Mode.boot; private(set) var paused = false; private(set) var road = 0; private(set) var car = 0; private(set) var camera = 2; private(set) var inside = false; private(set) var dash = false; private(set) var card = false; private(set) var loading = 0.0; private(set) var failed = false
-  private(set) var gear = 1; private(set) var shifting = false; private(set) var limiter = false; private(set) var easy = true; private(set) var place = 1; private(set) var letting = 0 /* 1 the front, 2 the rear */; private(set) var helpOff = false; private(set) var section = ""; private(set) var shot = -1; private(set) var live = Live(); private(set) var outcome: Outcome?
+  private(set) var gear = 1; private(set) var stopped = true; private(set) var shifting = false; private(set) var limiter = false; private(set) var easy = true; private(set) var place = 1; private(set) var letting = 0 /* 1 the front, 2 the rear */; private(set) var helpOff = false; private(set) var section = ""; private(set) var shot = -1; private(set) var live = Live(); private(set) var outcome: Outcome?
   // what lies over it
   var settings = false; var compare = false { didSet { cover() } }; var photos: PhotoAt? { didSet { cover() } }
   var hideHud = false; var note = ""; var caption: (String, String)?; var stirred = false; private(set) var padUsed = false
@@ -36,7 +36,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     touch = false
     #endif
     if !ui.starts.contains(where: { $0.id == pick.road }) { pick.road = "bigsur" }
-    input.key = { [unowned self] in down($0) }
+    input.key = { [unowned self] in down($0) }; input.left = { [unowned self] in left() }
   }
   var picked: CarInfo { ui.car(pick.car) }; var start: StartInfo { ui.starts.first { $0.id == pick.road }! }; var roadInfo: RoadInfo { ui.roads[road] }; var part: StartInfo? { trip.start < 0 ? nil : ui.starts.first { $0.road == roadInfo.id && $0.start.map(Float.init) == trip.start } } // the stretch being driven, when it is not all of the road
   var carInfo: CarInfo { ui.cars[car] }
@@ -59,10 +59,11 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     guard mode == .drive || mode == .film else { put(\.outcome, nil); put(\.shot, -1); if caption != nil { caption = nil }; if mode == .home && was != .home { note = "" }; return }
     let C = withUnsafeBytes(of: r.cars) { Array($0.bindMemory(to: TPCar.self).prefix(Int(r.ncars))) }.map { CarPos(car: Int($0.car), s: Double($0.s), gap: Double($0.gap)) }
     put(\.live, Live(speed: Double(r.speed), rpm: Double(r.rpm), boost: Double(r.boost), throttle: Double(r.throttle), brake: Double(r.brake), steer: Double(r.steer), time: Double(r.time), flow: Double(r.flow), push: Double(r.push), film: Double(r.film), saving: Double(r.saving), cars: C))
-    put(\.gear, Int(r.gear)); put(\.shifting, r.shifting != 0); put(\.limiter, r.limiter != 0); put(\.easy, r.easy != 0); put(\.place, Int(r.place)); put(\.letting, Int(r.letting)); put(\.helpOff, r.helpOff != 0); put(\.section, roadInfo.section(C.first?.s ?? 0))
+    put(\.gear, Int(r.gear)); put(\.stopped, r.speed < 2); put(\.shifting, r.shifting != 0); put(\.limiter, r.limiter != 0); put(\.easy, r.easy != 0); put(\.place, Int(r.place)); put(\.letting, Int(r.letting)); put(\.helpOff, r.helpOff != 0); put(\.section, roadInfo.section(C.first?.s ?? 0))
     if Int(r.shot) != shot { shot = Int(r.shot); let cap = ui.film.shots.indices.contains(shot) ? ui.film.shots[shot].cap : nil; caption = cap.map { (($0[0] ?? "").replacingOccurrences(of: "{winner}", with: ui.car(value.first).name), $0.count > 1 ? $0[1] ?? "" : "") } }
-    if mode == .drive && was != .drive { say(easy ? easyHint : manualHint, 4.2); q.coach = easy ? 0 : 9; q.coachT = 0; q.noteN = r.noteN }
+    if mode == .drive && was != .drive { if input.away { left() }; say(easy ? easyHint : manualHint, 4.2); q.coach = easy ? 0 : 9; q.coachT = 0; q.noteN = r.noteN }
     if r.noteN != q.noteN { q.noteN = r.noteN; heard(r.note, r.noteV) }
+    buzz(Double(r.rumble), dt)
     if r.bumpN != q.bumpN { if r.bumpN > q.bumpN { knock(r.bump) }; q.bumpN = r.bumpN }
     if !paused { if q.noteT > 0 { q.noteT -= dt; if q.noteT <= 0 { note = "" } }; if easy && outcome == nil && mode == .drive { teach(dt) } }
     if q.stirT > 0 { q.stirT -= dt; if q.stirT <= 0 { stirred = false } }
@@ -76,10 +77,13 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   // ---------------------------------------------------------------- hints. One at a time while Easy is new, and never about something already found
   func say(_ t: String, _ s: Double = 1.8) { note = t; q.noteT = s }
   private var easyHint: String { touch ? "Slide anywhere to steer. The car does the rest" : "Steer with \(keys.first("left")) and \(keys.first("right")). The car does the rest" }
-  private var manualHint: String { touch ? "Manual: gas, brake and gears are yours" : "Manual: \(keys.first("gas")) gas, \(keys.first("brake")) brake, \(keys.first("up")) and \(keys.first("down")) shift. \(keys.first("box")) for Easy" }
+  private var manualHint: String { touch ? "Manual: gas, brake and gears are yours" : "Manual: \(keys.first("gas")) gas, \(keys.first("brake")) brake, \(keys.first("up")) and \(keys.first("down")) shift. Stopped, \(keys.first("down")) again for reverse. \(keys.first("box")) for Easy" }
   private func heard(_ n: Int32, _ v: Int32) { switch Int(n) {
-    case TP_NOTE_REVERSE: say(touch ? "Reverse. Gas drives forward again" : "Reverse. \(keys.first("gas")) drives forward again")
-    case TP_NOTE_STUCK: say(touch ? "Stuck? Hold Brake to back up, or tap Reset" : "Stuck? Hold \(keys.first("brake")) to back up, or press \(keys.first("reset")) to reset", 4.5)
+    case TP_NOTE_REVERSE: v == 1 ? say(touch ? "Backing up. Let go to drive on" : "Backing up. Let go of \(keys.first("brake")) to drive on", 2.6) : v == 2 ? say("Backing out") : say(touch ? "Reverse. Gas backs up, First drives on" : "Reverse. \(keys.first("gas")) backs up, \(keys.first("up")) is first again", 3.2)
+    case TP_NOTE_STUCK: say(touch ? "Stuck? Tap Reverse, or Reset" : "Stuck? \(keys.first("down")) for reverse, or \(keys.first("reset")) to reset", 4.5)
+    case TP_NOTE_STOP: say(gear < 0 ? "Stop first, then shift up" : "Stop first, then reverse")
+    case TP_NOTE_ASK: say(touch ? "Tap Reverse to back up" : "\(keys.first("down")) for reverse", 2.6)
+    case TP_NOTE_WRONG: say(touch ? "Wrong way. Turn round, or tap Reset" : "Wrong way. Turn round, or \(keys.first("reset")) to reset", 3)
     case TP_NOTE_PUT_BACK: say("Back on the road")
     case TP_NOTE_PASS: word("Past the \(ui.car(ui.order[Int(v)]).name)")
     case TP_NOTE_PASSED: word("The \(ui.car(ui.order[Int(v)]).name) is past you")
@@ -93,15 +97,17 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   #if os(iOS)
   private let light = UIImpactFeedbackGenerator(style: .medium), heavy = UIImpactFeedbackGenerator(style: .heavy)
   private func knock(_ hard: Float) { (hard > 0.4 ? heavy : light).impactOccurred(intensity: CGFloat(min(1, 0.35 + hard))) }
+  private let ridge = UIImpactFeedbackGenerator(style: .rigid); @ObservationIgnored private var ridgeT = 0.0
+  private func buzz(_ much: Double, _ dt: Double) { ridgeT -= dt; if much > 0.05 && !paused && ridgeT <= 0 { ridgeT = 0.07; ridge.impactOccurred(intensity: CGFloat(0.15 + 0.45 * much)) } } // the ridges of a kerb, or rough ground
   #else
-  private func knock(_ hard: Float) {}
+  private func knock(_ hard: Float) {}; private func buzz(_ much: Double, _ dt: Double) {}
   #endif
   private func teach(_ dt: Double) {
     guard q.coach < 2, (Store.get("seen", Int.self) ?? 0) <= 2 else { return }; q.coachT += dt
-    if q.coach == 0 && q.coachT > 8 { q.coach = 1; if live.push < 0.1 { say(touch ? "Hold Gas to push harder, Brake to slow down" : "Hold \(keys.first("gas")) to push harder, \(keys.first("brake")) to slow down", 4.2) } }
+    if q.coach == 0 && q.coachT > 8 { q.coach = 1; if live.push < 0.1 { say(touch ? "Hold Gas to push harder. Hold Brake to stop, then back up" : "Hold \(keys.first("gas")) to push harder. Hold \(keys.first("brake")) to stop, then back up", 4.2) } }
     else if q.coach == 1 && q.coachT > 20 { q.coach = 2; say(touch ? "Want the gears too? Tap Manual at any time" : "Want the gears too? \(keys.first("box")) switches to Manual at any time", 4.2); Store.set("seen", (Store.get("seen", Int.self) ?? 0) + 1) }
   }
-  var hint: String { let k = keys; return easy ? "\(k.first("left")) and \(k.first("right")) steer. The car does the rest. \(k.first("box")) for manual, \(k.first("cam")) changes camera, \(k.first("reset")) resets." : "\(["gas", "left", "brake", "right"].map(k.first).joined(separator: " ")) to drive. \(k.first("up")) shifts up, \(k.first("down")) shifts down. Hold \(k.first("brake")) when stopped to reverse. \(k.first("box")) for Easy, \(k.first("cam")) changes camera, \(k.first("cine")) hands it to the film crew, \(k.first("reset")) resets." }
+  var hint: String { let k = keys; return easy ? "\(k.first("left")) and \(k.first("right")) steer. The car does the rest. Hold \(k.first("brake")) to stop and back up. \(k.first("box")) for manual, \(k.first("cam")) changes camera, \(k.first("reset")) resets." : "\(["gas", "left", "brake", "right"].map(k.first).joined(separator: " ")) to drive. \(k.first("up")) shifts up, \(k.first("down")) shifts down, and into reverse once stopped. \(k.first("box")) for Easy, \(k.first("cam")) changes camera, \(k.first("cine")) hands it to the film crew, \(k.first("reset")) resets." }
 
   // ---------------------------------------------------------------- commands
   func drive(_ car: String? = nil) {
@@ -115,6 +121,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   func skip() { tp_pause(0); tp_skip() }
   func choose(car: String) { pick.car = car; if mode == .home { tp_home(Int32(ui.index(car))) } }
   func pause(_ on: Bool) { guard outcome == nil else { return }; if on { input.release() }; tp_pause(on ? 1 : 0); put(\.paused, on) }
+  private func left() { if !still && mode == .drive || touch && mode == .film { pause(true) } } // another app is in front, or the controller went: the drive waits. A film goes on beside other work on a Mac
   func putBack() { tp_reset() }
   func setEasy(_ on: Bool) { pick.mode = on ? "a" : "m"; guard mode == .drive, easy != on else { return }; tp_easy(on ? 1 : 0); easy = on; q.coach = on ? 0 : 9; q.coachT = 0; say(on ? easyHint : manualHint, 3.6) }
   func shift(_ d: Int32) { tp_shift(d); if easy { setEasy(false) } } // a shift key takes over at once
@@ -142,7 +149,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     if photos != nil { switch c { case "Escape": photos = nil; case "ArrowRight": turn(1); case "ArrowLeft": turn(-1); case "ArrowDown": swap(1); case "ArrowUp": swap(-1); default: return false }; return true }
     if settings { if c == "Escape" { settings = false; return true }; return false }
     if compare { if c == "Escape" { closeCompare(); return true }; return false }
-    if c == "Escape" { if mode == .home || mode == .boot { return false }; home(); return true }
+    if c == "Escape" { if mode == .home || mode == .boot { return false }; if mode == .film || mode == .drive && outcome == nil { pause(!paused) } else { home() }; return true } // the menu, not the end of the run
     if mode == .home { switch c { case "ArrowRight": road(1); case "ArrowLeft": road(-1); case "ArrowDown": nextCar(1); case "ArrowUp": nextCar(-1); case "Enter", "NumpadEnter": drive(); default: return false }; return true }
     if mode == .film && keys.action(c) == "pause" { pause(!paused); return true }
     guard mode == .drive, outcome == nil, let a = keys.action(c) else { return false }; if ["left", "right", "gas", "brake"].contains(a) { return false }; act(a); return true

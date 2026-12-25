@@ -19,7 +19,7 @@ bool Cars::load(const std::string& path) {
 	for (const Json& id : j["order"].a) {
 		const Json& q = j["cars"][id.s.c_str()]; CarSpec c; c.id = id.s; c.name = q["name"].s; c.turbo = q["turbo"].n != 0; c.wing = q["wing"].n != 0;
 #define F(k) c.k = q[#k].n;
-		F(mass) F(wdf) F(wb) F(tf) F(tr) F(h) F(final) F(lag) F(Rf) F(Rr) F(mu) F(apk) F(gf) F(gr) F(cda) F(clf) F(clr) F(brake) F(stop) F(bias) F(shift) F(inertia) F(Ie) F(eff) F(launch) F(lsd) F(lockOn) F(lockOff) F(redline) F(idle)
+		F(mass) F(wdf) F(wb) F(tf) F(tr) F(h) F(final) F(rev) F(lag) F(Rf) F(Rr) F(mu) F(apk) F(gf) F(gr) F(cda) F(clf) F(clr) F(brake) F(stop) F(bias) F(shift) F(inertia) F(Ie) F(eff) F(launch) F(lsd) F(lockOn) F(lockOff) F(redline) F(idle)
 		F(kf) F(kr) F(bf) F(br) F(rcf) F(rcr) F(dive) F(lift) F(squat) F(damp) F(ix) F(iy)
 #undef F
 		for (int i = 0; i < 6; i++) c.ratios[i] = q["ratios"][i].n;
@@ -40,24 +40,23 @@ Car::Car(const CarSpec& spec, const Track& track) : c(spec), tr(track), a(spec.w
 void Car::place(double s_, double d_, double v_) {
 	slide = 0;
 	const Pt p = tr.point(s_, d_); x = p.x; z = p.z; hasOk = false; y = p.y; yaw = p.h; u = v_; v = r = vy = 0; hint = -1; dist = s_; s = s_; d = d_; lap = 0;
-	rev = false; held = 0; w[0] = w[1] = v_ / c.Rf; w[2] = w[3] = v_ / c.Rr; gear = 1; shiftT = 0; clutch = 1;
+	rev = false; w[0] = w[1] = v_ / c.Rf; w[2] = w[3] = v_ / c.Rr; gear = 1; shiftT = 0; clutch = 1;
 	while (gear < 6 && rpmFor(gear, v_) > c.redline * 0.72) gear++;
 	shiftTo = gear; rpm = max(c.idle, rpmFor(gear, v_)); body.rest(); _fx[0] = _fx[1] = _fy[0] = _fy[1] = 0; thr = brk = steer = 0; hasGy = false; _vg = 0; boost = 0;
 }
 void Car::reset(double s_, double d_) { const double L = tr.length; int lp = lap; const double dd = dist; double ds = s_ - s; if (tr.closed) { if (ds > L / 2) { ds -= L; lp--; } if (ds < -L / 2) { ds += L; lp++; } } place(s_, d_); lap = lp; dist = dd + ds; }
 void Car::stage() { rpm = c.launch; boost = c.turbo ? 0.85 : 1; thr = 1; }
-void Car::shift(int dd) {
-	if (rev) return; const int g = std::clamp(shiftTo + dd, 1, 6); if (g == shiftTo || (shiftT > 0 && shiftT > c.shift * 0.45)) return;
-	if (dd < 0 && rpmFor(g, max(0, u)) > c.redline * 1.02) return;
-	shiftTo = g; shiftT = c.shift * (dd < 0 ? 0.92 : 1); shiftN++; up = dd > 0;
+void Car::swap(bool back) { rev = back; gear = shiftTo = 1; shiftT = c.shift; shiftN++; up = !back; }
+bool Car::shift(int dd) {
+	if (rev ? dd > 0 : dd < 0 && shiftTo == 1) { if (rev ? u < -2.2 : u > 2.2) return false; if (shiftT <= c.shift * 0.45) swap(!rev); return true; } // 5 mph: past that the gears would grind
+	if (rev) return true; const int g = std::clamp(shiftTo + dd, 1, 6); if (g == shiftTo || (shiftT > 0 && shiftT > c.shift * 0.45)) return true;
+	if (dd < 0 && rpmFor(g, max(0, u)) > c.redline * 1.02) return true;
+	shiftTo = g; shiftT = c.shift * (dd < 0 ? 0.92 : 1); shiftN++; up = dd > 0; return true;
 }
 void Car::step(double dt, const Input& in) {
-	// reverse: hold the brake once stopped. The pedals then swap, so the brake backs up and the gas stops the car and drives off forwards
-	Input inp = in;
-	if (rev) { if (!inp.reverse || (inp.throttle > 0.05 && u > -0.6)) rev = false; } else { held = inp.reverse && inp.brake > 0.3 && inp.throttle < 0.05 && speed() < 0.6 ? held + dt : 0; if (held > 0.35) { rev = true; held = 0; gear = shiftTo = 1; shiftT = 0; } }
-	if (rev) { inp.throttle = in.brake; inp.brake = in.throttle; }
+	if (autoShift && in.back != rev && (in.back ? u < 1 : u > -1) && shiftT <= 0) swap(in.back);
 	const double n = max(1, std::ceil(dt * 480)), h = min(dt, 0.05) / n; hit *= exp(-dt * 5); rub *= exp(-dt * 9);
-	for (int q = 0; q < (int)n; q++) sub(h, inp);
+	for (int q = 0; q < (int)n; q++) sub(h, in);
 	const Near q = near(); hint = q.i; double ds = q.s - s; const double L = tr.length;
 	if (tr.closed) { if (ds < -L / 2) { ds += L; lap++; } if (ds > L / 2) { ds -= L; lap--; } } dist += ds; s = q.s; d = q.d; i = q.i;
 	if (autoShift && !rev && shiftT <= 0) autobox();
@@ -107,7 +106,7 @@ void Car::sub(double h, const Input& inp) {
 	const double m = c.mass, u = this->u, v = this->v, r = this->r, au = max(std::fabs(u), 2.5);
 	const double kt = 1 - exp(-h * 14); thr += (inp.throttle - thr) * kt; brk += (inp.brake - brk) * (1 - exp(-h * 16));
 	// steering: rack limited to a little past peak front slip so keyboard inputs stay catchable
-	const double kmax = c.mu * G * 1.05 / max(25, u * u), dmax = inp.raw ? 0.6 : min(0.6, atan(c.wb * kmax) + c.apk * (.35 + .9 * min(1, psm / .35))); // with no stability control behind it a full key asks for just past what the front tyres can use: still enough to plough on or to spin, without throwing the car from side to side
+	const double kmax = c.mu * G * 1.05 / max(25, u * u), dmax = inp.raw || (u < 0 && psm < 1) /* backwards there is all the lock there is, so the nose can be flung round */ ? 0.6 : min(0.6, atan(c.wb * kmax) + c.apk * (.35 + .9 * min(1, psm / .35))); // with no stability control behind it a full key asks for just past what the front tyres can use: still enough to plough on or to spin, without throwing the car from side to side
 	// the front wheels follow the slide by themselves, as castor makes them do (assist: how much of it). With the help turned down there is also lock enough left to steer against a bigger one
 	const double as = inp.assist, bt = atan2(v, au), dm = dmax + (psm < 1 && inp.steer * bt > 0 && u > 4 ? max(0, min(std::fabs(bt), 0.6) - 0.05) * (1 - as) : 0), want = inp.raw ? inp.steer : inp.steer * dm + clamp(bt * as * (u > 4 ? 1 : 0), -0.6, 0.6);
 	steer += clamp(want - steer, -h * (inp.raw ? 5 : 2.6), h * (inp.raw ? 5 : 2.6));
@@ -127,7 +126,7 @@ void Car::sub(double h, const Input& inp) {
 	const double lean = N > 100 ? m * u * r * -clamp(gl, -.7, .7) / std::sqrt(1 + gl * gl) : 0; vy += ((N - down[0] - down[1] - max(-.3 * m * G, lean)) / m - G) * h;
 	y += vy * h; if (y < gy - 0.10) { y = gy - 0.10; vy = max(vy, vg); } if (std::fabs(pen) > 3) { y = gy; vy = 0; } heave = min(y - gy, .06); air = N < 100 ? air + h : 0;
 	// drivetrain
-	const double gr = c.ratios[gear - 1] * c.final * (rev ? -1 : 1), wr = (w[2] + w[3]) / 2; double th = thr * (rev ? 0.8 * clamp(u + 6, 0, 1) * clamp((4300 - rpm) / 900, 0, 1) : 1); blip = 0;
+	const double gr = (rev ? -c.rev : c.ratios[gear - 1]) * c.final, wr = (w[2] + w[3]) / 2; double th = thr; blip = 0;
 	if (shiftT > 0) {
 		const double T = c.shift, k = 1 - shiftT / T; shiftT -= h; clutch = k < 0.2 ? 1 - k * 5 : k > 0.72 ? clamp((k - 0.72) / 0.24, 0, 1) : 0;
 		if (k > 0.45 && gear != shiftTo) gear = shiftTo;
@@ -138,7 +137,7 @@ void Car::sub(double h, const Input& inp) {
 	{ const double f = hasRf ? rf : rpm; rf = f + (rpm - f) * min(1, h * 80); hasRf = true; } if (rf > c.redline) lim = 0.045; if (lim > 0) { lim -= h; th = 0; }
 	// traction control: trims throttle when the rears run past peak slip
 	const double sw = min(1, std::fabs(slide) / .05), mix = MIX * sw;
-	const double kr = max(slip[2], slip[3]); if (psm > 0 && inp.throttle > 0 && u > 4) { const double lm = (psm > 0.5 ? 1.0 : 1.7) + std::fabs(slide) / c.apk * 1.4 + keen * 1.25 / (0.085 * max(u, 2.5)), goal = clamp(1.05 - (kr - lm) * 0.55, 0.1, 1); tc = tc + (goal - tc) * min(1, h * 60); th *= tc; } else tc = 1;
+	const double kr = max(slip[2], slip[3]); if (psm > 0 && inp.throttle > 0 && (u > 4 || rev || isOff)) { const double lm = (psm > 0.5 ? 1.0 : 1.7) + std::fabs(slide) / c.apk * 1.4 + keen * 1.25 / (0.085 * max(u, 2.5)), goal = clamp(1.05 - (kr - lm) * 0.55, 0.1, 1); tc = tc + (goal - tc) * min(1, h * 60); th *= tc; } else tc = 1;
 	const double na = torqueAt(c, rpm), base = c.turbo ? 0.52 : 1, wantB = thr * clamp((rpm - 1200) / 1400, 0, 1);
 	boost += (wantB - boost) * (1 - exp(-h / (wantB > boost ? c.lag * (1 + 1500 / max(1500, rpm)) * 0.7 : 0.15)));
 	const double drag = c.turbo ? 20 + rpm * .0088 : 22 + rpm * .0112; /* off the gas the engine is a pump and a brake: about 65 Nm at 5,000 rpm, 100 in the GT3 at 7,000 */ double Te = na * th * (base + (1 - base) * boost) - drag * (1 - th) * (rpm > c.idle ? 1 : 0);
@@ -165,7 +164,7 @@ void Car::sub(double h, const Input& inp) {
 		const double kap = (w[q_] * R - wx) / den, sx = kap / 0.085, sy = alpha[q_] / (front ? c.apk : c.apk * 0.86), rh = hypot(sx, sy) + 1e-6;
 		const double Fz = W[q_], rest = m * G * (front ? c.wdf : 1 - c.wdf) / 2, mu = c.mu * mus * (front ? c.gf : c.gr) * clamp(1 - LOADED * (Fz / rest - 1), .7, 1.12), F = mu * Fz * MF(rh);
 		const double fx = F * PULL * sx / rh, fy = -F * sy / rh * (front ? 1 : 1 - mix * min(1, std::fabs(sx))); slip[q_] = std::fabs(rh); drive[q_] = sx; skid[q_] = hypot(w[q_] * R - wx, wy);
-		const double bias = front ? c.bias : 1 - c.bias; double Tb = yb * bias * R / 2; if (std::fabs(sx) > 1.0 && sx < 0) Tb *= clamp(1.9 - std::fabs(sx), 0.15, 1); // ABS
+		const double bias = front ? c.bias : 1 - c.bias; double Tb = yb * bias * R / 2; if (std::fabs(sx) > 1.0 && sx * wx < 0) Tb *= clamp(1.9 - std::fabs(sx), 0.15, 1); // ABS
 		const double I = 1.35 + (front ? 0 : Ieq), T = front ? 0 : Tw + (left ? -lsd : lsd), dF = mu * Fz * 2.6 / 0.085 * R / den * (rh > 1.2 ? 0.2 : 1);
 		double nw = w[q_] + h * (T - fx * R) / (I + h * R * dF); const double db = h * Tb / (I + h * R * dF); nw = std::fabs(nw) <= db ? (std::fabs(wx) < 1 ? 0 : nw - sign(nw) * min(db, std::fabs(nw))) : nw - sign(nw) * db; w[q_] = nw; spin[q_] += nw * h;
 		const double X = fx * cs - fy * sn, Y = fx * sn + fy * cs; ex[!front] += X; ey[!front] += Y; Fx += X; Fy += Y; Mz += lx * (fx * sn + fy * cs) - ly * (fx * cs - fy * sn);
@@ -176,13 +175,13 @@ void Car::sub(double h, const Input& inp) {
 	double M = 0; if (psm > 0 && spd > 6) {
 		const double rt = clamp(u * tan(st - rsn) / (c.wb * (1 + 0.0016 * u * u)), -c.mu * G * 1.1 / spd, c.mu * G * 1.1 / spd), beta = atan2(v, au);
 		if (sw > 0) Mz += sw * m * 9 * (ay / max(8, spd) + 3 * (beta - slide) - r); // Power Drift: turn the car until it sits at the angle asked for, and no further
-		if (sw < 1 && (std::fabs(beta) > 0.075 / psm || std::fabs(r - rt) > 0.2 / psm)) M = (1 - sw) * ((rt - r) * m * 3.5 * psm + sign(beta) * max(0, std::fabs(beta) - 0.075) * m * 34 * psm);
+		if (sw < 1 && (std::fabs(beta) > 0.075 / psm || std::fabs(r - rt) > 0.2 / psm)) M = (1 - sw) * ((rt - r) * m * 3.5 * psm + sign(beta) * sign(u) /* going backwards the tail leads */ * max(0, std::fabs(beta) - 0.075) * m * 34 * psm);
 		Mz += M; Fx -= min(std::fabs(M) / c.tf, m * 2.5);
 	}
 	saving += (min(1, max(std::fabs(M) / (m * 1.2), (.85 - tc) * 3)) - saving) * min(1, h * 12);
 	const double axb = Fx / m - G * gf * (N > 100 ? 1 : 0), ayb = Fy / m - G * gl * (N > 100 ? 1 : 0); const bool hold = spd < 0.4 && inp.throttle < 0.02;
 	this->u += (axb + r * v) * h; this->v += (ayb - r * u) * h; this->r += Mz / c.inertia * h; if (hold) { this->u *= 0.9; this->v *= 0.9; this->r *= 0.8; }
-	if (this->u < -6) this->u = -6; const double kf = 1 - exp(-h * 18); ax += (Fx / m - ax) * kf; ay += (Fy / m - ay) * kf;
+	const double kf = 1 - exp(-h * 18); ax += (Fx / m - ax) * kf; ay += (Fy / m - ay) * kf;
 	yaw += this->r * h; const double S = sin(yaw), C = cos(yaw); x += (S * this->u + C * this->v) * h; z += (C * this->u - S * this->v) * h;
 	collide(nd, yaw - p.h, x0, z0); if (std::fabs(nd.d) <= (tr.mapped() ? 60 : tr.wallAt(nd.i, nd.d > 0)) + 1.05) { okx = x0; okz = z0; hasOk = true; }
 }

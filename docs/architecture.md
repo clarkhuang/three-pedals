@@ -21,7 +21,7 @@ The apps are built from two halves.
 | `rail.js` | Cars that follow the racing line for the film and as rivals. Grip is scaled so the S and GT3 match their real Ring laps |
 | `track.js` | Road geometry and racing line. No Three.js, so it also runs in Node |
 | `looks.js` | What makes each road look and behave like itself: kerb and tarmac colours, grass, run-off grip |
-| `solid.js` | What a car can hit, and the wall ends turned away from the road |
+| `solid.js` | What a car can hit, the wall ends turned away from the road, and the barricades at both ends of an open road |
 | `circuit.js` | Kerbs, walls, tyre stacks, bridges, boards, grandstands and palms at the four American circuits |
 | `coast.js` | The sea, and the concrete arch bridges on Highway 1 |
 | `road.js`, `terrain.js`, `flora.js`, `props.js`, `world.js` | Road surface and markings, ground from elevation and aerial photos, trees and grass, buildings and barriers, and the scene that holds them |

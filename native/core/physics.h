@@ -4,7 +4,7 @@
 namespace tp {
 struct CarSpec {
 	std::string id, name; bool turbo = false, wing = false;
-	double mass = 0, wdf = 0, wb = 0, tf = 0, tr = 0, h = 0, final = 0, lag = 0, Rf = 0, Rr = 0, mu = 0, apk = 0, gf = 0, gr = 0, cda = 0, clf = 0, clr = 0, brake = 0, stop = 0, bias = 0, shift = 0, inertia = 0, Ie = 0, eff = 0, launch = 0, lsd = 0, lockOn = 0, lockOff = 0, redline = 0, idle = 0;
+	double mass = 0, wdf = 0, wb = 0, tf = 0, tr = 0, h = 0, final = 0, rev = 0 /* reverse gear's ratio */, lag = 0, Rf = 0, Rr = 0, mu = 0, apk = 0, gf = 0, gr = 0, cda = 0, clf = 0, clr = 0, brake = 0, stop = 0, bias = 0, shift = 0, inertia = 0, Ie = 0, eff = 0, launch = 0, lsd = 0, lockOn = 0, lockOff = 0, redline = 0, idle = 0;
 	double kf = 0, kr = 0, bf = 0, br = 0, rcf = 0, rcr = 0, dive = 0, lift = 0, squat = 0, damp = 0, ix = 0, iy = 0; // how it rides on its wheels: js/specs.js
 	double ratios[6] = {}; std::vector<std::pair<double, double>> torque; // [rpm, Nm] at full load
 };
@@ -21,7 +21,7 @@ private:
 	double _gf = 0, _gl = 0, wp = 0, wr = 0; bool has = false;
 };
 // steer: +1 is full left. raw: steer is radians at the wheels
-struct Input { double throttle = 0, brake = 0, steer = 0; bool raw = false; double assist = 0.55, grip = 1; bool reverse = false; };
+struct Input { double throttle = 0, brake = 0, steer = 0; bool raw = false; double assist = 0.55, grip = 1; bool back = false; /* only with the automatic gearbox: into reverse as soon as the car stands, and out of it when this goes */ };
 class Car {
 public:
 	const CarSpec& c; const Track& tr;
@@ -30,8 +30,8 @@ public:
 	int gear = 1, shiftTo = 1, shiftN = 0, lap = 0, hint = -1, i = 0;
 	double rpm, clutch = 1, shiftT = 0, boost = 0, thr = 0, brk = 0, steer = 0, rs = 0;
 	Stance body; double heave = 0 /* the body above or below where it rests, metres: the wheels stay on the road */, ax = 0, ay = 0, lim = 0, s = 0, d = 0;
-	bool off = false, autoShift = true, up = false, rev = false;
-	double psm = 1, slide = 0 /* the angle Power Drift asks for: Easy sets it */, air = 0, torque = 0, hit = 0, dist = 0, pitchG = 0, bankG = 0, blip = 0, held = 0, tc = 1, saving = 0 /* how hard stability or traction control is working, 0..1 */, rub = 0 /* leaning on the barrier, 0..1 */, hitSide = 0 /* which side of the car touched, 1 left, -1 right */, wake = 0 /* in the hole another car makes in the air: the game sets it */;
+	bool off = false, autoShift = true, up = false, rev = false /* in reverse gear. The pedals keep their meaning */;
+	double psm = 1, slide = 0 /* the angle Power Drift asks for: Easy sets it */, air = 0, torque = 0, hit = 0, dist = 0, pitchG = 0, bankG = 0, blip = 0, tc = 1, saving = 0 /* how hard stability or traction control is working, 0..1 */, rub = 0 /* leaning on the barrier, 0..1 */, hitSide = 0 /* which side of the car touched, 1 left, -1 right */, wake = 0 /* in the hole another car makes in the air: the game sets it */;
 	int struck = VERGE; // what it was: CONCRETE and the rest
 	Car(const CarSpec& spec, const Track& track);
 	void place(double s, double d = 0, double v = 0);
@@ -40,7 +40,7 @@ public:
 	double rpmFor(int g, double v) const { return v / c.Rr * c.ratios[g - 1] * c.final * 9.549; }
 	double speed() const { return js::hypot(u, v); }
 	double mph() const { return speed() * 2.23694; }
-	void shift(int d);
+	bool shift(int d); // down from first is reverse, up from reverse is first. False: the car has to stop for that, and has not
 	void step(double dt, const Input& inp);
 	int letting() const; // which end is letting go: 1 the front (understeer), 2 the rear (oversteer), 0 neither
 	void lift(double by) { _gy += by; } // the ground under a car that was moved aside
@@ -49,7 +49,7 @@ private:
 	Near near() const;
 	void collide(const Near& nd, double rel, double x0, double z0);
 	void strike(double lx, double nx, double nz, double deep, int kind);
-	void autobox();
+	void autobox(); void swap(bool back);
 	void sub(double h, const Input& inp);
 };
 // follows a racing line: the validation laps

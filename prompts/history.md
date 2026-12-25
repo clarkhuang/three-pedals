@@ -361,3 +361,7 @@ In order, in their own words, with what each one led to. Add new requests at the
     > this should go out to internal and external testers for iOS?
 
     > assuming your local iOS tests pass here and it doesn't outright crash, just send it out
+
+113. > Forgot how to go reverse. For the next build we need reverse gear in advanced mode and come up with a good reverse for easy mode.
+
+    > Build 6 is good. Start reverse and any other improvements to stability and playability you can think of.

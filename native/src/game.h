@@ -15,7 +15,7 @@ struct Game : Stage {
 	std::vector<Actor> act;
 private:
 	enum Goal { NONE, HOME, DRIVE, FILM, PODIUM } goal = HOME; bool placed = false, card = false; int focus = 0, paints[3] = { TP_VANADIUM, TP_GENTIAN, TP_ICE }; bool satins[3] = {}; int builds[3] = {}; double time = 0, ts = 1, fade = 0, fadeTo = 0, bar = 0; std::string where = "bigsur"; int homeCar = 0, order[3] = { 0, 1, 2 };
-	TPDrive trip{}; std::unique_ptr<tp::Easy> easy; std::unique_ptr<tp::Race> contest; double lapT = 0, safeS = 0, stuckT = 0, cineT = 0, given[3] = {}; bool over = false, full = false, cine = false; int cam = 2, cineI = -1, note = 0, noteN = 0, noteV = 0, heard = 0, bumps = 0, place = 1; float bump = 0; double cleanShare = 1, lettingT = 0, savingT = 0; int letting = 0;
+	TPDrive trip{}; std::unique_ptr<tp::Easy> easy; std::unique_ptr<tp::Race> contest; double lapT = 0, safeS = 0, stuckT = 0, askT = 0, wrongT = 0, cineT = 0, given[3] = {}; bool over = false, full = false, cine = false; int cam = 2, cineI = -1, note = 0, noteN = 0, noteV = 0, heard = 0, bumps = 0, place = 1; float bump = 0; double cleanShare = 1, lettingT = 0, savingT = 0; int letting = 0;
 	struct { int phase = 0, shot = -1; double clock = 0, t = 0, T = 0, d = 0, slow = 1, goalT = 1e9, out[3] = {}; } fl; Json reel;
 	CabinView cv{};
 	void start(Goal g, const std::string& road); void put(); void run(); Actor rail(int car, double s, double bias = 0, double v = -1); Actor& get(int car); void seeRail(Actor& a); void seeCar(Actor& a); void say(int n, int v = 0) { note = n; noteV = v; noteN++; } void homeCut();

@@ -19,6 +19,8 @@ export function wallRun(tr, w, height) { w = flare(tr, w);
 export function piers(tr, [s, a, len, wd, x, z], height) {
   const o = [], hw = tr.width / 2, y = tr.at(s, {}).y + (wd > 4 ? 5.6 : 5.2), c = Math.cos(a), sn = Math.sin(a); for (const e of [-1, 1]) for (let k = 0; k < 2; k++) { const u = e * (k ? len / 2 - .6 : Math.min(len / 2 - 1, hw + 7.5)), px = x + sn * u, pz = z + c * u, h = y - height(px, pz); if (Math.abs(tr.nearest(px, pz).d) >= hw + 3 && h >= .6) o.push({ u, h, x: px, z: pz }); } return o;
 }
+// both ends of an open road are closed off, or you could back off the beginning of it into nothing: how far along, and how far out to each side
+export const gates = tr => tr.closed ? [] : [[12, tr.width / 2 + 2.4], [tr.length - 12, tr.width / 2 + 2.4]];
 const TRUNK = { oak: .0195, maple: .0145, pine: .0125, fir: .0125 }; // half as thick as this much of its height, as native/tools/trees.js grows them. Bushes give way
 export function solids(tr, ground, buildings, grove) {
   const o = [], H = (x, z) => ground.height(x, z), real = tr.look.real, hw = tr.width / 2, far = real ? 62 : hw + (tr.wall ?? 4.2) + 1; const add = (...v) => o.push(v), box = (x, z, ux, uz, a, b, k) => { const c = [[a, b], [a, -b], [-a, -b], [-a, b]].map(([u, v]) => [x + ux * u - uz * v, z + uz * u + ux * v]); c.forEach((q, i) => add(...q, ...c[(i + 1) % 4], .05, k)); };
@@ -26,6 +28,7 @@ export function solids(tr, ground, buildings, grove) {
   if (real) for (const [x, z, a, b, th] of buildings) { const r = tr.nearest(x, z); if (Math.abs(r.d) > far + Math.hypot(a, b) / 2) continue; box(x, z, Math.cos(th), Math.sin(th), a / 2, b / 2, BUILDING); }
   if (real) for (const b of tr.bridges) for (const v of piers(tr, b, H)) box(v.x, v.z, Math.cos(b[1]), -Math.sin(b[1]), b[3] < 4 ? .25 : b[3] * .35, .35, CONCRETE);
   for (const [x, z] of real ? tr.trees ?? [] : []) add(x, z, x, z, .2, TREE);
+  for (const [s, e] of gates(tr)) { const a = tr.point(s, -e, {}), b = tr.point(s, e, {}); add(a.x, a.z, b.x, b.z, .25, FENCE); }
   const cells = new Map(); for (let i = 0; i < tr.n; i++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const p = Math.floor(tr.x[i] / 64) + a, q = Math.floor(tr.z[i] / 64) + b; cells.set(p + ',' + q, [p, q]); }
   for (const [a, b] of cells.values()) { const T = grove.cell(a, b).o; for (let i = 0; i < T.length; i += 7) { const r = TRUNK[T[i]]; if (r && tr.nearest(T[i + 1], T[i + 3]).dist < far) add(T[i + 1], T[i + 3], T[i + 1], T[i + 3], Math.max(.14, r * T[i + 4] * 1.1), TREE); } }
   return Float32Array.from(o.flat());

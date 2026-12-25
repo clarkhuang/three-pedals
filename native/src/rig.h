@@ -21,5 +21,5 @@ public:
 	V3 right() const { return norm(cross(fwd, up)); }
 private:
 	bool sees(const tp::Track& tr, V3 from, V3 car, int hint) const; double lost = 0, held = 0; void stand(const View& st, const tp::Track& tr, double sp);
-	double t = 0, yaw = 0, fv = 0; bool fresh = true, hasYaw = false; double q(const char* k, double d) const { auto i = o.find(k); return i == o.end() ? d : i->second; } bool has(const char* k) const { return o.count(k) > 0; }
+	double t = 0, yaw = 0, fv = 0, back = 0 /* 1 in reverse */; bool fresh = true, hasYaw = false; double q(const char* k, double d) const { auto i = o.find(k); return i == o.end() ? d : i->second; } bool has(const char* k) const { return o.count(k) > 0; }
 };

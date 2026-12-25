@@ -10,6 +10,7 @@ final class Input {
   private var held: [String: Set<String>] = [:], pad: Set<String> = []
   private(set) var padUsed = false // a controller was the last thing touched, so the pedals on the screen step aside
   var key: (String) -> Bool = { _ in false } // a key went down, by web code -> was it used
+  var left: () -> Void = {}; private(set) var away = false // the player is in another app
   private var monitor: Any?
   init(_ k: Bindings) { keys = k }
 
@@ -23,11 +24,14 @@ final class Input {
       if e.type == .keyUp { up(c); return e }; if e.modifierFlags.contains(.command) { return e }
       return e.isARepeat ? (keys.action(c) != nil && steering ? nil : e) : down(c) ? nil : e
     }
-    NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.held = [:] } }
+    let gone = NSApplication.didResignActiveNotification, back = NSApplication.didBecomeActiveNotification
     #else
+    let gone = UIApplication.willResignActiveNotification, back = UIApplication.didBecomeActiveNotification
     let hook = { [weak self] in GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, code, on in MainActor.assumeIsolated { guard let c = KeyCodes.hid[code.rawValue] else { return }; if on { _ = self?.down(c) } else { self?.up(c) } } } }
     hook(); monitor = NotificationCenter.default.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in MainActor.assumeIsolated { hook() } }
     #endif
+    let on = { [weak self] (n: Notification.Name, f: @escaping (Input) -> Void) in _ = NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { _ in MainActor.assumeIsolated { if let self { f(self) } } } }
+    on(gone) { $0.away = true; $0.release(); $0.left() }; on(back) { $0.away = false }; on(.GCControllerDidDisconnect) { if $0.padUsed { $0.left() } }
   }
   var steering = false // a drive is on, so held keys drive
   private func down(_ c: String) -> Bool { if key(c) { return true }; guard steering, let a = keys.action(c), ["left", "right", "gas", "brake"].contains(a) else { return false }; held[a, default: []].insert(c); return true }

@@ -4,6 +4,7 @@
 #include "../src/proof.h"
 #else
 #include "../src/robot.h"
+#include "../src/sfx.h"
 extern "C" void* tp_screens(const char* root); extern "C" void tp_tick(double dt); // a retained UIViewController; and its clock, once before each picture
 #endif
 #import <UIKit/UIKit.h>
@@ -36,7 +37,7 @@ static void frame() { if (!robot.active()) { if (screensUp) tp_tick(-1); if (!ap
 static wi::RenderPath3D& path() { return app.play; }
 static UIViewController* screens() { if (!game || robot.active()) return nil; screensUp = true; return (__bridge_transfer UIViewController*)tp_screens(app.data.c_str()); }
 static void sized() { if (game) app.play.fit(app, true); else app.SetWindow(app.window); } // they ask the game at once, so it has to exist
-static void sleepy(bool on) { if (game) tp_volume(on ? 0 : .8f); }
+static void sleepy(bool on) { if (game) sfx::mute(on); }
 #endif
 
 // --stats: what a real iPhone has to answer, in log.txt and the console every 5 seconds

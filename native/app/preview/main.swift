@@ -15,6 +15,7 @@ func cases() -> [Case] {
   all("easy", chase, ["mac", "land", "tall", "pad"]) { _ in snap { _ in } }
   all("manual", chase, ["mac", "land", "tall", "pad"]) { g in g.pick.mode = "m"; snap { $0.easy = 0; $0.rpm = 7350; $0.gear = 2; $0.speed = 34.4; $0.brake = 0.1 } }
   all("note", chase, ["mac", "land", "tall"]) { _ in snap { $0.note = Int32(TP_NOTE_STUCK); $0.noteN = 1; $0.time = 4 } }
+  all("first", chase) { g in g.pick.mode = "m"; snap { $0.easy = 0; $0.gear = 1; $0.speed = 0; $0.note = Int32(TP_NOTE_ASK); $0.noteN = 1 } }; all("reverse", chase) { g in g.pick.mode = "m"; snap { $0.easy = 0; $0.gear = -1; $0.speed = 3; $0.note = Int32(TP_NOTE_REVERSE); $0.noteN = 1 } }; all("reverse-easy", chase) { _ in snap { $0.gear = -1; $0.speed = 3; $0.note = Int32(TP_NOTE_REVERSE); $0.noteN = 1 } }
   all("menu", chase) { _ in snap { $0.paused = 1 } }; all("menu-manual", chase) { g in g.pick.mode = "m"; g.pick.lift = true; snap { $0.paused = 1; $0.easy = 0 } }
   all("cockpit", "n/ui/cockpit.png") { _ in snap { $0.inside = 1; $0.dash = 1; $0.camera = 0; $0.road = Int32(TP_RING); $0.cars.0.s = 3800 } }
   all("film", "n/ui/film.png") { _ in snap { $0.mode = Int32(TP_FILM); $0.road = Int32(TP_RING); $0.shot = 11; $0.cars.0.s = 2650; $0.film = 0.13 } }
