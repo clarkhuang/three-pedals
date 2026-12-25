@@ -3,6 +3,8 @@
 What the owner wants next, and what earlier rounds left open. Nothing here has a date.
 
 ## Crashes you can see
+Begun and set aside on 25 December 2026, when the owner asked for stability and playability first. Dents and scrapes are on the local branch `visible-damage`: the first picture after a blow is right, the following ones are not.
+
 Asked for on 24 December 2026: hits should feel "a little more bad", sounds first. The sounds, the shake and the lost speed are in. The car still looks new afterwards. Next, in order:
 
 1. **Scrapes and scuffs** where the car touched something, in the colour of what it touched.
@@ -24,7 +26,7 @@ The standing goal: "Like a real movie. Fast and the Furious style car chases." C
 
 ## Playing
 - Tune Easy by what real people do. Until now a simulated player has judged it.
-- Ghost laps, and a replay camera.
+- A replay camera, and perhaps a ghost car beside the gap to your best.
 - A cabin you can look around.
 
 ## Reaching people

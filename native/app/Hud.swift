@@ -23,7 +23,7 @@ private struct Timing: View { let g: Game, small: Bool
     VStack(alignment: .leading, spacing: 0) {
       Text(g.section).font(.text(small ? 14 : 17, .semibold)).foregroundStyle(Ink.hi.opacity(0.92)).contentTransition(.opacity).animation(.easeOut(duration: 0.25), value: g.section)
       Clock(g: g, size: small ? 25 : 38)
-      if let best { Text("Best \(clock(best))").font(.text(small ? 12 : 14, .medium)).monospacedDigit().foregroundStyle(Ink.mid) }
+      if let best { HStack(spacing: 8) { Text("Best \(clock(best))").foregroundStyle(Ink.mid); if let a = g.ahead { Text("\(a < 0 ? "−" : "+")\(abs(a).formatted(.number.precision(.fractionLength(1))))").fontWeight(.bold).foregroundStyle(a < 0 ? Ink.easy : Ink.hi).accessibilityLabel(a < 0 ? "\(abs(a).formatted(.number.precision(.fractionLength(1)))) seconds ahead of your best" : "\(a.formatted(.number.precision(.fractionLength(1)))) seconds behind your best") } }.font(.text(small ? 12 : 14, .medium)).monospacedDigit() }
       if g.live.cars.count > 1 { Standings(g: g, small: small).padding(.top, small ? 8 : 14) }
       if g.easy { Clean(g: g, small: small).padding(.top, small ? 9 : 14) } else if g.helpOff { Text("Stability control off").font(.text(small ? 12 : 14, .medium)).foregroundStyle(Ink.hi.opacity(0.8)).padding(.top, small ? 9 : 14) }
     } } }

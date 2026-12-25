@@ -1,5 +1,5 @@
 // What is remembered between launches. Same names and meanings as the web version's localStorage keys, as JSON text in UserDefaults:
-// 3p-pick (car, road, Easy or Manual, options), 3p-keys (key preset or your own keys), 3p-best-<car>-<road>[-easy] (seconds), 3p-seen (how often the Easy hints were shown). New here: 3p-sound (volume), 3p-picture (quality).
+// 3p-pick (car, road, Easy or Manual, options), 3p-keys (key preset or your own keys), 3p-best-<car>-<road>[-easy] (seconds), 3p-trace-<car>-<road>[-easy] (the time at every 50 m of that best run), 3p-seen (how often the Easy hints were shown). New here: 3p-sound (volume), 3p-picture (quality).
 import Foundation
 
 struct Pick: Codable, Equatable { var car = "t", road = "bigsur", mode = "a", lift = false, riv = true, help: Int? = nil, drift: Bool? = nil

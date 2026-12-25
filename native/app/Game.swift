@@ -18,14 +18,14 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
   var assume = Res.ui.roi.def                          // the sliders on the comparison page
   // what the game is doing. Each changes only when it has to, so that a screen is redrawn only when it must be
   private(set) var mode = Mode.boot; private(set) var paused = false; private(set) var road = 0; private(set) var car = 0; private(set) var camera = 2; private(set) var inside = false; private(set) var dash = false; private(set) var card = false; private(set) var loading = 0.0; private(set) var failed = false
-  private(set) var gear = 1; private(set) var stopped = true; private(set) var shifting = false; private(set) var limiter = false; private(set) var easy = true; private(set) var place = 1; private(set) var letting = 0 /* 1 the front, 2 the rear */; private(set) var helpOff = false; private(set) var section = ""; private(set) var shot = -1; private(set) var live = Live(); private(set) var outcome: Outcome?
+  private(set) var gear = 1; private(set) var stopped = true; private(set) var shifting = false; private(set) var limiter = false; private(set) var easy = true; private(set) var place = 1; private(set) var letting = 0 /* 1 the front, 2 the rear */; private(set) var helpOff = false; private(set) var section = ""; private(set) var shot = -1; private(set) var live = Live(); private(set) var outcome: Outcome?; private(set) var ahead: Double? // seconds behind your best here, below 0 ahead of it
   // what lies over it
   var settings = false; var compare = false { didSet { cover() } }; var photos: PhotoAt? { didSet { cover() } }
   var hideHud = false; var note = ""; var caption: (String, String)?; var stirred = false; private(set) var padUsed = false
   var touch: Bool                                      // steer and brake on the glass
   @ObservationIgnored private var raw = TPSnapshot(); @ObservationIgnored private var trip = TPDrive(road: 0, car: 0, start: -1, easy: 1, rivals: 1, stability: 1, liftBrake: 0, drift: 0, camera: 2); @ObservationIgnored private var last: Date?
   private struct Quiet { var camI: Int32 = 2, noteT = 0.0, noteN: Int32 = 0, bumpN: Int32 = 0, stirT = 0.0, coach = 9, coachT = 0.0, ready = false, finished = false } // kept between frames, never shown
-  @ObservationIgnored private var q = Quiet()
+  @ObservationIgnored private var q = Quiet(); @ObservationIgnored private var trace = Trace()
   struct PhotoAt: Equatable { var car: String, i = 0 }
 
   init() {
@@ -63,6 +63,7 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     if Int(r.shot) != shot { shot = Int(r.shot); let cap = ui.film.shots.indices.contains(shot) ? ui.film.shots[shot].cap : nil; caption = cap.map { (($0[0] ?? "").replacingOccurrences(of: "{winner}", with: ui.car(value.first).name), $0.count > 1 ? $0[1] ?? "" : "") } }
     if mode == .drive && was != .drive { if input.away { left() }; say(easy ? easyHint : manualHint, 4.2); q.coach = easy ? 0 : 9; q.coachT = 0; q.noteN = r.noteN }
     if r.noteN != q.noteN { q.noteN = r.noteN; heard(r.note, r.noteV) }
+    if mode == .drive && r.full != 0 && r.finished == 0 { let rd = roadInfo, s0 = rd.closed ? 190.0 : 40, s = C.first?.s ?? s0, k = Store.bestKey(ui.order[Int(r.car)], rd.id, easy); let new = Double(r.time) + 0.02 < trace.mine.last ?? 0; if new || k != trace.key { trace.begin(k, again: new); put(\.ahead, nil) }; if let a = trace.pass(rd.closed && s < s0 ? s - s0 + rd.length : s - s0, Double(r.time)) { put(\.ahead, a) } } else if r.full == 0 { put(\.ahead, nil) }
     buzz(Double(r.rumble), dt)
     if r.bumpN != q.bumpN { if r.bumpN > q.bumpN { knock(r.bump) }; q.bumpN = r.bumpN }
     if !paused { if q.noteT > 0 { q.noteT -= dt; if q.noteT <= 0 { note = "" } }; if easy && outcome == nil && mode == .drive { teach(dt) } }
@@ -70,14 +71,14 @@ struct Outcome: Equatable { var car: String, road: RoadInfo, start: Double?, eas
     if mode == .drive && r.finished != 0 && !q.finished { end(r) }; q.finished = r.finished != 0; if !q.finished { put(\.outcome, nil) }
   }
   private func end(_ r: TPSnapshot) {
-    let c = ui.order[Int(r.car)], rd = roadInfo, k = Store.bestKey(c, rd.id, easy), old = Store.get(k, Double.self), t = Double(r.time), full = r.full != 0, best = full && (old == nil || t < old!); if best { Store.set(k, t) }
+    let c = ui.order[Int(r.car)], rd = roadInfo, k = Store.bestKey(c, rd.id, easy), old = Store.get(k, Double.self), t = Double(r.time), full = r.full != 0, best = full && (old == nil || t < old!); if best { Store.set(k, t); trace.keep() } else if full, let old, trace.old.isEmpty { trace.keep(old / t) }
     input.release(); note = ""; outcome = Outcome(car: c, road: rd, start: trip.start < 0 ? nil : Double(trip.start), easy: easy, rivals: trip.rivals != 0, full: full, best: best, time: t, clean: Double(r.clean), sim: Double(r.simLap), place: Int(r.place), old: old)
   }
 
   // ---------------------------------------------------------------- hints. One at a time while Easy is new, and never about something already found
   func say(_ t: String, _ s: Double = 1.8) { note = t; q.noteT = s }
   private var easyHint: String { touch ? "Slide anywhere to steer. The car does the rest" : "Steer with \(keys.first("left")) and \(keys.first("right")). The car does the rest" }
-  private var manualHint: String { touch ? "Manual: gas, brake and gears are yours" : "Manual: \(keys.first("gas")) gas, \(keys.first("brake")) brake, \(keys.first("up")) and \(keys.first("down")) shift. Stopped, \(keys.first("down")) again for reverse. \(keys.first("box")) for Easy" }
+  private var manualHint: String { touch ? "Manual: gas, brake and gears are yours" : "Manual: \(keys.first("gas")) gas, \(keys.first("brake")) brake, \(keys.first("up")) and \(keys.first("down")) shift" }
   private func heard(_ n: Int32, _ v: Int32) { switch Int(n) {
     case TP_NOTE_REVERSE: v == 1 ? say(touch ? "Backing up. Let go to drive on" : "Backing up. Let go of \(keys.first("brake")) to drive on", 2.6) : v == 2 ? say("Backing out") : say(touch ? "Reverse. Gas backs up, First drives on" : "Reverse. \(keys.first("gas")) backs up, \(keys.first("up")) is first again", 3.2)
     case TP_NOTE_STUCK: say(touch ? "Stuck? Tap Reverse, or Reset" : "Stuck? \(keys.first("down")) for reverse, or \(keys.first("reset")) to reset", 4.5)

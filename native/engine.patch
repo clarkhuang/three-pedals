@@ -539,7 +539,7 @@ index 5ae4149..d686858 100644
  		std::string driverDescription;
  		ValidationMode validationMode = ValidationMode::Disabled;
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.cpp b/WickedEngine/wiGraphicsDevice_Metal.cpp
-index b61d384..0393e9a 100644
+index b61d384..60cf979 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.cpp
 +++ b/WickedEngine/wiGraphicsDevice_Metal.cpp
 @@ -23,6 +23,12 @@ __asm__(".linker_option \"-framework\", \"VideoToolbox\"");
@@ -549,7 +549,7 @@ index b61d384..0393e9a 100644
 +// [three-pedals] how many graphics programs were built, and the time that took on all threads together
 +#include <atomic>
 +#include <chrono>
-+static std::atomic<int> built_n{ 0 }; static std::atomic<long long> built_us{ 0 }; void tp_built(int& n, double& s) { n = built_n; s = built_us * 1e-6; }
++std::atomic<bool> tp_asleep{ false }; static std::atomic<int> built_n{ 0 }; static std::atomic<long long> built_us{ 0 }; void tp_built(int& n, double& s) { n = built_n; s = built_us * 1e-6; }
 +struct Building { std::chrono::steady_clock::time_point t = std::chrono::steady_clock::now(); ~Building() { built_us += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t).count(); built_n++; } };
 +
  namespace wi::graphics
@@ -666,7 +666,7 @@ index b61d384..0393e9a 100644
  		}
  		
 diff --git a/WickedEngine/wiGraphicsDevice_Metal.h b/WickedEngine/wiGraphicsDevice_Metal.h
-index 9104db9..6cebaae 100644
+index 9104db9..1fae4ad 100644
 --- a/WickedEngine/wiGraphicsDevice_Metal.h
 +++ b/WickedEngine/wiGraphicsDevice_Metal.h
 @@ -1,5 +1,6 @@
@@ -676,7 +676,22 @@ index 9104db9..6cebaae 100644
  #include "CommonInclude.h"
  #include "wiPlatform.h"
  #include "wiAllocator.h"
-@@ -67,6 +68,7 @@ namespace wi::graphics
+@@ -13,11 +14,14 @@
+ #include <metal_irconverter_runtime/metal_irconverter_runtime.h>
+ 
+ #include <mutex>
++#include <thread>
++#include <chrono>
+ #include <deque>
+ 
+ // There are crashes with this in graphics debugger, so this can be disabled:
+ #define USE_TEXTURE_VIEW_POOL
+ 
++extern std::atomic<bool> tp_asleep; // [three-pedals] the app is in the background, where iOS refuses graphics work
+ namespace wi::graphics
+ {
+ 	class GraphicsDevice_Metal final : public GraphicsDevice
+@@ -67,6 +71,7 @@ namespace wi::graphics
  			uint64_t fenceValue = 0;
  		};
  		
@@ -684,7 +699,7 @@ index 9104db9..6cebaae 100644
  		struct CommandQueue
  		{
  			NS::SharedPtr<MTL4::CommandQueue> queue;
-@@ -90,9 +92,15 @@ namespace wi::graphics
+@@ -90,9 +95,15 @@ namespace wi::graphics
  					return;
  				if (submit_cmds.empty())
  					return;
@@ -701,7 +716,15 @@ index 9104db9..6cebaae 100644
  		} queues[QUEUE_COUNT];
  		
  		uint64_t frame_fence_values[BUFFERCOUNT] = {};
-@@ -188,6 +196,12 @@ namespace wi::graphics
+@@ -171,6 +182,7 @@ namespace wi::graphics
+ 			}
+ 			void submit(CopyCMD cmd, bool wait_cpu = true)
+ 			{
++				while (tp_asleep) std::this_thread::sleep_for(std::chrono::milliseconds(5)); // [three-pedals] a road that is still loading waits here, and carries on when the player comes back
+ 				cmd.encoder->endEncoding();
+ 				cmd.commandbuffer->endCommandBuffer();
+ 				MTL4::CommandBuffer* cmds[] = {cmd.commandbuffer.get()};
+@@ -188,6 +200,12 @@ namespace wi::graphics
  				{
  					cmd.event->waitUntilSignaledValue(cmd.fenceValue, ~0ull);
  					
@@ -769,7 +792,7 @@ index 4a6fdc5..e1fb560 100644
  		const wi::Canvas& canvas,
  		float x,
 diff --git a/WickedEngine/wiRenderer.cpp b/WickedEngine/wiRenderer.cpp
-index 76dff33..6ea2e9f 100644
+index 76dff33..e558067 100644
 --- a/WickedEngine/wiRenderer.cpp
 +++ b/WickedEngine/wiRenderer.cpp
 @@ -1928,9 +1928,11 @@ void LoadShaders()
@@ -828,7 +851,143 @@ index 76dff33..6ea2e9f 100644
  			device->PushConstants(&push, sizeof(push), cmd);
  			device->Dispatch((push.count + 63u) / 64u, 1, 1, cmd);
  		}
-@@ -9815,7 +9819,7 @@ void RefreshImpostors(const Scene& scene, CommandList cmd)
+@@ -6927,7 +6931,7 @@ void DrawShadowmaps(
+ 							const SHCAM& shcam = shcams[view];
+ 							const uint32_t cascade = cascade_indices[view];
+ 							const uint32_t cascade_count = cascade_counts[view];
+-							if ((!cbcam.IsOrtho() || cascade < (cascade_count - object.cascadeMask)) && shcam.frustum.CheckBoxFast(aabb))
++							if ((!cbcam.IsOrtho() || (cascade >= (object.cascadeMask >> 8) /* [three-pedals] the upper bits skip the nearest ones */ && cascade < (cascade_count - (object.cascadeMask & 255)))) && shcam.frustum.CheckBoxFast(aabb))
+ 							{
+ 								camera_mask |= 1 << view;
+ 								if (shadow_lod_override)
+@@ -9246,7 +9250,9 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 
+ 	BindCommonResources(cmd);
+ 
+-	auto render_probe = [&](const EnvironmentProbeComponent& probe, const AABB& probe_aabb) {
++	// [three-pedals] face: only that side, into a picture of its own which is then copied to its place; the last one finishes the probe. All six in one frame made that frame many times as long as the others
++	auto render_probe = [&](const EnvironmentProbeComponent& probe, const AABB& probe_aabb, int face = -1) {
++		const uint32_t sides = face < 0 ? 6 : 1; static Texture faceColor, faceDepth;
+ 
+ 		const bool valid_probe = probe_aabb.layerMask & vis.layerMask; // if hand placed probe and passes layer check, objects and other things can be rendered into it, otherwise filled with sky only
+ 		const float zNearP = vis.camera->zNearP;
+@@ -9261,6 +9267,7 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 
+ 		SHCAM cameras[6];
+ 		CreateCubemapCameras(probe.position, zNearP, zFarP, cameras, arraysize(cameras));
++		if (face >= 0) { const SHCAM one = cameras[face]; for (SHCAM& c : cameras) c = one; }
+ 
+ 		const XMUINT2 required_tilecount = GetEntityCullingTileCount(XMUINT2(probe.texture.desc.width, probe.texture.desc.width));
+ 		static TiledLightResources tiledlights;
+@@ -9538,7 +9545,30 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 			}
+ 		}
+ 
+-		if (probe.IsMSAA())
++		if (face >= 0)
++		{
++			if (!faceColor.IsValid() || faceColor.desc.width != probe.resolution)
++			{
++				TextureDesc desc;
++				desc.width = desc.height = probe.resolution;
++				desc.bind_flags = BindFlag::DEPTH_STENCIL;
++				desc.format = format_depthbuffer_envprobe;
++				desc.layout = ResourceState::DEPTHSTENCIL;
++				desc.misc_flags = ResourceMiscFlag::TRANSIENT_ATTACHMENT;
++				device->CreateTexture(&desc, nullptr, &faceDepth);
++				desc.bind_flags = BindFlag::RENDER_TARGET | BindFlag::SHADER_RESOURCE;
++				desc.format = format_rendertarget_envprobe;
++				desc.layout = ResourceState::SHADER_RESOURCE;
++				desc.misc_flags = ResourceMiscFlag::NONE;
++				device->CreateTexture(&desc, nullptr, &faceColor);
++			}
++			const RenderPassImage rp[] = {
++				RenderPassImage::RenderTarget(&faceColor, RenderPassImage::LoadOp::CLEAR, RenderPassImage::StoreOp::STORE, ResourceState::SHADER_RESOURCE, ResourceState::SHADER_RESOURCE),
++				RenderPassImage::DepthStencil(&faceDepth, RenderPassImage::LoadOp::CLEAR, RenderPassImage::StoreOp::DONTCARE),
++			};
++			device->RenderPassBegin(rp, arraysize(rp), cmd);
++		}
++		else if (probe.IsMSAA())
+ 		{
+ 			const RenderPassImage rp[] = {
+ 				RenderPassImage::RenderTarget(
+@@ -9595,7 +9625,7 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 					{
+ 						uint16_t camera_mask = 0;
+ 						uint8_t probe_lod = 0xFF;
+-						for (uint32_t camera_index = 0; camera_index < arraysize(cameras); ++camera_index)
++						for (uint32_t camera_index = 0; camera_index < sides; ++camera_index)
+ 						{
+ 							if (cameras[camera_index].frustum.CheckBoxFast(aabb))
+ 							{
+@@ -9615,7 +9645,7 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 
+ 			if (!renderQueue.empty())
+ 			{
+-				RenderMeshes(vis, renderQueue, RENDERPASS_ENVMAPCAPTURE, FILTER_ALL, cmd, 0, arraysize(cameras));
++				RenderMeshes(vis, renderQueue, RENDERPASS_ENVMAPCAPTURE, FILTER_ALL, cmd, 0, sides);
+ 			}
+ 		}
+ 
+@@ -9630,7 +9660,7 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 				device->BindPipelineState(&PSO_sky[SKYRENDERING_ENVMAPCAPTURE_DYNAMIC], cmd);
+ 			}
+ 
+-			device->DrawInstanced(240, 6, 0, 0, cmd); // 6 instances so it will be replicated for every cubemap face
++			device->DrawInstanced(240, sides, 0, 0, cmd); // 6 instances so it will be replicated for every cubemap face
+ 		}
+ 
+ 		if (valid_probe) // only draw these if this is a hand placed probe
+@@ -9643,11 +9673,31 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 			{
+ 				vis.scene->gaussian_scene.Draw(cmd, 6); // 6 instances so it will be replicated for every cubemap face
+ 			}
+-			DrawLightVisualizers(vis, cmd, 6); // 6 instances so it will be replicated for every cubemap face
++			DrawLightVisualizers(vis, cmd, sides); // 6 instances so it will be replicated for every cubemap face
+ 		}
+ 
+ 		device->RenderPassEnd(cmd);
+ 
++		if (face >= 0)
++		{
++			{
++				GPUBarrier barriers[] = {
++					GPUBarrier::Image(&faceColor, faceColor.desc.layout, ResourceState::COPY_SRC),
++					GPUBarrier::Image(&envrenderingColorBuffer, envrenderingColorBuffer.desc.layout, ResourceState::COPY_DST),
++				};
++				device->Barrier(barriers, arraysize(barriers), cmd);
++			}
++			device->CopyTexture(&envrenderingColorBuffer, 0, 0, 0, 0, face, &faceColor, 0, 0, cmd);
++			{
++				GPUBarrier barriers[] = {
++					GPUBarrier::Image(&faceColor, ResourceState::COPY_SRC, faceColor.desc.layout),
++					GPUBarrier::Image(&envrenderingColorBuffer, ResourceState::COPY_DST, envrenderingColorBuffer.desc.layout),
++				};
++				device->Barrier(barriers, arraysize(barriers), cmd);
++			}
++			if (face < 5) return;
++		}
++
+ 		GenerateMipChain(envrenderingColorBuffer, MIPGENFILTER_LINEAR, cmd);
+ 
+ 		// Filter the enviroment map mip chain according to BRDF:
+@@ -9781,8 +9831,14 @@ void RefreshEnvProbes(const Visibility& vis, CommandList cmd)
+ 					probe.realtime_time_accumulator += vis.scene->dt;
+ 				}
+ 
+-				if (probe.ShouldRenderThisFrame())
++				if (probe.IsRealTime() && !probe.first_render && !probe.IsMSAA())
+ 				{
++					if (probe.face > 5 && probe.ShouldRenderThisFrame()) { probe.face = 0; probe.realtime_time_accumulator = 0; }
++					if (probe.face < 6) { probe.render_dirty = false; render_probe(probe, probe_aabb, probe.face++); rendered_anything = true; }
++				}
++				else if (probe.ShouldRenderThisFrame())
++				{
++					probe.face = 6;
+ 					probe.render_dirty = false;
+ 					probe.first_render = false;
+ 					probe.realtime_time_accumulator = 0.0f;
+@@ -9815,7 +9871,7 @@ void RefreshImpostors(const Scene& scene, CommandList cmd)
  	device->EventBegin("Impostor Refresh", cmd);
  
  	Viewport viewport;
@@ -837,7 +996,7 @@ index 76dff33..6ea2e9f 100644
  	device->BindViewports(1, &viewport, cmd);
  
  	BindCommonResources(cmd);
-@@ -10748,6 +10752,23 @@ void GenerateMipChain(const Texture& texture, MIPGENFILTER filter, CommandList c
+@@ -10748,6 +10804,23 @@ void GenerateMipChain(const Texture& texture, MIPGENFILTER filter, CommandList c
  
  void BlockCompress(const Texture& texture_src, const Texture& texture_bc, CommandList cmd, uint32_t dst_slice_offset)
  {
@@ -861,7 +1020,7 @@ index 76dff33..6ea2e9f 100644
  	const uint32_t block_size = GetFormatBlockSize(texture_bc.desc.format);
  	TextureDesc desc;
  	desc.width = std::max(1u, (texture_bc.desc.width + block_size - 1) / block_size);
-@@ -13858,7 +13879,7 @@ void Postprocess_RTAO(
+@@ -13858,7 +13931,7 @@ void Postprocess_RTAO(
  	rtao_range = range;
  	rtao_power = power;
  	postprocess.params0.w = (float)res.frame;
@@ -1041,7 +1200,7 @@ index 4a1273b..d35fdff 100644
  			XMStoreFloat4x4(&Projection, P);
  		}
 diff --git a/WickedEngine/wiScene_Components.h b/WickedEngine/wiScene_Components.h
-index 5dd8ea9..34eb7e6 100644
+index 5dd8ea9..b2cd111 100644
 --- a/WickedEngine/wiScene_Components.h
 +++ b/WickedEngine/wiScene_Components.h
 @@ -165,7 +165,7 @@ namespace wi::scene
@@ -1078,7 +1237,15 @@ index 5dd8ea9..34eb7e6 100644
  		float padding = 0;
  		XMFLOAT4 clipPlane = XMFLOAT4(0, 0, 0, 0); // default: no clip plane
  		XMFLOAT4 clipPlaneOriginal = XMFLOAT4(0, 0, 0, 0); // not reversed clip plane
-@@ -1964,6 +1969,7 @@ namespace wi::scene
+@@ -1638,6 +1643,7 @@ namespace wi::scene
+ 		XMFLOAT4X4 inverseMatrix;
+ 		mutable bool render_dirty = false;
+ 		mutable bool first_render = true; // true until first render completes
++		mutable int face = 6; // [three-pedals] a realtime probe draws one side a frame, this one next; 6: none under way
+ 		mutable float realtime_time_accumulator = 0.0f; // tracks time since last render for realtime probes
+ 
+ 		mutable OcclusionResult occlusion;
+@@ -1964,6 +1970,7 @@ namespace wi::scene
  		float fogDensity = 0;
  		float fogHeightStart = 1;
  		float fogHeightEnd = 3;

@@ -9,11 +9,11 @@ struct Home: View { let g: Game; @Environment(\.screen) private var s
     }.onAppear(perform: clear).onChange(of: s) { clear() }
   }
   // tell the game which part of the picture is free, so that it puts the car there
-  private func clear() { let w = s.size.width, h = s.size.height; if s.low { tp_clear(Float(s.safe.leading / w), 0.24, Float((w - s.safe.leading - side - 12) / w), 0.5) } else if s.tall { let p = Float((h - 360) / h); tp_clear(0, 0.17, 1, p - 0.17) } else { tp_clear(0.02, 0.12, 0.96, Float((h - (w < 1000 ? 328 : 310)) / h) - 0.12) } }
+  private func clear() { let w = s.size.width, h = s.size.height; if s.low { tp_clear(Float(s.safe.leading / w), 0.24, Float((w - s.safe.leading - side - 12) / w), 0.5) } else if s.tall { let p = Float((h - 360) / h); tp_clear(0, 0.17, 1, p - 0.17) } else { tp_clear(0.02, 0.12, 0.96, Float((h - (w < 1180 ? 328 : 310)) / h) - 0.12) } }
   private var side: CGFloat { min(400, s.size.width * 0.47) }
 
   private var wide: some View {
-    let snug = s.size.width < 1000 // an open iPhone Duo, or a narrow window on an iPad: the full layout is wider than this, and ran off both sides
+    let snug = s.size.width < 1180 // an open iPhone Duo, or a narrow window on an iPad: the full layout is wider than this, and ran off both sides
     return VStack(spacing: 0) {
       HStack(alignment: .top) { VStack(alignment: .leading, spacing: 5) { Text("Three Pedals").font(.wide(34, .heavy)); Text("One of these six-speed 911s is going in your garage. Drive all three.").font(.text(16)).foregroundStyle(Ink.mid) }.overRoad(); Spacer(); Nav(g: g, small: snug) }
       Spacer()

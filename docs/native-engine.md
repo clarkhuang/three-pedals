@@ -52,6 +52,9 @@ bash native/ui.sh name "home t; run 2; shot a"                    # the same wit
 
 Memory: model files are read where they lie on the disk (`Mapped` in `native/src/pack.h`), so they do not count against the app. On a phone the copies of the models the engine keeps after giving them to the chip are dropped (`tidy` in `native/src/stage.cpp`), except the ground that grass grows from. To drop a list use `swap`: `= {}` keeps its memory.
 
+## Finding stutters
+An average hides them. `EXTRA="--ui --time" bash native/play.sh "drive ring t easy; follow .01; run 1; time ring 5000"` drives in real time without waiting for the screen, and logs the slowest picture, how many came later than 22 ms, and where each one was. Run it on several roads after any change to what is drawn or how often. Up to Mac 16 one picture in thirty took 25 to 130 ms because the reflections were redrawn whole (`docs/decisions.md` 68). Watch for a rhythm: it points to the timer behind it. With this Mac's display asleep, about once in 100 seconds two pictures take 0.1 s each, because macOS is slow to hand back canvases for the gauges; with it on (`caffeinate -d -u -t 110`) that did not happen in 11,500 pictures.
+
 ## Made ahead of time
 `bash native/bake.sh`, after `export.sh`, writes a ready-made `.dds` beside every picture and a `.lod` beside every car. A `.lod` holds two lighter versions of each large car part, used at a distance and in shadows. Wheels keep more detail than the body, and the tail lights are never thinned, because both looked wrong when they were. Without these files the game still runs, but makes the lighter cars while loading, 1 to 1.7 s longer to read the cars on an M4 Pro.
 

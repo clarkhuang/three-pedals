@@ -22,6 +22,7 @@ struct Stage : wi::RenderPath3D {
 	void setup(const std::string& data); // begin loading the cars and the cabins, on a thread
 	bool built(); // they are here
 	bool garage() const { return !!lot; }
+	bool loading() const { return boot.joinable() || job.joinable(); } // a thread of ours is at work
 	void want(const std::string& road); // begin loading, or carry on with the one we have
 	bool here(const std::string& road); // it is in the scene
 	bool ready(const std::string& road) { return here(road) && fresh == 0; } // and has been drawn a few times behind the card

@@ -365,3 +365,8 @@ In order, in their own words, with what each one led to. Add new requests at the
 113. > Forgot how to go reverse. For the next build we need reverse gear in advanced mode and come up with a good reverse for easy mode.
 
     > Build 6 is good. Start reverse and any other improvements to stability and playability you can think of.
+
+114. > Push it
+    > stay the course, keep going
+
+    > keep things moving and improvement... focus on stability and playability

@@ -4,7 +4,8 @@
 struct Forest {
 	struct Kind { wi::ecs::Entity mesh; float height = 0; wi::vector<wi::ecs::Entity> pool; };
 	struct Tree { XMFLOAT3 p; float h, yaw; int kind; };
-	Pack pack; std::vector<Kind> kinds; std::vector<Tree> trees; std::unordered_map<uint64_t, std::vector<int>> grid; XMFLOAT3 last = XMFLOAT3(1e9f, 0, 0); float swap = 70, near = 1, had = 1; int count = 0; // near: share of `swap` within which trees are real branches
+	struct Stand { wi::ecs::Entity mesh; wi::vector<wi::ecs::Entity> pool; }; std::vector<Stand> stands; // a crown of a hundred triangles with holes in it, never seen itself: the paint reflects it, and past the nearest shadow map it casts the tree's shadow. Real leaves there, layer over layer, took a third of the time on a forest road, and made one picture in thirty four times as slow
+	Pack pack; std::vector<Kind> kinds; std::vector<Tree> trees; std::unordered_map<uint64_t, std::vector<int>> grid; XMFLOAT3 last = XMFLOAT3(1e9f, 0, 0); float swap = 70, near = 1, had = 1; int maps = 4, hadMaps = 0; /* shadow maps of the sun */ int count = 0; // near: share of `swap` within which trees are real branches
 	void load(wi::scene::Scene& S, const std::string& data, const Pack& road, float reach, float swap, int pool);
 	void update(wi::scene::Scene& S, const XMFLOAT3& eye);
 };
